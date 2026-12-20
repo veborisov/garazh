@@ -2,7 +2,9 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://veborisov.github.io/garazh/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/bmw-x5/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/changan-cs55plus/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/changan-univ/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/chery-tiggo4pro/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/chery-tiggo7pro/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/chery-tiggo8pro/</loc><lastmod>2026-12-20</lastmod></url>
@@ -15,13 +17,23 @@
   <url><loc>https://veborisov.github.io/garazh/cars/geely-monjaro/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/haval-dargo/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/haval-jolion/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/honda-accord8/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/honda-civic9/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/honda-crv3/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/honda-freed/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/honda-odyssey/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/honda-pilot/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/honda-stepwgn/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/honda-vezel/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/hyundai-creta/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/hyundai-elantra/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/hyundai-ix35/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/hyundai-solaris/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/hyundai-tucson/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/kia-ceed/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/kia-rio/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/kia-sportage/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/kia-sportage3/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/lada-granta/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/lada-kalina/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/lada-largus/</loc><lastmod>2026-12-20</lastmod></url>
@@ -31,14 +43,33 @@
   <url><loc>https://veborisov.github.io/garazh/cars/lada-samara/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/lada-vesta/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/lada-xray/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/mazda-2/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/mazda-3/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/mazda-6/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/mazda-atenza/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/mazda-axela/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/mazda-bt50/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/mazda-cx5/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/mazda-cx7/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/mazda-cx9/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/mazda-premacy/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/mitsubishi-asx/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/mitsubishi-colt/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/mitsubishi-lancer9/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/mitsubishi-outlander/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/nissan-almera/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/nissan-elgrand/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/nissan-fuga/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/nissan-navara/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/nissan-patrol-y62/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/nissan-qashqai/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/nissan-skyline/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/nissan-teana-j31/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/nissan-teana/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/nissan-xtrail/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/omoda-c5/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/opel-astra/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/opel-insignia/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/renault-arkana/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/renault-duster/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/renault-kaptur/</loc><lastmod>2026-12-20</lastmod></url>
@@ -49,6 +80,8 @@
   <url><loc>https://veborisov.github.io/garazh/cars/toyota-corolla/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/toyota-prado/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/toyota-rav4/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/uaz-patriot/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://veborisov.github.io/garazh/cars/vw-golf/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/vw-polo/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://veborisov.github.io/garazh/cars/vw-tiguan/</loc><lastmod>2026-12-20</lastmod></url>
 </urlset>
