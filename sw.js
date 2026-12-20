@@ -1,5 +1,5 @@
 /* Офлайн-кэш справочника. При изменении файлов поднять версию. */
-const CACHE = 'f7-garage-v6';
+const CACHE = 'f7-garage-v7';
 const ASSETS = [
   './', 'index.html', 'bay.svg', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png',
@@ -26,11 +26,17 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
 
   if (req.mode === 'navigate') {
+    /* Главная (с ?car= или без) хранится под './'. Страницы машин cars/… под своим адресом:
+       иначе страница машины записалась бы на место главной (20.12.2026). */
+    const u = new URL(req.url); u.search = ''; u.hash = '';
+    const scope = new URL('./', self.registration.scope).href;
+    const isMain = u.href === scope || u.href === scope + 'index.html';
+    const key = isMain ? './' : u.href;
     e.respondWith((async () => {
       const cache = await caches.open(CACHE);
-      const cached = await cache.match(req, { ignoreSearch: true }) || await cache.match('./');
+      const cached = await cache.match(key) || (isMain ? undefined : await cache.match('./'));
       const net = fetch(req).then(res => {
-        if (res.ok) cache.put('./', res.clone());
+        if (res.ok) cache.put(key, res.clone());
         return res;
       });
       if (!cached) return net;
