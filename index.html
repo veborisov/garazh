@@ -144,6 +144,10 @@ a { color: inherit; }
 .hero { padding: 48px 0 56px; }
 .hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 48px; align-items: start; }
 .hero-lead { padding-top: 24px; }
+.nocar #hood, .nocar #fluids, .nocar #problems, .nocar .checker, .nocar .carline, .nocar .actions, .nocar a[href="#hood"], .nocar a[href="#fluids"], .nocar a[href="#problems"] { display: none !important; }
+.nocar .hero .wrap { grid-template-columns: minmax(0, 1fr); } .nocar .hero-lead { max-width: 720px; }
+.nocar h1 { font-size: clamp(34px, 6vw, 60px); margin-top: 22px; }
+.home-last { margin: 10px 0 0; } .home-last a { font-weight: 600; }
 .hero-lead p.lede { font-size: 20px; color: var(--muted); max-width: 30ch; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
 .carline { margin-top: 34px; font-size: 15px; color: var(--muted); }
@@ -1490,7 +1494,9 @@ function fluidHTML(f) {
     td('Объём', esc(f.vol)) + td('Замена', esc(f.when)) +
     td('Откуда цифра', f.tagText ? '<span class="tag ' + (f.tag === 'reg' ? 'reg' : 'prac') + '">' + esc(f.tagText) + '</span>' : '') + '</tr>';
 }
+let home = false;
 function applyCar(id, push) {
+  home = false; document.documentElement.classList.remove('nocar');
   car = ALL.find(c => c.id === id) || F7;
   carQ.value = carLabel(car);
   const n = car.name;
@@ -1527,7 +1533,7 @@ function applyCar(id, push) {
   try { localStorage.setItem('garage-car', car.id); } catch (e) {}
   if (push) {
     const u = new URL(location.href);
-    if (car.native) u.searchParams.delete('car'); else u.searchParams.set('car', car.id);
+    u.searchParams.set('car', car.id);
     history.replaceState(null, '', u);
   }
   render();
@@ -1683,7 +1689,7 @@ const closeRes = () => { carRes.hidden = true; carQ.setAttribute('aria-expanded'
 const markRes = () => { [...carRes.children].forEach((li, i) => li.setAttribute('aria-selected', i === resIdx ? 'true' : 'false')); };
 const showRes = () => {
   const q = carQ.value;
-  if (!q.trim() || q === carLabel(car)) { closeRes(); carMiss.hidden = true; return; }
+  if (!q.trim() || (!home && q === carLabel(car))) { closeRes(); carMiss.hidden = true; return; }
   resList = searchCars(q, 8); resIdx = resList.length ? 0 : -1;
   carMiss.hidden = resList.length > 0;
   carRes.innerHTML = resList.map((c, i) => '<li role="option" id="carres' + i + '" data-id="' + esc(c.id) + '">' + esc(c.name) + (c.gen ? '<small>' + esc(c.gen) + '</small>' : '') + '</li>').join('');
@@ -1697,14 +1703,22 @@ carQ.addEventListener('keydown', e => {
     if (carRes.hidden) showRes();
     if (resList.length) { e.preventDefault(); resIdx = (resIdx + (e.key === 'ArrowDown' ? 1 : -1) + resList.length) % resList.length; markRes(); carRes.children[resIdx].scrollIntoView({ block: 'nearest' }); }
   } else if (e.key === 'Enter') { e.preventDefault(); pickCar(resList[Math.max(resIdx, 0)]); }
-  else if (e.key === 'Escape') { closeRes(); carQ.value = carLabel(car); }
+  else if (e.key === 'Escape') { closeRes(); carQ.value = home ? '' : carLabel(car); }
 });
 carRes.addEventListener('mousedown', e => { const li = e.target.closest('li'); if (li) { e.preventDefault(); pickCar(ALL.find(c => c.id === li.dataset.id)); } });
-carQ.addEventListener('blur', () => { closeRes(); carMiss.hidden = true; carQ.value = carLabel(car); });
+carQ.addEventListener('blur', () => { closeRes(); carMiss.hidden = true; carQ.value = home ? '' : carLabel(car); });
 (() => {
-  let id = new URLSearchParams(location.search).get('car');
-  if (!id) { try { id = localStorage.getItem('garage-car'); } catch (e) {} }
-  applyCar(id || 'haval-f7', false);
+  const id = new URLSearchParams(location.search).get('car');
+  if (id) { applyCar(id, false); return; }
+  let last = null; try { last = localStorage.getItem('garage-car'); } catch (e) {}
+  applyCar('haval-f7', false);
+  try { if (last) localStorage.setItem('garage-car', last); } catch (e) {}
+  home = true; document.documentElement.classList.add('nocar');
+  document.title = 'Моё ТО: масло, жидкости и сроки ТО для 280 машин';
+  $('h1').textContent = 'Что куда заливать в твою машину';
+  carQ.value = '';
+  const lc = ALL.find(c => c.id === last);
+  if (lc) { const p = document.createElement('p'); p.className = 'home-last'; p.innerHTML = 'Ты смотрел: <a href="?car=' + esc(lc.id) + '">' + esc(lc.name) + '</a>'; $('carmiss').after(p); }
 })();
 
 /* ---------- hood ---------- */
