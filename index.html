@@ -2048,6 +2048,7 @@ if (instBtn) {
     [/^(.+): что куда заливать и как чинить$/, (m, n) => n + ': what goes where and how to fix it'],
     [/^(.+): что куда заливать$/, (m, n) => n + ': what goes where'],
     [/^(.+) · гараж$/, (m, n) => n + ' · Garage'],
+    [/^(.+?),? с фильтром \(проверь в книжке\)$/, (m, a) => units(a).replace(/(\d),(\d)/g, '$1.$2').replace(/около/g, 'about').replace(/(\d) и (\d)/g, '$1 and $2').replace(/турбо/g, 'turbo').replace(/с нагнетателем/g, 'supercharged').replace(/бензин/g, 'petrol').replace(/дизель/g, 'diesel').replace(/гибрид/g, 'hybrid').replace(/\(8 клапанов, механика\)/g, '(8 valves, manual)').replace(/\(3 цилиндра, до рестайлинга\)/g, '(3 cylinders, pre-facelift)').replace(/\(поколение (\S+)\)/g, '($1 generation)') + ', with filter (check the manual)'],
     [/^Схема моторного отсека (.+): .*$/, (m, n) => 'Engine bay diagram, ' + n]
   ];
   function tr(s) {
