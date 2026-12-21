@@ -736,11 +736,11 @@ footer ul { margin: 0; padding-left: 18px; }
         <li><label class="wcheck"><input type="checkbox" data-w="bat"><span><b>Аккумулятор</b><span>Заглушенный мотор, утром: 12,5&nbsp;В и выше хорошо, меньше 12,2&nbsp;В заряди. Ездишь коротко: раз в месяц на зарядку.</span></span></label></li>
         <li><label class="wcheck"><input type="checkbox" data-w="cool"><span><b>Антифриз</b><span>Уровень на холодном между MIN и MAX. Если летом доливал воду, проверь температуру замерзания на сервисе, это пара минут.</span></span></label></li>
         <li><label class="wcheck"><input type="checkbox" data-w="tyre"><span><b>Зимние шины и давление</b><span>Переобувай, когда днём стабильно ниже&nbsp;+5. На морозе давление падает примерно на 0,1&nbsp;бар на каждые 10&nbsp;градусов, подкачай.</span></span></label></li>
-        <li><label class="wcheck"><input type="checkbox" data-w="dct"><span><b>Робот в мороз</b><span>Заведи, подожди минуту-две, пока упадут обороты. Первые 2…3&nbsp;км без резкого газа: масло в коробке густое, переключения жёстче.</span></span></label></li>
+        <li><label class="wcheck"><input type="checkbox" data-w="dct"><span><b id="w-dct-b">Робот в мороз</b><span id="w-dct">Заведи, подожди минуту-две, пока упадут обороты. Первые 2…3&nbsp;км без резкого газа: масло в коробке густое, переключения жёстче.</span></span></label></li>
         <li><label class="wcheck"><input type="checkbox" data-w="wiper"><span><b>Щётки</b><span>Примёрзшие дворники не включай, порвёшь резинку и нагрузишь моторчик. Сначала прогрей стекло обдувом.</span></span></label></li>
-        <li><label class="wcheck"><input type="checkbox" data-w="epb"><span><b>Электроручник</b><span>После оттепели или мойки колодки могут примёрзнуть. Не отпускается утром: прогрей машину 5…10&nbsp;минут и попробуй снова, без рывков.</span></span></label></li>
+        <li><label class="wcheck"><input type="checkbox" data-w="epb"><span><b id="w-epb-b">Электроручник</b><span id="w-epb">После оттепели или мойки колодки могут примёрзнуть. Не отпускается утром: прогрей машину 5…10&nbsp;минут и попробуй снова, без рывков.</span></span></label></li>
         <li><label class="wcheck"><input type="checkbox" data-w="seal"><span><b>Уплотнители и замки</b><span>Смажь резинки дверей силиконом, чтобы не примерзали. Размораживатель замка держи дома или в куртке, не в машине.</span></span></label></li>
-        <li><label class="wcheck"><input type="checkbox" data-w="mats"><span><b>Коврики</b><span>Снег с ботинок тает и стекает под водительское сиденье, туда, где разъём из отзывной кампании. Вытряхивай и суши коврики.</span></span></label></li>
+        <li><label class="wcheck"><input type="checkbox" data-w="mats"><span><b>Коврики</b><span id="w-mats">Снег с ботинок тает и стекает под водительское сиденье, туда, где разъём из отзывной кампании. Вытряхивай и суши коврики.</span></span></label></li>
         <li><label class="wcheck"><input type="checkbox" data-w="kit"><span><b>Набор в багажник</b><span>Щётка со скребком, провода или бустер для прикуривания, трос, канистра незамерзайки.</span></span></label></li>
     </ul>
   </div>
@@ -1557,6 +1557,12 @@ function applyCarNow(id, push) {
     c.hidden = c.dataset.cat !== 'all' && !cats.has(c.dataset.cat);
     c.setAttribute('aria-pressed', c.dataset.cat === 'all' ? 'true' : 'false');
   });
+  { const R = {
+      mats: car.native ? 'Снег с ботинок тает и стекает под водительское сиденье, туда, где разъём из отзывной кампании. Вытряхивай и суши коврики.' : 'Снег с ботинок тает и стекает под сиденья, там проходит проводка. Вытряхивай и суши коврики, не оставляй в них воду.',
+      dct: car.native ? 'Заведи, подожди минуту-две, пока упадут обороты. Первые 2…3\u00a0км без резкого газа: масло в коробке густое, переключения жёстче.' : 'Заведи, подожди минуту-две, пока упадут обороты. Первые 2…3\u00a0км без резкого газа: масло в коробке густое, переключения жёстче.',
+      dctb: car.native ? 'Робот в мороз' : 'Коробка в мороз',
+      epb: car.native ? 'После оттепели или мойки колодки могут примёрзнуть. Не отпускается утром: прогрей машину 5…10\u00a0минут и попробуй снова, без рывков.' : 'Если ручник электрический: после оттепели или мойки колодки могут примёрзнуть. Не отпускается утром, прогрей машину и попробуй снова, без рывков. Если ручник обычный, пункт просто отметь.' };
+    $('w-mats').textContent = R.mats; $('w-dct').textContent = R.dct; $('w-dct-b').textContent = R.dctb; $('w-epb').textContent = R.epb; }
   store = loadStore(car.id);
   kmIn.value = store.km || '';
   yrIn.value = store.yr || '';
