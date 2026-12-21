@@ -1,5 +1,5 @@
 /* Офлайн-кэш справочника. При изменении файлов поднять версию. */
-const CACHE = 'f7-garage-v24';
+const CACHE = 'f7-garage-v25';
 const ASSETS = [
   './', 'index.html', 'bay.svg', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png',
@@ -8,7 +8,10 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS).then(() => {
+    /* данные машин: докачиваем в фоне, чтобы справочник работал без сети; сбой не мешает установке */
+    fetch('d/_list.json').then(r => r.json()).then(ids => ids.reduce((p, id) => p.then(() => c.add('d/' + id + '.json').catch(() => {})), Promise.resolve())).catch(() => {});
+  })).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
