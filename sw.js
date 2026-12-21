@@ -1,5 +1,5 @@
 /* Офлайн-кэш справочника. При изменении файлов поднять версию. */
-const CACHE = 'f7-garage-v12';
+const CACHE = 'f7-garage-v13';
 const ASSETS = [
   './', 'index.html', 'bay.svg', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png',
