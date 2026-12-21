@@ -38,9 +38,14 @@
   <h1>Datsun: oil and fluids</h1>
   <p class="lede">Which oil and how much to fill in each Datsun model, and how often to change it. Open a model for coolant, brake fluid, service intervals, the hood diagram and common problems.</p>
 </div></section>
-<section class="block"><div class="wrap"><div class="tablewrap"><table>
-<thead><tr><th>Model</th><th>Engine oil</th><th>Oil capacity</th><th>Oil change</th></tr></thead>
-<tbody><tr><td data-label="Model"><a href="../datsun-ondo/">Datsun on-DO</a><br><small>2014–2020</small></td><td data-label="Engine oil">Check the service book: API class specification and viscosity by season. The 8-valve and 16-valve versions may differ</td><td data-label="Oil capacity">check the book</td><td data-label="Oil change">Every 15,000 km per the general service schedule (Za Rulem). Check the service booklet for the time intervals</td></tr></tbody></table></div></div></section>
+<section class="block"><div class="wrap">
+<p><input id="bq" type="search" class="bq" placeholder="Find a model" aria-label="Find a model" autocomplete="off"></p>
+<div class="tablewrap"><table id="bt">
+<thead><tr><th>Model</th><th>Oil</th><th>Oil capacity</th><th>Oil change</th></tr></thead>
+<tbody><tr><td data-label="Model"><a href="../datsun-ondo/">Datsun on-DO</a><br><small>2014–2020</small></td><td data-label="Oil">—</td><td data-label="Oil capacity">—</td><td data-label="Oil change">—</td></tr></tbody></table></div>
+<p class="bnote">A dash means there is no exact data: check the service book.</p></div></section>
+<style>.bq{width:min(100%,360px);font:600 16px/1.2 inherit;padding:11px 16px;border:2px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink)}.bq:focus-visible{border-color:var(--signal)}.bnote{color:var(--muted);font-size:14px}</style>
+<script>document.getElementById('bq').addEventListener('input',function(){var q=this.value.trim().toLowerCase();document.querySelectorAll('#bt tbody tr').forEach(function(r){r.style.display=(q&&r.textContent.toLowerCase().indexOf(q)<0)?'none':''})})</script>
 </main>
 <footer>
   <div class="wrap">

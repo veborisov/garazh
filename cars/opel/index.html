@@ -38,9 +38,14 @@
   <h1>Opel: масло и жидкости</h1>
   <p class="lede">Какое масло и сколько заливать в каждую модель Opel, и как часто менять. Откройте нужную модель: там антифриз, тормозная жидкость, сроки ТО, схема капота и неисправности.</p>
 </div></section>
-<section class="block"><div class="wrap"><div class="tablewrap"><table>
+<section class="block"><div class="wrap">
+<p><input id="bq" type="search" class="bq" placeholder="Найти модель" aria-label="Найти модель" autocomplete="off"></p>
+<div class="tablewrap"><table id="bt">
 <thead><tr><th>Модель</th><th>Масло</th><th>Объём масла</th><th>Замена масла</th></tr></thead>
-<tbody><tr><td data-label="Модель"><a href="../opel-astra/">Opel Astra</a><br><small>2004–2014 (H)</small></td><td data-label="Масло">5W-30 или 5W-40, допуск GM dexos2 или GM-LL-A-025</td><td data-label="Объём масла">1.4: около 3,5 л с фильтром. 1.6 и 1.8: около 4,5 л</td><td data-label="Замена масла">По заводскому регламенту 15 000 км / 1 год. В городе и пробках владельцы меняют раз в 7 500…8 000 км</td></tr><tr><td data-label="Модель"><a href="../opel-insignia/">Opel Insignia</a><br><small>2008–2017 (A)</small></td><td data-label="Масло">5W-30, GM dexos2, при его отсутствии ACEA C3. Чистое A5/B5 лить нельзя</td><td data-label="Объём масла">1.6 и 1.8: около 4,5 л с фильтром. Турбомоторы 2.0: смотри в сервисной книжке</td><td data-label="Замена масла">15 000 км / 1 год. В городе и пробках: раз в 7 500…10 000 км</td></tr></tbody></table></div></div></section>
+<tbody><tr><td data-label="Модель"><a href="../opel-astra/">Opel Astra</a><br><small>2004–2014 (H)</small></td><td data-label="Масло">5W-30 или 5W-40, допуск GM dexos2 или GM-LL-A-025</td><td data-label="Объём масла">1.4: около 3,5 л с фильтром. 1.6 и 1.8: около 4,5 л</td><td data-label="Замена масла">По заводскому регламенту 15 000 км / 1 год. В городе и пробках владельцы меняют раз в 7 500…8 000 км</td></tr><tr><td data-label="Модель"><a href="../opel-insignia/">Opel Insignia</a><br><small>2008–2017 (A)</small></td><td data-label="Масло">5W-30, GM dexos2, при его отсутствии ACEA C3. Чистое A5/B5 лить нельзя</td><td data-label="Объём масла">—</td><td data-label="Замена масла">15 000 км / 1 год. В городе и пробках: раз в 7 500…10 000 км</td></tr></tbody></table></div>
+<p class="bnote">Прочерк значит, что точных данных нет: смотри сервисную книжку.</p></div></section>
+<style>.bq{width:min(100%,360px);font:600 16px/1.2 inherit;padding:11px 16px;border:2px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink)}.bq:focus-visible{border-color:var(--signal)}.bnote{color:var(--muted);font-size:14px}</style>
+<script>document.getElementById('bq').addEventListener('input',function(){var q=this.value.trim().toLowerCase();document.querySelectorAll('#bt tbody tr').forEach(function(r){r.style.display=(q&&r.textContent.toLowerCase().indexOf(q)<0)?'none':''})})</script>
 </main>
 <footer>
   <div class="wrap">
