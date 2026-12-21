@@ -182,6 +182,12 @@ a { color: inherit; }
 .row .meta .done-now { height: 36px; padding: 0 12px; border-radius: 4px; border: 1px solid var(--metal); background: transparent; color: var(--steel-ink); font: 600 13px/1 var(--font-body); cursor: pointer; }
 .row .meta .done-now:hover { border-color: var(--steel-ink); }
 .row .meta .done-now:active { transform: translateY(1px); }
+.jtools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 18px 0 0; }
+.jtools .jy { font-size: 15px; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+.jtools .jy input { width: 110px; height: 36px; padding: 0 8px; border: 1px solid var(--metal); border-radius: 4px; font: 600 15px/1 var(--font-body); }
+.ghostbtn { height: 36px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 4px; border: 1px solid var(--metal); background: transparent; color: var(--steel-ink); font: 600 13px/1 var(--font-body); cursor: pointer; }
+.ghostbtn:hover { border-color: var(--steel-ink); }
+@media print { body > *:not(main), .nav, header, footer, .jtools, .done-now, .meta input { display: none !important; } .hood, #hood, #fluids, #problems, #winter { display: none !important; } }
 .row .meta input { width: 100px; height: 36px; font: 600 14px/1 var(--font-body); padding: 4px 8px; border-radius: 4px; border: 1px solid var(--metal); background: var(--steel); color: var(--steel-ink); }
 .checker .foot { margin-top: 12px; font-size: 13px; color: var(--steel-muted); }
 

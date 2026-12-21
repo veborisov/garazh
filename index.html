@@ -204,6 +204,12 @@ a { color: inherit; }
 .row .meta .done-now { height: 36px; padding: 0 12px; border-radius: 4px; border: 1px solid var(--metal); background: transparent; color: var(--steel-ink); font: 600 13px/1 var(--font-body); cursor: pointer; }
 .row .meta .done-now:hover { border-color: var(--steel-ink); }
 .row .meta .done-now:active { transform: translateY(1px); }
+.jtools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 18px 0 0; }
+.jtools .jy { font-size: 15px; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+.jtools .jy input { width: 110px; height: 36px; padding: 0 8px; border: 1px solid var(--metal); border-radius: 4px; font: 600 15px/1 var(--font-body); }
+.ghostbtn { height: 36px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 4px; border: 1px solid var(--metal); background: transparent; color: var(--steel-ink); font: 600 13px/1 var(--font-body); cursor: pointer; }
+.ghostbtn:hover { border-color: var(--steel-ink); }
+@media print { body > *:not(main), .nav, header, footer, .jtools, .done-now, .meta input { display: none !important; } .hood, #hood, #fluids, #problems, #winter { display: none !important; } }
 .row .meta input { width: 100px; height: 36px; font: 600 14px/1 var(--font-body); padding: 4px 8px; border-radius: 4px; border: 1px solid var(--metal); background: var(--steel); color: var(--steel-ink); }
 .checker .foot { margin-top: 12px; font-size: 13px; color: var(--steel-muted); }
 
@@ -533,6 +539,13 @@ footer ul { margin: 0; padding-left: 18px; }
         <li class="row"><b>Масло в роботе</b><span class="st">около 60 000 км</span></li>
         <li class="row"><b>Антифриз</b><span class="st">90 000 км или 5 лет</span></li>
       </ul>
+      <div class="jtools" id="jtools" hidden>
+        <label class="jy">Пробег в год, км <input id="kmyear" type="number" inputmode="numeric" min="1000" step="1000" value="15000"></label>
+        <button type="button" class="ghostbtn" id="j-ics">В календарь (.ics)</button>
+        <button type="button" class="ghostbtn" id="j-print">Печать листа для сервиса</button>
+        <button type="button" class="ghostbtn" id="j-save">Сохранить журнал</button>
+        <label class="ghostbtn" for="j-load">Загрузить журнал</label><input id="j-load" type="file" accept=".json,application/json" hidden>
+      </div>
       <p class="foot">Если строка пустая, считаю, что деталь не меняли с завода. Данные хранятся только в этом браузере.</p>
     </aside>
   </div>
@@ -1620,6 +1633,59 @@ document.getElementById('rows').addEventListener('click', e => {
   if (b) b.focus();
 });
 
+
+/* ---------- журнал: календарь, печать, файл ---------- */
+(function () {
+  const jt = document.getElementById('jtools'); if (!jt) return;
+  const kmy = document.getElementById('kmyear');
+  const show = () => { jt.hidden = kmIn.value.trim() === ''; };
+  new MutationObserver(show).observe(document.getElementById('rows'), { childList: true });
+  const ics = s => s.replace(/[\\;,]/g, m => '\\' + m);
+  function nextDate(it) {
+    const km = Math.max(0, +kmIn.value || 0);
+    let last = store.last[it.id]; last = (last === undefined || last === '') ? (it.defLast === 'auto' ? Math.floor(km / it.km) * it.km : 0) : +last;
+    const left = it.km - (km - last);
+    const perDay = Math.max(1000, +kmy.value || 15000) / 365;
+    let d = new Date(Date.now() + Math.max(0, left) / perDay * 864e5);
+    const when = store.when[it.id];
+    if (it.yr && when) { const t = new Date(when); t.setFullYear(t.getFullYear() + it.yr); if (t < d) d = t; }
+    return d;
+  }
+  document.getElementById('j-ics').addEventListener('click', () => {
+    const p = n => String(n).padStart(2, '0');
+    const out = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MoyTO//RU', 'CALSCALE:GREGORIAN'];
+    ITEMS.forEach(it => {
+      const d = nextDate(it);
+      const ds = d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate());
+      out.push('BEGIN:VEVENT', 'UID:' + car.id + '-' + it.id + '@moyto.ru', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z',
+        'DTSTART;VALUE=DATE:' + ds, 'SUMMARY:' + ics(car.name + ': ' + it.name.replace(/<[^>]+>/g, '')),
+        'DESCRIPTION:' + ics('Ориентировочная дата по пробегу ' + (+kmy.value || 15000) + ' км в год. Сверься с сервисной книжкой. moyto.ru'), 'END:VEVENT');
+    });
+    out.push('END:VCALENDAR');
+    dl(out.join('\r\n'), 'moe-to-' + car.id + '.ics', 'text/calendar');
+  });
+  document.getElementById('j-print').addEventListener('click', () => window.print());
+  document.getElementById('j-save').addEventListener('click', () => {
+    const all = {};
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k === 'f7' || k.indexOf('car-') === 0) all[k] = localStorage.getItem(k); }
+    dl(JSON.stringify({ app: 'moyto', saved: new Date().toISOString(), data: all }), 'moe-to-zhurnal.json', 'application/json');
+  });
+  document.getElementById('j-load').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    f.text().then(t => {
+      const o = JSON.parse(t); if (o.app !== 'moyto') throw 0;
+      Object.keys(o.data).forEach(k => { if (k === 'f7' || k.indexOf('car-') === 0) localStorage.setItem(k, o.data[k]); });
+      applyCar(car.id, false);
+    }).catch(() => alert('Не получилось прочитать файл журнала'));
+    e.target.value = '';
+  });
+  function dl(text, name, type) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: type + ';charset=utf-8' })); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  show();
+})();
 /* ---------- winter ---------- */
 const wboxes = document.querySelectorAll('[data-w]');
 function wrender() {
