@@ -125,27 +125,17 @@ a { color: inherit; }
 /* car picker */
 .picker { display: inline-flex; flex-direction: column; gap: 6px; font-size: 15px; color: var(--muted); margin-bottom: 26px; max-width: 100%; }
 .picker-box { position: relative; display: block; }
-.picker select {
-  appearance: none; -webkit-appearance: none; width: min(100%, 340px);
-  font: 700 18px/1.2 var(--font-body); color: var(--ink); background: var(--panel);
-  border: 2px solid var(--ink); border-radius: 999px; padding: 13px 52px 13px 20px; cursor: pointer;
-  transition: border-color .15s ease, background-color .15s ease;
+.combo input {
+  width: min(100%, 360px); font: 700 18px/1.2 var(--font-body); color: var(--ink); background: var(--panel);
+  border: 2px solid var(--ink); border-radius: 999px; padding: 13px 20px; transition: border-color .15s ease;
 }
-.picker select:hover { border-color: var(--signal); }
-.picker select:active { background: var(--bg); }
-.picker-box::after {
-  content: ""; position: absolute; right: 22px; top: 50%; width: 9px; height: 9px;
-  border-right: 2.5px solid var(--ink); border-bottom: 2.5px solid var(--ink);
-  transform: translateY(-70%) rotate(45deg); pointer-events: none;
-}
-.picker-find { display: flex; flex-direction: column; gap: 6px; font-size: 15px; color: var(--muted); margin: -12px 0 26px; max-width: 100%; }
-.picker-find input {
-  width: min(100%, 340px); font: 400 16px/1.2 var(--font-body); color: var(--ink); background: var(--panel);
-  border: 1px solid var(--line); border-radius: 999px; padding: 11px 18px;
-  transition: border-color .15s ease;
-}
-.picker-find input:hover { border-color: var(--ink); }
-.picker-find input:focus-visible { border-color: var(--ink); }
+.combo input:hover, .combo input:focus-visible { border-color: var(--signal); }
+.combo input::placeholder { font-weight: 400; color: var(--muted); }
+#carres { position: absolute; z-index: 30; left: 0; top: calc(100% + 6px); width: min(100%, 360px); margin: 0; padding: 6px; list-style: none;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 12px 32px rgba(0,0,0,.18); max-height: 320px; overflow: auto; }
+#carres li { padding: 10px 14px; border-radius: 12px; cursor: pointer; font-size: 16px; color: var(--ink); display: flex; justify-content: space-between; gap: 12px; }
+#carres li small { color: var(--muted); font-size: 13px; white-space: nowrap; }
+#carres li[aria-selected="true"], #carres li:hover { background: var(--signal-soft); }
 .picker-miss { font-size: 14px; color: var(--ink); }
 .picker-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 .picker-count { font-size: 14px; color: var(--ink); }

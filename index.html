@@ -147,27 +147,17 @@ a { color: inherit; }
 /* car picker */
 .picker { display: inline-flex; flex-direction: column; gap: 6px; font-size: 15px; color: var(--muted); margin-bottom: 26px; max-width: 100%; }
 .picker-box { position: relative; display: block; }
-.picker select {
-  appearance: none; -webkit-appearance: none; width: min(100%, 340px);
-  font: 700 18px/1.2 var(--font-body); color: var(--ink); background: var(--panel);
-  border: 2px solid var(--ink); border-radius: 999px; padding: 13px 52px 13px 20px; cursor: pointer;
-  transition: border-color .15s ease, background-color .15s ease;
+.combo input {
+  width: min(100%, 360px); font: 700 18px/1.2 var(--font-body); color: var(--ink); background: var(--panel);
+  border: 2px solid var(--ink); border-radius: 999px; padding: 13px 20px; transition: border-color .15s ease;
 }
-.picker select:hover { border-color: var(--signal); }
-.picker select:active { background: var(--bg); }
-.picker-box::after {
-  content: ""; position: absolute; right: 22px; top: 50%; width: 9px; height: 9px;
-  border-right: 2.5px solid var(--ink); border-bottom: 2.5px solid var(--ink);
-  transform: translateY(-70%) rotate(45deg); pointer-events: none;
-}
-.picker-find { display: flex; flex-direction: column; gap: 6px; font-size: 15px; color: var(--muted); margin: -12px 0 26px; max-width: 100%; }
-.picker-find input {
-  width: min(100%, 340px); font: 400 16px/1.2 var(--font-body); color: var(--ink); background: var(--panel);
-  border: 1px solid var(--line); border-radius: 999px; padding: 11px 18px;
-  transition: border-color .15s ease;
-}
-.picker-find input:hover { border-color: var(--ink); }
-.picker-find input:focus-visible { border-color: var(--ink); }
+.combo input:hover, .combo input:focus-visible { border-color: var(--signal); }
+.combo input::placeholder { font-weight: 400; color: var(--muted); }
+#carres { position: absolute; z-index: 30; left: 0; top: calc(100% + 6px); width: min(100%, 360px); margin: 0; padding: 6px; list-style: none;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 12px 32px rgba(0,0,0,.18); max-height: 320px; overflow: auto; }
+#carres li { padding: 10px 14px; border-radius: 12px; cursor: pointer; font-size: 16px; color: var(--ink); display: flex; justify-content: space-between; gap: 12px; }
+#carres li small { color: var(--muted); font-size: 13px; white-space: nowrap; }
+#carres li[aria-selected="true"], #carres li:hover { background: var(--signal-soft); }
 .picker-miss { font-size: 14px; color: var(--ink); }
 .picker-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 .picker-count { font-size: 14px; color: var(--ink); }
@@ -495,16 +485,14 @@ footer ul { margin: 0; padding-left: 18px; }
 <section class="hero">
   <div class="wrap">
     <div class="hero-lead">
-      <label class="picker"><span class="picker-head">Моя машина <span class="picker-count" id="carcount"></span></span>
-        <span class="picker-box"><select id="car" aria-describedby="carline">
-          <option value="haval-f7">Haval F7</option>
-        </select></span>
-      </label>
-      <label class="picker-find">Или найди по названию
-        <input id="carq" type="search" list="carlist" autocomplete="off" enterkeyhint="go" placeholder="например, Солярис или Camry">
-        <datalist id="carlist"></datalist>
+      <div class="picker">
+        <label class="picker-head" for="carq">Моя машина <span class="picker-count" id="carcount"></span></label>
+        <div class="picker-box combo">
+          <input id="carq" type="text" role="combobox" aria-expanded="false" aria-controls="carres" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="например, Солярис или Camry">
+          <ul id="carres" role="listbox" hidden></ul>
+        </div>
         <span class="picker-miss" id="carmiss" hidden>Такой машины пока нет в списке.</span>
-      </label>
+      </div>
       <h1 id="h1">Haval F7: что куда заливать</h1>
       <p class="lede">Жидкости, сроки, лампочки и поломки, с картинками и по шагам.</p>
       <div class="actions">
@@ -1107,12 +1095,11 @@ const F7 = {
 };
 const ALL = [F7].concat(CARS).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
 const CATS = { dct: 'Коробка', tyre: 'Шины', brake: 'Тормоза', elec: 'Электрика', engine: 'Двигатель', body: 'Кузов и салон', chassis: 'Ходовая' };
-const carSel = $('car');
+const carQ = $('carq'), carMiss = $('carmiss'), carRes = $('carres');
 const opt = c => '<option value="' + c.id + '">' + esc(c.name) + (c.gen ? ' (' + esc(c.gen) + ')' : '') + '</option>';
 const BRANDS = [...new Set(ALL.map(c => c.name.split(' ')[0]))];
 const plural = (n, one, few, many) => { const a = n % 100, b = n % 10; return n + ' ' + (a > 10 && a < 20 ? many : b === 1 ? one : b > 1 && b < 5 ? few : many); };
 $('carcount').textContent = 'в базе ' + plural(ALL.length, 'модель', 'модели', 'моделей') + ', ' + plural(BRANDS.length, 'марка', 'марки', 'марок');
-carSel.innerHTML = BRANDS.map(b => '<optgroup label="' + esc(b) + '">' + ALL.filter(c => c.name.split(' ')[0] === b).map(opt).join('') + '</optgroup>').join('');
 /* ---------- рисунок отсека для машин без своего рисунка ---------- */
 const BAY_ORDER = ['oilcap', 'dipstick', 'cool', 'brake', 'wash', 'battery', 'fuse', 'air', 'atf', 'ps'];
 const BAY_PART = {
@@ -1499,7 +1486,7 @@ function fluidHTML(f) {
 }
 function applyCar(id, push) {
   car = ALL.find(c => c.id === id) || F7;
-  carSel.value = car.id;
+  carQ.value = carLabel(car);
   const n = car.name;
   document.title = n + ': что куда заливать и как чинить';
   $('brand').textContent = n + ' · гараж';
@@ -1631,27 +1618,84 @@ function wrender() {
 }
 wboxes.forEach(b => b.addEventListener('change', () => { store.winter[b.dataset.w] = b.checked; save(); wrender(); }));
 document.getElementById('wreset').addEventListener('click', () => { store.winter = {}; save(); wrender(); });
-carSel.addEventListener('change', () => applyCar(carSel.value, true));
 /* поиск машины: подсказки браузера + русские названия марок и моделей */
 const RU = { Lada: 'Лада ВАЗ', UAZ: 'УАЗ', GAZ: 'ГАЗ', Moskvich: 'Москвич', Hyundai: 'Хендай Хундай', Kia: 'Киа', Toyota: 'Тойота', Volkswagen: 'Фольксваген', Skoda: 'Шкода', Renault: 'Рено', Nissan: 'Ниссан', Mitsubishi: 'Мицубиси', Mazda: 'Мазда', Ford: 'Форд', Chevrolet: 'Шевроле', Daewoo: 'Дэу', Opel: 'Опель', Honda: 'Хонда', Subaru: 'Субару', Peugeot: 'Пежо', Citroen: 'Ситроен', BMW: 'БМВ', 'Mercedes-Benz': 'Мерседес', Audi: 'Ауди', Lexus: 'Лексус', Volvo: 'Вольво', Suzuki: 'Сузуки', SsangYong: 'Санг Йонг', Lifan: 'Лифан', Datsun: 'Датсун', Haval: 'Хавал', Chery: 'Чери', Geely: 'Джили', Changan: 'Чанган', Exeed: 'Эксид', Jetour: 'Джетур', Tank: 'Танк', Jaecoo: 'Джейку', Belgee: 'Белджи', Tenet: 'Тенет', Omoda: 'Омода' };
 const RUM = {"haval-f7":"Ф7","changan-cs55plus":"ЦС55","chery-tiggo4pro":"Тигго 4","chery-tiggo7pro":"Тигго 7","chery-tiggo8pro":"Тигго 8","chevrolet-cruze":"Круз","chevrolet-lacetti":"Лачетти Джентра","daewoo-nexia":"Нексия","ford-focus":"Фокус","geely-atlas":"Атлас","geely-coolray":"Кулрей","geely-monjaro":"Монжаро","haval-dargo":"Дарго","haval-jolion":"Джолион","hyundai-creta":"Крета","hyundai-elantra":"Элантра","hyundai-solaris":"Солярис","hyundai-tucson":"Туссан","kia-ceed":"Сид","kia-rio":"Рио","kia-sportage":"Спортейдж","lada-granta":"Гранта","lada-kalina":"Калина","lada-largus":"Ларгус","lada-niva-travel":"Нива Шевроле","lada-niva":"Нива 4х4 21214","lada-priora":"Приора","lada-samara":"Самара 2114 четырка","lada-vesta":"Веста","lada-xray":"Иксрей","mazda-6":"6","mazda-cx5":"СХ5","mitsubishi-asx":"АСХ","mitsubishi-outlander":"Аутлендер","nissan-almera":"Альмера","nissan-qashqai":"Кашкай","nissan-xtrail":"Икстрейл","omoda-c5":"С5","renault-arkana":"Аркана","renault-duster":"Дастер","renault-kaptur":"Каптюр","renault-logan":"Логан Сандеро","skoda-octavia":"Октавия","skoda-rapid":"Рапид","toyota-camry":"Камри","toyota-corolla":"Королла","toyota-prado":"Прадо Ленд Крузер","toyota-rav4":"Рав4","vw-polo":"Поло","vw-tiguan":"Тигуан","lada-2107":"семерка жигули классика 2105 2104","lada-2110":"десятка 2111 2112","lada-2109":"девятка 2108 восьмерка 21099","uaz-patriot":"Патриот","uaz-hunter":"Хантер","gaz-gazelle-business":"Газель Бизнес","moskvich-3":"3","hyundai-accent":"Акцент","hyundai-getz":"Гетц","hyundai-i30":"ай30","hyundai-ix35":"айикс35","hyundai-santafe":"Санта Фе","hyundai-sonata":"Соната","hyundai-creta2":"Крета","kia-cerato":"Церато Серато","kia-optima":"Оптима","kia-sorento":"Соренто","kia-soul":"Соул","kia-picanto":"Пиканто","kia-seltos":"Селтос","kia-sportage3":"Спортейдж","toyota-lc200":"Ленд Крузер 200 Крузак","toyota-highlander":"Хайлендер","toyota-avensis":"Авенсис","toyota-hilux":"Хайлюкс","toyota-camry-xv50":"Камри 50 40","toyota-corolla-e150":"Королла","toyota-rav4-xa50":"Рав4","vw-jetta":"Джетта","vw-passat":"Пассат","vw-golf":"Гольф","vw-touareg":"Туарег","vw-transporter":"Транспортер","skoda-fabia":"Фабия","skoda-yeti":"Йети","skoda-kodiaq":"Кодиак","skoda-superb":"Суперб","skoda-octavia-a5":"Октавия","renault-megane":"Меган","renault-duster2":"Дастер","nissan-teana":"Теана","nissan-juke":"Жук","nissan-terrano":"Террано","nissan-murano":"Мурано","nissan-xtrail-t31":"Икстрейл","mitsubishi-lancer":"Лансер","mitsubishi-pajerosport":"Паджеро Спорт","mitsubishi-pajero":"Паджеро","mitsubishi-l200":"Л200","mitsubishi-outlander-xl":"Аутлендер","mazda-3":"3 тройка","ford-focus2":"Фокус","ford-mondeo":"Мондео","ford-kuga":"Куга","ford-transit":"Транзит","chevrolet-aveo":"Авео","chevrolet-cobalt":"Кобальт","chevrolet-captiva":"Каптива","chevrolet-lanos":"Ланос Шанс","daewoo-matiz":"Матиз","opel-astra":"Астра","opel-insignia":"Инсигния","honda-civic":"Цивик","honda-crv":"СРВ","subaru-forester":"Форестер","subaru-outback":"Аутбек","peugeot-308":"308","peugeot-408":"408","bmw-3":"тройка","bmw-5":"пятерка","bmw-x5":"Х5","mercedes-c":"Ц класс","mercedes-e":"Е класс","audi-a4":"А4","audi-a6":"А6","audi-q5":"Ку5","lexus-rx":"РХ","volvo-xc60":"ХС60","suzuki-sx4":"СХ4","suzuki-grandvitara":"Гранд Витара","ssangyong-kyron":"Кайрон","lifan-x60":"Х60","datsun-ondo":"Он-до Ми-до","haval-h6":"Н6","haval-h9":"Н9","haval-m6":"М6","chery-arrizo8":"Арризо","geely-emgrand":"Эмгранд","geely-tugella":"Тугелла","changan-unik":"Юни-К","changan-univ":"Юни-В","changan-cs35plus":"ЦС35","exeed-lx":"ЛХ","exeed-txl":"ТХЛ","jetour-dashing":"Дашинг","tank-300":"300","jaecoo-j7":"Джей7","belgee-x50":"Х50","tenet-t7":"Т7","changan-alsvin":"Алсвин"};
 const carLabel = c => c.name + (c.gen ? ' (' + c.gen + ')' : '');
-const carQ = $('carq'), carMiss = $('carmiss');
-$('carlist').innerHTML = ALL.map(c => '<option value="' + esc(carLabel(c)) + '" label="' + esc((RU[c.name.split(' ')[0]] || '') + (RUM[c.id] ? ' ' + RUM[c.id] : '')) + '"></option>').join('');
 const norm = t => t.toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]+/g, ' ').trim();
-const findCar = q => {
-  q = norm(q); if (!q) return null;
-  const exact = ALL.find(c => norm(carLabel(c)) === q); if (exact) return exact;
-  const hit = ALL.filter(c => { const hay = norm(carLabel(c) + ' ' + (RU[c.name.split(' ')[0]] || '') + ' ' + (RUM[c.id] || '')); return q.split(' ').every(w => hay.includes(w)); });
-  return hit.length ? hit[0] : null;
+/* набрал по-русски вместо латиницы: «руфмфд» → «haval» */
+const L1 = 'йцукенгшщзхъфывапролджэячсмитьбю', L2 = 'qwertyuiop[]asdfghjkl;\'zxcvbnm,.';
+const flip = t => t.replace(/[а-я]/g, ch => { const k = L1.indexOf(ch); return k < 0 ? ch : L2[k]; });
+const lev = (a, b) => {
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
 };
-const pickFromQuery = () => {
-  const c = findCar(carQ.value); carMiss.hidden = !!c || !carQ.value.trim();
-  if (c) { applyCar(c.id, true); carQ.value = ''; carQ.blur(); }
+const isSubseq = (q, w) => { let i = 0; for (const ch of w) if (ch === q[i]) i++; return i === q.length; };
+/* цена одного слова запроса относительно слов машины: меньше лучше, null если не подходит */
+const tokScore = (q, toks) => {
+  let best = null; const put = v => { if (best === null || v < best) best = v; };
+  for (const w of toks) {
+    if (w === q) put(0);
+    else if (w.startsWith(q)) put(1);
+    else if (q.length > 2 && w.includes(q)) put(2);
+    else if (q.length > 2 && !/\d/.test(q)) {
+      const d = Math.min(lev(q, w), lev(q, w.slice(0, q.length)));
+      if (d <= (q.length > 6 ? 2 : 1)) put(3 + d);
+      else if (q.length > 3 && isSubseq(q, w)) put(6);
+    }
+  }
+  return best;
 };
-carQ.addEventListener('change', pickFromQuery);
-carQ.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); pickFromQuery(); } });
-carQ.addEventListener('input', () => { carMiss.hidden = true; if (ALL.some(c => carLabel(c) === carQ.value)) pickFromQuery(); });
+const ALIAS = { Volkswagen: 'vw фолкс', Mercedes: 'мерс мерседес', 'Mercedes-Benz': 'мерс мерседес', BMW: 'бмв бэха', Chevrolet: 'шевроле шеви', Renault: 'рено', Nissan: 'ниссан', Mazda: 'мазда', Honda: 'хонда', Subaru: 'субару', Mitsubishi: 'митсубиси', Skoda: 'шкода', Opel: 'опель', Ford: 'форд', Peugeot: 'пежо', Citroen: 'ситроен', Suzuki: 'сузуки', Lexus: 'лексус', Audi: 'ауди', Geely: 'джили', Haval: 'хавейл хавал', Chery: 'чери' };
+const carIndex = ALL.map(c => {
+  const b = c.name.split(' ')[0], hay = norm(carLabel(c) + ' ' + (RU[b] || '') + ' ' + (RUM[c.id] || '') + ' ' + (ALIAS[b] || ''));
+  return { c, hay, toks: hay.split(' ') };
+});
+const searchCars = (raw, limit) => {
+  const variants = [...new Set([norm(raw), norm(flip(raw.toLowerCase()))])].filter(Boolean);
+  let out = [];
+  for (const q of variants) {
+    const qs = q.split(' '), found = [];
+    for (const it of carIndex) {
+      let sum = 0, ok = true;
+      for (const w of qs) { const v = tokScore(w, it.toks); if (v === null) { ok = false; break; } sum += v; }
+      if (ok) found.push({ c: it.c, s: sum + (it.hay.startsWith(q) ? -1 : 0) });
+    }
+    if (found.length) { out = found; break; }
+  }
+  out.sort((a, b) => a.s - b.s || a.c.name.localeCompare(b.c.name));
+  if (out.length) out = out.filter(x => x.s <= out[0].s + 1);
+  return out.slice(0, limit).map(x => x.c);
+};
+let resList = [], resIdx = -1;
+const closeRes = () => { carRes.hidden = true; carQ.setAttribute('aria-expanded', 'false'); resIdx = -1; };
+const markRes = () => { [...carRes.children].forEach((li, i) => li.setAttribute('aria-selected', i === resIdx ? 'true' : 'false')); };
+const showRes = () => {
+  const q = carQ.value;
+  if (!q.trim() || q === carLabel(car)) { closeRes(); carMiss.hidden = true; return; }
+  resList = searchCars(q, 8); resIdx = resList.length ? 0 : -1;
+  carMiss.hidden = resList.length > 0;
+  carRes.innerHTML = resList.map((c, i) => '<li role="option" id="carres' + i + '" data-id="' + esc(c.id) + '">' + esc(c.name) + (c.gen ? '<small>' + esc(c.gen) + '</small>' : '') + '</li>').join('');
+  carRes.hidden = !resList.length; carQ.setAttribute('aria-expanded', String(!!resList.length)); markRes();
+};
+const pickCar = c => { if (!c) return; closeRes(); carMiss.hidden = true; applyCar(c.id, true); carQ.blur(); };
+carQ.addEventListener('input', showRes);
+carQ.addEventListener('focus', () => carQ.select());
+carQ.addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    if (carRes.hidden) showRes();
+    if (resList.length) { e.preventDefault(); resIdx = (resIdx + (e.key === 'ArrowDown' ? 1 : -1) + resList.length) % resList.length; markRes(); carRes.children[resIdx].scrollIntoView({ block: 'nearest' }); }
+  } else if (e.key === 'Enter') { e.preventDefault(); pickCar(resList[Math.max(resIdx, 0)]); }
+  else if (e.key === 'Escape') { closeRes(); carQ.value = carLabel(car); }
+});
+carRes.addEventListener('mousedown', e => { const li = e.target.closest('li'); if (li) { e.preventDefault(); pickCar(ALL.find(c => c.id === li.dataset.id)); } });
+carQ.addEventListener('blur', () => { closeRes(); carMiss.hidden = true; carQ.value = carLabel(car); });
 (() => {
   let id = new URLSearchParams(location.search).get('car');
   if (!id) { try { id = localStorage.getItem('garage-car'); } catch (e) {} }
