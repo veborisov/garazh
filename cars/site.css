@@ -159,7 +159,7 @@ a { color: inherit; }
 .checker-in { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--steel-muted); }
 .field input {
-  font: 700 20px/1 var(--font-body); width: 150px; padding: 12px;
+  font: 700 20px/1 var(--font-body); width: 100%; min-width: 150px; max-width: 190px; box-sizing: border-box; padding: 12px;
   border-radius: var(--r-1); border: 1px solid var(--metal); background: var(--steel-2); color: var(--steel-ink);
 }
 .field input:hover { border-color: var(--metal); }
