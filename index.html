@@ -161,6 +161,7 @@ a { color: inherit; }
   border: 2px solid var(--ink); border-radius: 999px; padding: 13px 20px; transition: border-color .15s ease;
 }
 .combo input:hover, .combo input:focus-visible { border-color: var(--signal); }
+.checker-in input::placeholder { font-weight: 400; text-transform: none; letter-spacing: 0; }
 .combo input::placeholder { font-weight: 400; color: var(--muted); }
 #carres { position: absolute; z-index: 30; left: 0; top: calc(100% + 6px); width: min(100%, 360px); margin: 0; padding: 6px; list-style: none;
   background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 12px 32px rgba(0,0,0,.18); max-height: 320px; overflow: auto; }
@@ -517,10 +518,10 @@ footer ul { margin: 0; padding-left: 18px; }
       <p class="sub">Впиши пробег. Поменял что-то: нажми «сделал сейчас» в строке или впиши пробег замены, расчёт станет точнее.</p>
       <div class="checker-in">
         <label class="field">Пробег, км
-          <input id="km" type="number" inputmode="numeric" min="0" step="500" value="" placeholder="впиши">
+          <input id="km" type="number" inputmode="numeric" min="0" step="500" value="" placeholder="напр. 85 000">
         </label>
         <label class="field">Год машины
-          <input id="yr" type="number" inputmode="numeric" min="2018" max="2030" value="" placeholder="год">
+          <input id="yr" type="number" inputmode="numeric" min="2018" max="2030" value="" placeholder="напр. 2015">
         </label>
       </div>
       <ul class="rows" id="rows">
