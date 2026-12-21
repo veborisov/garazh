@@ -460,6 +460,16 @@ footer ul { margin: 0; padding-left: 18px; }
 .page-hero h1 { overflow-wrap: break-word; min-width: 0; max-width: 18ch; }
 .page-hero .lede { font-size: 19px; color: var(--muted); max-width: 62ch; margin: 18px 0 28px; }
 .page-hero .gen { font-size: 15px; color: var(--muted); margin: 14px 0 0; }
+.quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 10px; list-style: none; margin: 0 0 24px; padding: 0; }
+.quick li { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-2); padding: 12px 14px; font-size: 15px; color: var(--muted); }
+.quick li span { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.quick b { display: block; color: var(--ink); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+.jump { position: sticky; top: 0; z-index: 5; background: var(--bg, #fff); border-bottom: 1px solid var(--line); }
+.jump ul { display: flex; gap: 6px 18px; overflow-x: auto; list-style: none; margin: 0; padding: 10px 0; white-space: nowrap; }
+.checked { font-size: 15px; color: var(--muted); margin: 16px 0 0; }
+.checked a { white-space: nowrap; }
+.src-near { font-size: 14px; color: var(--muted); margin-top: 14px; }
+.src-near ul { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; padding: 0; margin: 6px 0 0; }
 .parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; list-style: none; margin: 0; padding: 0; }
 .parts li { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-2); padding: 16px 18px; color: var(--muted); }
 .parts b { display: block; color: var(--ink); margin-bottom: 4px; }
