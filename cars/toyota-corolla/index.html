@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../icons/favicon-32.png">
 <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../../cars/site.css">
-<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115261009,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true});</script>
+<script src="../../consent.js" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Моё ТО", "item": "https://moyto.ru/"}, {"@type": "ListItem", "position": 2, "name": "Все машины", "item": "https://moyto.ru/cars/"}, {"@type": "ListItem", "position": 3, "name": "Toyota", "item": "https://moyto.ru/cars/toyota/"}, {"@type": "ListItem", "position": 4, "name": "Toyota Corolla 2013–2019", "item": "https://moyto.ru/cars/toyota-corolla/"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Toyota Corolla 2013–2019: масло, жидкости, ТО и болячки", "dateModified": "2026-12-22", "inLanguage": "ru", "mainEntityOfPage": "https://moyto.ru/cars/toyota-corolla/", "image": "https://moyto.ru/og/toyota-corolla.jpg", "author": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/"}, "publisher": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/", "logo": {"@type": "ImageObject", "url": "https://moyto.ru/icons/icon-512.png"}}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Какое масло лить в Toyota Corolla 2013–2019?", "acceptedAnswer": {"@type": "Answer", "text": "Синтетика 0W-20 или 5W-30, API SN или выше, как указано в руководстве. На 1.8 не лей дешёвое масло. Объём: около 4,2 л с фильтром, точнее по щупу"}}, {"@type": "Question", "name": "Вариатор дёргается, гудит, греется?", "acceptedAnswer": {"@type": "Answer", "text": "Вариатор Aisin обычно надёжен примерно до 150 тыс. км, потом нужна переборка. Ресурс 200…250 тыс. км, в городских пробках может сократиться вдвое."}}, {"@type": "Question", "name": "Цепь ГРМ тянется, подтекает помпа?", "acceptedAnswer": {"@type": "Answer", "text": "На 1.6 помпа подтекает, а цепь может потребовать замены уже от 100 тыс. км, чаще после 150 тыс. км. Она связана с дорогими фазорегуляторами, поэтому ремонт недешёвый."}}, {"@type": "Question", "name": "Мотор 1.8 ест масло, трудно заводится?", "acceptedAnswer": {"@type": "Answer", "text": "На 1.8 (2ZR-FAE) описаны масложор из-за залегших колец, ошибки системы фазорегуляторов, иногда трудный пуск. Теоретический ресурс ниже, чем у 1.6. На АИ-92 его лучше не заправлять."}}, {"@type": "Question", "name": "Забивается клапан EGR на 1.3?", "acceptedAnswer": {"@type": "Answer", "text": "На 1.3 (1NR-FE) клапан рециркуляции забивается и мотор начинает расходовать масло. Ещё раньше времени изнашиваются помпа и катушки зажигания."}}, {"@type": "Question", "name": "Быстро сдают стойки и втулки?", "acceptedAnswer": {"@type": "Answer", "text": "На неровных дорогах быстро изнашиваются стойки, втулки стабилизатора и опорные подшипники. Аккуратные владельцы доезжают до 100 тыс. км без ремонта подвески."}}, {"@type": "Question", "name": "Пищат задние тормоза на малой скорости?", "acceptedAnswer": {"@type": "Answer", "text": "Со временем задние колодки перестают возвращаться и начинают пищать на малой скорости."}}]}</script>
@@ -54,7 +54,8 @@
 <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" style="display:none">
 <label for="rp-msg">Что не так на странице?</label>
 <textarea id="rp-msg" name="message" rows="3" maxlength="1000" required placeholder="Например: объём масла указан неверно"></textarea>
-<input type="text" name="contact" maxlength="100" placeholder="Как с вами связаться (необязательно)">
+<p class="rp-note">Не пишите имя, телефон и другие личные данные.</p>
+<label class="rp-agree"><input type="checkbox" name="agree" required> <span>Согласен на обработку данных по</span> <a href="/privacy.html">политике конфиденциальности</a></label>
 <button type="submit">Отправить</button>
 <p class="ok" hidden>Спасибо! Сообщение отправлено.</p>
 </form>
@@ -141,6 +142,7 @@ fetch(f.action,{method:'POST',headers:{'Accept':'application/json'},body:new For
     <div>
       <h2>Это справочник, не заводская инструкция</h2>
       <p>Сайт бесплатный и с производителями машин не связан. Всё приведено «как есть», для справки, без гарантии точности и полноты. Цифры с пометкой «из мануала» взяты из руководства производителя, остальные из открытых источников и с мануалом не сверялись. Перед обслуживанием и покупкой сверь данные с сервисной книжкой или у дилера по VIN. Что и сколько лить и менять, решаешь ты: за поломки и расходы из-за данных сайта мы не отвечаем. С красными лампами не рискуй.</p>
+      <p><a href="/privacy.html">Конфиденциальность и cookie</a></p>
     </div>
     <div>
       <h2>Откуда данные</h2>

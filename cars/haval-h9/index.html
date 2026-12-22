@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../icons/favicon-32.png">
 <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../../cars/site.css">
-<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115261009,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true});</script>
+<script src="../../consent.js" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Моё ТО", "item": "https://moyto.ru/"}, {"@type": "ListItem", "position": 2, "name": "Все машины", "item": "https://moyto.ru/cars/"}, {"@type": "ListItem", "position": 3, "name": "Haval", "item": "https://moyto.ru/cars/haval/"}, {"@type": "ListItem", "position": 4, "name": "Haval H9 2015–2023", "item": "https://moyto.ru/cars/haval-h9/"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Haval H9 2015–2023: масло, жидкости, ТО и болячки", "dateModified": "2026-12-22", "inLanguage": "ru", "mainEntityOfPage": "https://moyto.ru/cars/haval-h9/", "image": "https://moyto.ru/og/haval-h9.jpg", "author": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/"}, "publisher": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/", "logo": {"@type": "ImageObject", "url": "https://moyto.ru/icons/icon-512.png"}}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Какое масло лить в Haval H9 2015–2023?", "acceptedAnswer": {"@type": "Answer", "text": "Смотри в книжке: допуск и вязкость под твой мотор, бензиновый или дизельный. Объём: 2.0 бензин около 5,0–5,5 л, с фильтром (проверь в книжке)"}}, {"@type": "Question", "name": "Цепь ГРМ растягивается на GW4C20A?", "acceptedAnswer": {"@type": "Answer", "text": "По За рулём на моторе GW4C20A (245 л.с., с 2017 года) цепь ГРМ растягивается примерно на 120…150 тыс. км."}}, {"@type": "Question", "name": "Плавают холостые из-за нагара на клапанах?", "acceptedAnswer": {"@type": "Answer", "text": "По За рулём на GW4C20 (218 л.с.) холостые плавают из-за нагара на клапанах, обычно до 100 тыс. км. Топливо берут не ниже АИ-95."}}, {"@type": "Question", "name": "АКП ZF: износ втулок и фрикционов от 100 тыс.?", "acceptedAnswer": {"@type": "Answer", "text": "По За рулём автомат ZF 6HP21 или 8HP70 начинает изнашиваться от 100 тыс. км: втулки и фрикционы. Регламент замены масла по ZF автор считает нереалистичным."}}, {"@type": "Question", "name": "Дизель GW4D20T: прокладка ГБЦ при перегреве?", "acceptedAnswer": {"@type": "Answer", "text": "По За рулём на дизеле GW4D20T возможен пробой прокладки ГБЦ при перегреве. Дизель чувствителен к топливу, быстро засоряются EGR и сажевый фильтр."}}, {"@type": "Question", "name": "Повышенный расход масла на отдельных машинах?", "acceptedAnswer": {"@type": "Answer", "text": "По За рулём на отдельных машинах с GW4C20 расход масла повышенный. Причина может быть в топливе или в масле."}}, {"@type": "Question", "name": "Датчики парктроника, привод пятой двери во влажную погоду?", "acceptedAnswer": {"@type": "Answer", "text": "По За рулём в электронике чаще проблемы с датчиками парктроника и приводом пятой двери во влажную погоду. Мультимедиа на морозе работает медленно."}}]}</script>
@@ -54,7 +54,8 @@
 <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" style="display:none">
 <label for="rp-msg">Что не так на странице?</label>
 <textarea id="rp-msg" name="message" rows="3" maxlength="1000" required placeholder="Например: объём масла указан неверно"></textarea>
-<input type="text" name="contact" maxlength="100" placeholder="Как с вами связаться (необязательно)">
+<p class="rp-note">Не пишите имя, телефон и другие личные данные.</p>
+<label class="rp-agree"><input type="checkbox" name="agree" required> <span>Согласен на обработку данных по</span> <a href="/privacy.html">политике конфиденциальности</a></label>
 <button type="submit">Отправить</button>
 <p class="ok" hidden>Спасибо! Сообщение отправлено.</p>
 </form>
@@ -141,6 +142,7 @@ fetch(f.action,{method:'POST',headers:{'Accept':'application/json'},body:new For
     <div>
       <h2>Это справочник, не заводская инструкция</h2>
       <p>Сайт бесплатный и с производителями машин не связан. Всё приведено «как есть», для справки, без гарантии точности и полноты. Цифры с пометкой «из мануала» взяты из руководства производителя, остальные из открытых источников и с мануалом не сверялись. Перед обслуживанием и покупкой сверь данные с сервисной книжкой или у дилера по VIN. Что и сколько лить и менять, решаешь ты: за поломки и расходы из-за данных сайта мы не отвечаем. С красными лампами не рискуй.</p>
+      <p><a href="/privacy.html">Конфиденциальность и cookie</a></p>
     </div>
     <div>
       <h2>Откуда данные</h2>

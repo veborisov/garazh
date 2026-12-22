@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../icons/favicon-32.png">
 <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../../cars/site.css">
-<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115261009,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true});</script>
+<script src="../../consent.js" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Моё ТО", "item": "https://moyto.ru/"}, {"@type": "ListItem", "position": 2, "name": "Все машины", "item": "https://moyto.ru/cars/"}, {"@type": "ListItem", "position": 3, "name": "Nissan", "item": "https://moyto.ru/cars/nissan/"}, {"@type": "ListItem", "position": 4, "name": "Nissan Elgrand 2002–2020", "item": "https://moyto.ru/cars/nissan-elgrand/"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Nissan Elgrand 2002–2020: масло, жидкости, ТО и болячки", "dateModified": "2026-12-22", "inLanguage": "ru", "mainEntityOfPage": "https://moyto.ru/cars/nissan-elgrand/", "image": "https://moyto.ru/og/nissan-elgrand.jpg", "author": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/"}, "publisher": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/", "logo": {"@type": "ImageObject", "url": "https://moyto.ru/icons/icon-512.png"}}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Какое масло лить в Nissan Elgrand 2002–2020?", "acceptedAnswer": {"@type": "Answer", "text": "VQ35: 5W-30 или 5W-40 синтетика (по данным владельческой вики E51). VQ25 и QR25: смотри в руководстве. Объём: VQ35: около 4,9 л с фильтром. VQ25 и QR25: смотри в руководстве"}}, {"@type": "Question", "name": "Цепи ГРМ вытягиваются на VQ35?", "acceptedAnswer": {"@type": "Answer", "text": "Цепи со временем вытягиваются, направляющие трескаются, особенно если масло меняли редко."}}, {"@type": "Question", "name": "Вариатор E52 перегревается и дёргается?", "acceptedAnswer": {"@type": "Answer", "text": "У E52 вариатор Jatco считают слабым местом. Трубки охлаждения коробки могут корродировать и загрязнять жидкость."}}, {"@type": "Question", "name": "Течь жидкости АКПП у трубки?", "acceptedAnswer": {"@type": "Answer", "text": "Бывает течь на соединении металлической трубки у коробки. Хомуты не всегда помогают."}}, {"@type": "Question", "name": "Не заводится, только щелчки?", "acceptedAnswer": {"@type": "Answer", "text": "Жалобы на стартер, реле и блок предохранителей. Причина часто не сразу ясна."}}, {"@type": "Question", "name": "Горят катушки зажигания (VQ25)?", "acceptedAnswer": {"@type": "Answer", "text": "Владельцы пишут о сгоревших катушках на VQ25, мотор тогда не заводится или троит."}}, {"@type": "Question", "name": "Прокладка головки на QR25?", "acceptedAnswer": {"@type": "Answer", "text": "На QR25 встречаются течи прокладки головки между цилиндрами или в канал охлаждения."}}]}</script>
@@ -54,7 +54,8 @@
 <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" style="display:none">
 <label for="rp-msg">Что не так на странице?</label>
 <textarea id="rp-msg" name="message" rows="3" maxlength="1000" required placeholder="Например: объём масла указан неверно"></textarea>
-<input type="text" name="contact" maxlength="100" placeholder="Как с вами связаться (необязательно)">
+<p class="rp-note">Не пишите имя, телефон и другие личные данные.</p>
+<label class="rp-agree"><input type="checkbox" name="agree" required> <span>Согласен на обработку данных по</span> <a href="/privacy.html">политике конфиденциальности</a></label>
 <button type="submit">Отправить</button>
 <p class="ok" hidden>Спасибо! Сообщение отправлено.</p>
 </form>
@@ -141,6 +142,7 @@ fetch(f.action,{method:'POST',headers:{'Accept':'application/json'},body:new For
     <div>
       <h2>Это справочник, не заводская инструкция</h2>
       <p>Сайт бесплатный и с производителями машин не связан. Всё приведено «как есть», для справки, без гарантии точности и полноты. Цифры с пометкой «из мануала» взяты из руководства производителя, остальные из открытых источников и с мануалом не сверялись. Перед обслуживанием и покупкой сверь данные с сервисной книжкой или у дилера по VIN. Что и сколько лить и менять, решаешь ты: за поломки и расходы из-за данных сайта мы не отвечаем. С красными лампами не рискуй.</p>
+      <p><a href="/privacy.html">Конфиденциальность и cookie</a></p>
     </div>
     <div>
       <h2>Откуда данные</h2>

@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../icons/favicon-32.png">
 <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../../cars/site.css">
-<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115261009,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true});</script>
+<script src="../../consent.js" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Моё ТО", "item": "https://moyto.ru/"}, {"@type": "ListItem", "position": 2, "name": "Все машины", "item": "https://moyto.ru/cars/"}, {"@type": "ListItem", "position": 3, "name": "Toyota", "item": "https://moyto.ru/cars/toyota/"}, {"@type": "ListItem", "position": 4, "name": "Toyota Camry XV70 2017–2024", "item": "https://moyto.ru/cars/toyota-camry/"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Toyota Camry XV70 2017–2024: масло, жидкости, ТО и болячки", "dateModified": "2026-12-22", "inLanguage": "ru", "mainEntityOfPage": "https://moyto.ru/cars/toyota-camry/", "image": "https://moyto.ru/og/toyota-camry.jpg", "author": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/"}, "publisher": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/", "logo": {"@type": "ImageObject", "url": "https://moyto.ru/icons/icon-512.png"}}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Какое масло лить в Toyota Camry XV70 2017–2024?", "acceptedAnswer": {"@type": "Answer", "text": "0W-20 подходит всем моторам (для 2.0 и 2.5 с 2021 года заводское 0W-16). Для высоких скоростей и нагрузки лучше 5W-30. Объём: 2.0: 4,3–4,4 л; 2.5: 4,4–4,5 л; 3.5: 5,4–5,5 л. С фильтром, точно по щупу"}}, {"@type": "Question", "name": "Сколы, слабый лак и трещины на стекле?", "acceptedAnswer": {"@type": "Answer", "text": "Краска тонкая: сколы и потеря блеска уже через 3…4 года. Лобовое стекло легко трескается от камней. Фары со временем мутнеют."}}, {"@type": "Question", "name": "Перегрев и помпа?", "acceptedAnswer": {"@type": "Answer", "text": "Помпа может отказать без предупреждения на 100…150 тыс. км. На 2.5 до 2021 года (2AR-FE) перегрев может пробить прокладку головки."}}, {"@type": "Question", "name": "Автомат толкается при переключении?", "acceptedAnswer": {"@type": "Answer", "text": "Коробки надёжные, но Toyota пишет, что масло залито надолго. На старом масле появляются толчки."}}, {"@type": "Question", "name": "Мотор 2.0 до 2021 года троит?", "acceptedAnswer": {"@type": "Answer", "text": "У 6AR-FSE прямой впрыск. Форсунки и впускные клапаны обрастают нагаром, особенно на плохом бензине."}}, {"@type": "Question", "name": "Ошибки EGR на моторах после 2021?", "acceptedAnswer": {"@type": "Answer", "text": "У новых моторов M20A и A25A клапан EGR забивается нагаром после 100 тыс. км. Иногда течёт его охладитель."}}, {"@type": "Question", "name": "Шум или отказ генератора (2.5 до 2021)?", "acceptedAnswer": {"@type": "Answer", "text": "На 2AR-FE клинит обгонную муфту шкива генератора."}}]}</script>
@@ -54,7 +54,8 @@
 <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" style="display:none">
 <label for="rp-msg">Что не так на странице?</label>
 <textarea id="rp-msg" name="message" rows="3" maxlength="1000" required placeholder="Например: объём масла указан неверно"></textarea>
-<input type="text" name="contact" maxlength="100" placeholder="Как с вами связаться (необязательно)">
+<p class="rp-note">Не пишите имя, телефон и другие личные данные.</p>
+<label class="rp-agree"><input type="checkbox" name="agree" required> <span>Согласен на обработку данных по</span> <a href="/privacy.html">политике конфиденциальности</a></label>
 <button type="submit">Отправить</button>
 <p class="ok" hidden>Спасибо! Сообщение отправлено.</p>
 </form>
@@ -141,6 +142,7 @@ fetch(f.action,{method:'POST',headers:{'Accept':'application/json'},body:new For
     <div>
       <h2>Это справочник, не заводская инструкция</h2>
       <p>Сайт бесплатный и с производителями машин не связан. Всё приведено «как есть», для справки, без гарантии точности и полноты. Цифры с пометкой «из мануала» взяты из руководства производителя, остальные из открытых источников и с мануалом не сверялись. Перед обслуживанием и покупкой сверь данные с сервисной книжкой или у дилера по VIN. Что и сколько лить и менять, решаешь ты: за поломки и расходы из-за данных сайта мы не отвечаем. С красными лампами не рискуй.</p>
+      <p><a href="/privacy.html">Конфиденциальность и cookie</a></p>
     </div>
     <div>
       <h2>Откуда данные</h2>

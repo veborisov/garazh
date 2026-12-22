@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../icons/favicon-32.png">
 <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../../cars/site.css">
-<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115261009,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true});</script>
+<script src="../../consent.js" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Моё ТО", "item": "https://moyto.ru/"}, {"@type": "ListItem", "position": 2, "name": "Все машины", "item": "https://moyto.ru/cars/"}, {"@type": "ListItem", "position": 3, "name": "Toyota", "item": "https://moyto.ru/cars/toyota/"}, {"@type": "ListItem", "position": 4, "name": "Toyota RAV4 2018–н.в.", "item": "https://moyto.ru/cars/toyota-rav4-xa50/"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Toyota RAV4 2018–н.в.: масло, жидкости, ТО и болячки", "dateModified": "2026-12-22", "inLanguage": "ru", "mainEntityOfPage": "https://moyto.ru/cars/toyota-rav4-xa50/", "image": "https://moyto.ru/og/toyota-rav4-xa50.jpg", "author": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/"}, "publisher": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/", "logo": {"@type": "ImageObject", "url": "https://moyto.ru/icons/icon-512.png"}}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Какое масло лить в Toyota RAV4 2018–н.в.?", "acceptedAnswer": {"@type": "Answer", "text": "0W-20 с допуском Toyota или API SP по книжке под твой мотор. Объём: 2.0 около 4,2 л, 2.5 около 4,3 л, с фильтром (проверь в книжке)"}}, {"@type": "Question", "name": "Повышенный расход масла двигателем?", "acceptedAnswer": {"@type": "Answer", "text": "По статье За рулём, на 2.0 и 2.5 (Dynamic Force) после 150–200 тыс. км у некоторых экземпляров растёт расход масла. Клапан EGR забивается и может заклинить после 100 тыс. км."}}, {"@type": "Question", "name": "Вариатор и гидроблок: масло надо менять?", "acceptedAnswer": {"@type": "Answer", "text": "По За рулём, вариатор K120 на 2.0 служит не менее 250 тыс. км, но гидроблок и соленоиды страдают от перегрева и старого масла. Менять жидкость рекомендуют каждые 60 тыс. км."}}, {"@type": "Question", "name": "Передние диски и колодки изнашиваются рано?", "acceptedAnswer": {"@type": "Answer", "text": "По За рулём, фирменные тормозные диски слабоваты: могут покривиться через 20–30 тыс. км. Передние колодки активные водители меняют уже к 30–40 тыс. км."}}, {"@type": "Question", "name": "Сальники заднего редуктора и муфты полного привода?", "acceptedAnswer": {"@type": "Answer", "text": "По За рулём, на пробегах за 200 тыс. км у многих машин потеют и текут сальники заднего редуктора и муфты. Появляется гул и люфт."}}, {"@type": "Question", "name": "Стук рулевой рейки после 200 тыс. км?", "acceptedAnswer": {"@type": "Answer", "text": "По За рулём, жалобы на рулевую рейку редкие, но стук или гул проявляются к 200 тыс. км."}}, {"@type": "Question", "name": "Тонкая краска и уплотнители двери багажника?", "acceptedAnswer": {"@type": "Answer", "text": "По За рулём, толщина краски невелика, уплотнители трут краску на двери багажника. Кузов с алюминиевыми капотом и крыльями долговечен, ржавчины у машин российской и японской сборки обычно нет."}}]}</script>
@@ -54,7 +54,8 @@
 <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" style="display:none">
 <label for="rp-msg">Что не так на странице?</label>
 <textarea id="rp-msg" name="message" rows="3" maxlength="1000" required placeholder="Например: объём масла указан неверно"></textarea>
-<input type="text" name="contact" maxlength="100" placeholder="Как с вами связаться (необязательно)">
+<p class="rp-note">Не пишите имя, телефон и другие личные данные.</p>
+<label class="rp-agree"><input type="checkbox" name="agree" required> <span>Согласен на обработку данных по</span> <a href="/privacy.html">политике конфиденциальности</a></label>
 <button type="submit">Отправить</button>
 <p class="ok" hidden>Спасибо! Сообщение отправлено.</p>
 </form>
@@ -141,6 +142,7 @@ fetch(f.action,{method:'POST',headers:{'Accept':'application/json'},body:new For
     <div>
       <h2>Это справочник, не заводская инструкция</h2>
       <p>Сайт бесплатный и с производителями машин не связан. Всё приведено «как есть», для справки, без гарантии точности и полноты. Цифры с пометкой «из мануала» взяты из руководства производителя, остальные из открытых источников и с мануалом не сверялись. Перед обслуживанием и покупкой сверь данные с сервисной книжкой или у дилера по VIN. Что и сколько лить и менять, решаешь ты: за поломки и расходы из-за данных сайта мы не отвечаем. С красными лампами не рискуй.</p>
+      <p><a href="/privacy.html">Конфиденциальность и cookie</a></p>
     </div>
     <div>
       <h2>Откуда данные</h2>

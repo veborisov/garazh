@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../icons/favicon-32.png">
 <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../../cars/site.css">
-<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115261009,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true});</script>
+<script src="../../consent.js" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Моё ТО", "item": "https://moyto.ru/"}, {"@type": "ListItem", "position": 2, "name": "Все машины", "item": "https://moyto.ru/cars/"}, {"@type": "ListItem", "position": 3, "name": "Lada", "item": "https://moyto.ru/cars/lada/"}, {"@type": "ListItem", "position": 4, "name": "Lada Granta 2011–2025", "item": "https://moyto.ru/cars/lada-granta/"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Lada Granta 2011–2025: масло, жидкости, ТО и болячки", "dateModified": "2026-12-22", "inLanguage": "ru", "mainEntityOfPage": "https://moyto.ru/cars/lada-granta/", "image": "https://moyto.ru/og/lada-granta.jpg", "author": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/"}, "publisher": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/", "logo": {"@type": "ImageObject", "url": "https://moyto.ru/icons/icon-512.png"}}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Какое масло лить в Lada Granta 2011–2025?", "acceptedAnswer": {"@type": "Answer", "text": "5W-30 или 5W-40, класс API SL, SM или SN. Объём: 8 клапанов: около 3,2 л с фильтром. 16 клапанов: около 3,5 л с фильтром"}}, {"@type": "Question", "name": "Оборвался ремень ГРМ раньше срока?", "acceptedAnswer": {"@type": "Answer", "text": "Ремни и ролики бывают нестабильного качества, ещё ремень убивает масло или заклинившая помпа. На 16 клапанах обрыв гнёт клапаны. 8-клапанный 11186 с 2018 года клапаны не гнёт, на более старых гнёт."}}, {"@type": "Question", "name": "Стучит спереди на кочках?", "acceptedAnswer": {"@type": "Answer", "text": "Стойки иногда стучат уже до первого ТО. Шаровые редко живут больше 60 тыс. км, рулевая рейка начинает стучать к 50 тыс. км, задние ступичные подшипники гудят иногда уже к 40 тыс. км."}}, {"@type": "Question", "name": "Мотор троит, трясётся на холостых?", "acceptedAnswer": {"@type": "Answer", "text": "Часто выходит из строя катушка зажигания, бывает по нескольку раз до 100 тыс. км. Ещё виноваты старые свечи и грязный дроссель."}}, {"@type": "Question", "name": "Механика воет, туго включается вторая?", "acceptedAnswer": {"@type": "Answer", "text": "Коробка ВАЗ шумная от рождения. Синхронизатор второй передачи быстро изнашивается. Сальники коробки бывают с течью."}}, {"@type": "Question", "name": "Робот дёргается и буксует сцепление?", "acceptedAnswer": {"@type": "Answer", "text": "Робот АМТ собран на базе механики, сцепление в нём изнашивается быстрее, а блок управления надо подстраивать под износ."}}, {"@type": "Question", "name": "Плохо держит ручник, греется заднее колесо?", "acceptedAnswer": {"@type": "Answer", "text": "Тросы ручника закисают, задние тормозные цилиндры подтекают до 100 тыс. км. Передние колодки и диски тоже живут недолго."}}]}</script>
@@ -54,7 +54,8 @@
 <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" style="display:none">
 <label for="rp-msg">Что не так на странице?</label>
 <textarea id="rp-msg" name="message" rows="3" maxlength="1000" required placeholder="Например: объём масла указан неверно"></textarea>
-<input type="text" name="contact" maxlength="100" placeholder="Как с вами связаться (необязательно)">
+<p class="rp-note">Не пишите имя, телефон и другие личные данные.</p>
+<label class="rp-agree"><input type="checkbox" name="agree" required> <span>Согласен на обработку данных по</span> <a href="/privacy.html">политике конфиденциальности</a></label>
 <button type="submit">Отправить</button>
 <p class="ok" hidden>Спасибо! Сообщение отправлено.</p>
 </form>
@@ -141,6 +142,7 @@ fetch(f.action,{method:'POST',headers:{'Accept':'application/json'},body:new For
     <div>
       <h2>Это справочник, не заводская инструкция</h2>
       <p>Сайт бесплатный и с производителями машин не связан. Всё приведено «как есть», для справки, без гарантии точности и полноты. Цифры с пометкой «из мануала» взяты из руководства производителя, остальные из открытых источников и с мануалом не сверялись. Перед обслуживанием и покупкой сверь данные с сервисной книжкой или у дилера по VIN. Что и сколько лить и менять, решаешь ты: за поломки и расходы из-за данных сайта мы не отвечаем. С красными лампами не рискуй.</p>
+      <p><a href="/privacy.html">Конфиденциальность и cookie</a></p>
     </div>
     <div>
       <h2>Откуда данные</h2>

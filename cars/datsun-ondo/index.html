@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../icons/favicon-32.png">
 <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../../cars/site.css">
-<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115261009,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true});</script>
+<script src="../../consent.js" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Моё ТО", "item": "https://moyto.ru/"}, {"@type": "ListItem", "position": 2, "name": "Все машины", "item": "https://moyto.ru/cars/"}, {"@type": "ListItem", "position": 3, "name": "Datsun", "item": "https://moyto.ru/cars/datsun/"}, {"@type": "ListItem", "position": 4, "name": "Datsun on-DO 2014–2020", "item": "https://moyto.ru/cars/datsun-ondo/"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Datsun on-DO 2014–2020: масло, жидкости, ТО и болячки", "dateModified": "2026-12-22", "inLanguage": "ru", "mainEntityOfPage": "https://moyto.ru/cars/datsun-ondo/", "image": "https://moyto.ru/og/datsun-ondo.jpg", "author": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/"}, "publisher": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/", "logo": {"@type": "ImageObject", "url": "https://moyto.ru/icons/icon-512.png"}}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Какое масло лить в Datsun on-DO 2014–2020?", "acceptedAnswer": {"@type": "Answer", "text": "Смотри в книжке: допуск по классу API и вязкость по сезону. 8 и 16 клапанов могут отличаться. Объём: 1.6 (8 клапанов, механика) около 2,9 л, с фильтром (проверь в книжке)"}}, {"@type": "Question", "name": "Ремень ГРМ: лучше раньше, чем на 75 тыс.?", "acceptedAnswer": {"@type": "Answer", "text": "По За рулём ресурс ремня на 8-клапанных моторах непредсказуем. Рекомендуют менять превентивно около 50 тыс. км вместо заводских 75 тыс., вместе с ремнём меняют помпу."}}, {"@type": "Question", "name": "Шаровые, наконечники и ступицы на ямах?", "acceptedAnswer": {"@type": "Answer", "text": "По За рулём шаровые опоры, наконечники рулевых тяг и подшипники ступиц и стоек изнашиваются чаще и быстрее, если ездить по ямам."}}, {"@type": "Question", "name": "Чехлы ШРУС рвутся, шарниры летят к 50 тыс.?", "acceptedAnswer": {"@type": "Answer", "text": "По За рулём порванные чехлы ШРУСов приводят к разрушению шарниров примерно к 50 тыс. км."}}, {"@type": "Question", "name": "Продольные растяжки и кронштейны?", "acceptedAnswer": {"@type": "Answer", "text": "По За рулём крепёжные кронштейны растяжек к поперечине кузова слабые. Неродной «усиленный» кронштейн может погнуть поперечину."}}, {"@type": "Question", "name": "Блок климат-контроля не ремонтируют?", "acceptedAnswer": {"@type": "Answer", "text": "По За рулём блок управления климат-контролем ненадёжен, ремонту не подлежит, его меняют целиком."}}, {"@type": "Question", "name": "Термостат, катушки, датчики и ЭБУ?", "acceptedAnswer": {"@type": "Answer", "text": "По За рулём термостат, катушки зажигания, ЭБУ, регуляторы давления и холостого хода, датчики чаще всего выходят из строя. Пробег в статье не указан."}}]}</script>
@@ -54,7 +54,8 @@
 <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" style="display:none">
 <label for="rp-msg">Что не так на странице?</label>
 <textarea id="rp-msg" name="message" rows="3" maxlength="1000" required placeholder="Например: объём масла указан неверно"></textarea>
-<input type="text" name="contact" maxlength="100" placeholder="Как с вами связаться (необязательно)">
+<p class="rp-note">Не пишите имя, телефон и другие личные данные.</p>
+<label class="rp-agree"><input type="checkbox" name="agree" required> <span>Согласен на обработку данных по</span> <a href="/privacy.html">политике конфиденциальности</a></label>
 <button type="submit">Отправить</button>
 <p class="ok" hidden>Спасибо! Сообщение отправлено.</p>
 </form>
@@ -141,6 +142,7 @@ fetch(f.action,{method:'POST',headers:{'Accept':'application/json'},body:new For
     <div>
       <h2>Это справочник, не заводская инструкция</h2>
       <p>Сайт бесплатный и с производителями машин не связан. Всё приведено «как есть», для справки, без гарантии точности и полноты. Цифры с пометкой «из мануала» взяты из руководства производителя, остальные из открытых источников и с мануалом не сверялись. Перед обслуживанием и покупкой сверь данные с сервисной книжкой или у дилера по VIN. Что и сколько лить и менять, решаешь ты: за поломки и расходы из-за данных сайта мы не отвечаем. С красными лампами не рискуй.</p>
+      <p><a href="/privacy.html">Конфиденциальность и cookie</a></p>
     </div>
     <div>
       <h2>Откуда данные</h2>

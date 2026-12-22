@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../icons/favicon-32.png">
 <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../../cars/site.css">
-<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115261009,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true});</script>
+<script src="../../consent.js" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Моё ТО", "item": "https://moyto.ru/"}, {"@type": "ListItem", "position": 2, "name": "Все машины", "item": "https://moyto.ru/cars/"}, {"@type": "ListItem", "position": 3, "name": "Haval", "item": "https://moyto.ru/cars/haval/"}, {"@type": "ListItem", "position": 4, "name": "Haval F7x 2019–2024", "item": "https://moyto.ru/cars/haval-f7x/"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Haval F7x 2019–2024: масло, жидкости, ТО и болячки", "dateModified": "2026-12-22", "inLanguage": "ru", "mainEntityOfPage": "https://moyto.ru/cars/haval-f7x/", "image": "https://moyto.ru/og/haval-f7x.jpg", "author": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/"}, "publisher": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/", "logo": {"@type": "ImageObject", "url": "https://moyto.ru/icons/icon-512.png"}}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Какое масло лить в Haval F7x 2019–2024?", "acceptedAnswer": {"@type": "Answer", "text": "Полностью синтетическое 5W-30 (при морозах ниже минус 30 °C 0W-30), API SN, ACEA C1/C2. Объём: 2WD: 4,0 л с фильтром (3,7 л без). 4WD: 4,8 л с фильтром (4,5 л без)"}}, {"@type": "Question", "name": "Робот 7DCT рывками трогается, пахнет горелым сцеплением?", "acceptedAnswer": {"@type": "Answer", "text": "По отзывам владельцев близкого по конструкции Haval H6 с той же коробкой, рывки при трогании на морозе появляются к 80 тыс. км, а в пробках коробка перегревается. У F7x прямых данных по пробегу я не нашёл."}}, {"@type": "Question", "name": "Рвутся пыльники, стучат линки и шаровые?", "acceptedAnswer": {"@type": "Answer", "text": "По отзыву владельца F7x с пробегом 60 тыс. км, он заменил передние линки стабилизатора и шаровые после 50 тыс. км, на них пыльники были порваны."}}, {"@type": "Question", "name": "Мотор троит, катушки и свечи?", "acceptedAnswer": {"@type": "Answer", "text": "По отзывам владельцев Haval катушки выходят из строя при неверно подобранных свечах. Свечи у 1.5T и 2.0T разные."}}, {"@type": "Question", "name": "Расход масла вырос?", "acceptedAnswer": {"@type": "Answer", "text": "Расход масла у турбомоторов может расти. Точных цифр по F7x в найденных источниках нет, поэтому следи за собственной динамикой."}}, {"@type": "Question", "name": "Полный привод без обслуживания?", "acceptedAnswer": {"@type": "Answer", "text": "У полноприводных версий раздатка, задний редуктор и муфта забываются. Объёмы малые (раздатка около 0,3 л), и масло в них стареет."}}, {"@type": "Question", "name": "Не бьёт струя омывателя на скорости?", "acceptedAnswer": {"@type": "Answer", "text": "По отзыву владельца, форсунки омывателя расположены под капотом, и на скорости струя не попадает на стекло."}}]}</script>
@@ -54,7 +54,8 @@
 <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" style="display:none">
 <label for="rp-msg">Что не так на странице?</label>
 <textarea id="rp-msg" name="message" rows="3" maxlength="1000" required placeholder="Например: объём масла указан неверно"></textarea>
-<input type="text" name="contact" maxlength="100" placeholder="Как с вами связаться (необязательно)">
+<p class="rp-note">Не пишите имя, телефон и другие личные данные.</p>
+<label class="rp-agree"><input type="checkbox" name="agree" required> <span>Согласен на обработку данных по</span> <a href="/privacy.html">политике конфиденциальности</a></label>
 <button type="submit">Отправить</button>
 <p class="ok" hidden>Спасибо! Сообщение отправлено.</p>
 </form>
@@ -141,6 +142,7 @@ fetch(f.action,{method:'POST',headers:{'Accept':'application/json'},body:new For
     <div>
       <h2>Это справочник, не заводская инструкция</h2>
       <p>Сайт бесплатный и с производителями машин не связан. Всё приведено «как есть», для справки, без гарантии точности и полноты. Цифры с пометкой «из мануала» взяты из руководства производителя, остальные из открытых источников и с мануалом не сверялись. Перед обслуживанием и покупкой сверь данные с сервисной книжкой или у дилера по VIN. Что и сколько лить и менять, решаешь ты: за поломки и расходы из-за данных сайта мы не отвечаем. С красными лампами не рискуй.</p>
+      <p><a href="/privacy.html">Конфиденциальность и cookie</a></p>
     </div>
     <div>
       <h2>Откуда данные</h2>

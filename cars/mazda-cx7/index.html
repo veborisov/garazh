@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../icons/favicon-32.png">
 <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../../cars/site.css">
-<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115261009,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true});</script>
+<script src="../../consent.js" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Моё ТО", "item": "https://moyto.ru/"}, {"@type": "ListItem", "position": 2, "name": "Все машины", "item": "https://moyto.ru/cars/"}, {"@type": "ListItem", "position": 3, "name": "Mazda", "item": "https://moyto.ru/cars/mazda/"}, {"@type": "ListItem", "position": 4, "name": "Mazda CX-7 2006–2012", "item": "https://moyto.ru/cars/mazda-cx7/"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Mazda CX-7 2006–2012: масло, жидкости, ТО и болячки", "dateModified": "2026-12-22", "inLanguage": "ru", "mainEntityOfPage": "https://moyto.ru/cars/mazda-cx7/", "image": "https://moyto.ru/og/mazda-cx7.jpg", "author": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/"}, "publisher": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/", "logo": {"@type": "ImageObject", "url": "https://moyto.ru/icons/icon-512.png"}}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Какое масло лить в Mazda CX-7 2006–2012?", "acceptedAnswer": {"@type": "Answer", "text": "2.3 турбо: заводское 5W-30 (Dexelia). 2.5: смотри допуск в книжке. Объём: 2.3 турбо: около 5,7 л, доливай весь объём. Между метками щупа около 1 л"}}, {"@type": "Question", "name": "Турбомотор 2.3 жрёт масло и бензин, быстро изнашивается?", "acceptedAnswer": {"@type": "Answer", "text": "Мотор считается самым капризным из японских кроссоверов. За рулём пишут про цепь ГРМ, которая быстро вытягивается, про турбину, которая у некоторых владельцев не жила и 40 тыс. км, и про расход 15 л на 100 км. Kolesa отдельно предупреждает о задирах вкладышей коленвала."}}, {"@type": "Question", "name": "Автомат рвёт, масло чернеет?", "acceptedAnswer": {"@type": "Answer", "text": "Коробка Aisin в целом крепкая, но Kolesa пишет, что старты с педалью в пол изнашивают блокировку гидротрансформатора. Масло загрязняется, накладки сносятся до клея и коробка гибнет."}}, {"@type": "Question", "name": "Рывки на старте на скользком, течёт раздатка?", "acceptedAnswer": {"@type": "Answer", "text": "Муфта привода задней оси забивается грязью и маслом, угловой редуктор течёт от перегрева выхлопной и от длинной защиты картера."}}, {"@type": "Question", "name": "Гудит карданный вал?", "acceptedAnswer": {"@type": "Answer", "text": "Промежуточная опора кардана может терять масло уже до 70 тыс. км из-за перегрева."}}, {"@type": "Question", "name": "Автомат 2.5: сыпется задняя передача?", "acceptedAnswer": {"@type": "Answer", "text": "На версии с 2.5 и пятиступенчатым автоматом за рулём пишут о рассыпании планетарной передачи, которая не выдерживает мощности."}}, {"@type": "Question", "name": "Тормозные диски ведёт?", "acceptedAnswer": {"@type": "Answer", "text": "После резких торможений и охлаждения диски можно повело даже на малом пробеге."}}]}</script>
@@ -54,7 +54,8 @@
 <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" style="display:none">
 <label for="rp-msg">Что не так на странице?</label>
 <textarea id="rp-msg" name="message" rows="3" maxlength="1000" required placeholder="Например: объём масла указан неверно"></textarea>
-<input type="text" name="contact" maxlength="100" placeholder="Как с вами связаться (необязательно)">
+<p class="rp-note">Не пишите имя, телефон и другие личные данные.</p>
+<label class="rp-agree"><input type="checkbox" name="agree" required> <span>Согласен на обработку данных по</span> <a href="/privacy.html">политике конфиденциальности</a></label>
 <button type="submit">Отправить</button>
 <p class="ok" hidden>Спасибо! Сообщение отправлено.</p>
 </form>
@@ -141,6 +142,7 @@ fetch(f.action,{method:'POST',headers:{'Accept':'application/json'},body:new For
     <div>
       <h2>Это справочник, не заводская инструкция</h2>
       <p>Сайт бесплатный и с производителями машин не связан. Всё приведено «как есть», для справки, без гарантии точности и полноты. Цифры с пометкой «из мануала» взяты из руководства производителя, остальные из открытых источников и с мануалом не сверялись. Перед обслуживанием и покупкой сверь данные с сервисной книжкой или у дилера по VIN. Что и сколько лить и менять, решаешь ты: за поломки и расходы из-за данных сайта мы не отвечаем. С красными лампами не рискуй.</p>
+      <p><a href="/privacy.html">Конфиденциальность и cookie</a></p>
     </div>
     <div>
       <h2>Откуда данные</h2>

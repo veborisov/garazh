@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../icons/favicon-32.png">
 <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../../cars/site.css">
-<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115261009,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true});</script>
+<script src="../../consent.js" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Моё ТО", "item": "https://moyto.ru/"}, {"@type": "ListItem", "position": 2, "name": "Все машины", "item": "https://moyto.ru/cars/"}, {"@type": "ListItem", "position": 3, "name": "Honda", "item": "https://moyto.ru/cars/honda/"}, {"@type": "ListItem", "position": 4, "name": "Honda CR-V 3 2006–2012", "item": "https://moyto.ru/cars/honda-crv3/"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Honda CR-V 3 2006–2012: масло, жидкости, ТО и болячки", "dateModified": "2026-12-22", "inLanguage": "ru", "mainEntityOfPage": "https://moyto.ru/cars/honda-crv3/", "image": "https://moyto.ru/og/honda-crv3.jpg", "author": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/"}, "publisher": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/", "logo": {"@type": "ImageObject", "url": "https://moyto.ru/icons/icon-512.png"}}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Какое масло лить в Honda CR-V 3 2006–2012?", "acceptedAnswer": {"@type": "Answer", "text": "Маловязкое Honda 0W-20 или 5W-20. На большом пробеге (100…150 тыс. км) владельцы переходят на 5W-30 или 5W-40. Смотри книжку. Объём: около 4 л с фильтром, точный объём смотри в книжке"}}, {"@type": "Question", "name": "Масло уходит, потеют крышки?", "acceptedAnswer": {"@type": "Answer", "text": "Для K-серии характерны расход масла, течи через прокладки и заглушки головки, замасливание из-за вентиляции картера. Износ распредвалов часто виден к 100 тыс. км."}}, {"@type": "Question", "name": "Стук или шум цепи ГРМ?", "acceptedAnswer": {"@type": "Answer", "text": "Цепь ГРМ живёт около 100…120 тыс. км по оценке «Колёс». Проблемы с фазовращателем и успокоителями имитируют вытяжку цепи."}}, {"@type": "Question", "name": "Катализатор крошится?", "acceptedAnswer": {"@type": "Answer", "text": "После 100 тыс. км катализатор советуют смотреть эндоскопом: крошка может попасть в цилиндры. Лямбда-зонды лучше менять заранее."}}, {"@type": "Question", "name": "Автомат дёргается?", "acceptedAnswer": {"@type": "Answer", "text": "Слабые места 5АКПП: обгонная муфта, барабан третьей передачи после 120…150 тыс. км, соленоид линейного давления. Внешний фильтр масла лучше поставить. Китайские подделки опасны."}}, {"@type": "Question", "name": "Полный привод отказывает?", "acceptedAnswer": {"@type": "Answer", "text": "Задняя ось подключается поздно и передаёт мало момента. Муфта Dual Pump боится перегрева и воды. Карданный вал бывает требует замены в 160…200 тыс. км."}}, {"@type": "Question", "name": "Скрытая ржавчина?", "acceptedAnswer": {"@type": "Answer", "text": "Автор «Колёс» называет скрытую коррозию кузова самой неприятной проблемой. Электроника хорошая, но склонна к сбоям."}}]}</script>
@@ -54,7 +54,8 @@
 <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" style="display:none">
 <label for="rp-msg">Что не так на странице?</label>
 <textarea id="rp-msg" name="message" rows="3" maxlength="1000" required placeholder="Например: объём масла указан неверно"></textarea>
-<input type="text" name="contact" maxlength="100" placeholder="Как с вами связаться (необязательно)">
+<p class="rp-note">Не пишите имя, телефон и другие личные данные.</p>
+<label class="rp-agree"><input type="checkbox" name="agree" required> <span>Согласен на обработку данных по</span> <a href="/privacy.html">политике конфиденциальности</a></label>
 <button type="submit">Отправить</button>
 <p class="ok" hidden>Спасибо! Сообщение отправлено.</p>
 </form>
@@ -141,6 +142,7 @@ fetch(f.action,{method:'POST',headers:{'Accept':'application/json'},body:new For
     <div>
       <h2>Это справочник, не заводская инструкция</h2>
       <p>Сайт бесплатный и с производителями машин не связан. Всё приведено «как есть», для справки, без гарантии точности и полноты. Цифры с пометкой «из мануала» взяты из руководства производителя, остальные из открытых источников и с мануалом не сверялись. Перед обслуживанием и покупкой сверь данные с сервисной книжкой или у дилера по VIN. Что и сколько лить и менять, решаешь ты: за поломки и расходы из-за данных сайта мы не отвечаем. С красными лампами не рискуй.</p>
+      <p><a href="/privacy.html">Конфиденциальность и cookie</a></p>
     </div>
     <div>
       <h2>Откуда данные</h2>

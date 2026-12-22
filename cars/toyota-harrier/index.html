@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../icons/favicon-32.png">
 <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../../cars/site.css">
-<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115261009,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true});</script>
+<script src="../../consent.js" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Моё ТО", "item": "https://moyto.ru/"}, {"@type": "ListItem", "position": 2, "name": "Все машины", "item": "https://moyto.ru/cars/"}, {"@type": "ListItem", "position": 3, "name": "Toyota", "item": "https://moyto.ru/cars/toyota/"}, {"@type": "ListItem", "position": 4, "name": "Toyota Harrier 2003–2020", "item": "https://moyto.ru/cars/toyota-harrier/"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Toyota Harrier 2003–2020: масло, жидкости, ТО и болячки", "dateModified": "2026-12-22", "inLanguage": "ru", "mainEntityOfPage": "https://moyto.ru/cars/toyota-harrier/", "image": "https://moyto.ru/og/toyota-harrier.jpg", "author": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/"}, "publisher": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/", "logo": {"@type": "ImageObject", "url": "https://moyto.ru/icons/icon-512.png"}}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Какое масло лить в Toyota Harrier 2003–2020?", "acceptedAnswer": {"@type": "Answer", "text": "0W-20 или 5W-30 по допуску из книжки, класс API SN или выше. Объём: 2.4 около 4,3 л, 3.0 около 4,7 л, 3.5 около 6,1 л, с фильтром (проверь в книжке)"}}, {"@type": "Question", "name": "Вариатор вызывает опасения?", "acceptedAnswer": {"@type": "Answer", "text": "На форумах владельцы пишут, что вариатор «нежный и недолговечный», а на старых версиях 4-ступенчатый автомат даёт слабую динамику. По «За рулём» вариаторы Toyota при правильном обслуживании служат около 300 тыс. км."}}, {"@type": "Question", "name": "Задняя подвеска стучит и пробивает?", "acceptedAnswer": {"@type": "Answer", "text": "Владельцы жалуются, что задняя подвеска стучит на лежачих полицейских и пробивает на стыках, а плавающие сайлентблоки выходят из строя быстро."}}, {"@type": "Question", "name": "Постукивают передние стойки после зимы?", "acceptedAnswer": {"@type": "Answer", "text": "Владельцы отмечают, что после зимы начинают постукивать передние стойки. Это типичная история для машин на наших дорогах."}}, {"@type": "Question", "name": "Двухлитровый мотор слабоват, ГРМ не всем нравится?", "acceptedAnswer": {"@type": "Answer", "text": "Владельцы на отзывах пишут, что 2-литровый мотор слабоват для такой машины, а ГРМ не особо надёжный. При этом клапаны по отзывам не гнутся при обрыве."}}, {"@type": "Question", "name": "Слабоватые тормоза на турбо и на скорости?", "acceptedAnswer": {"@type": "Answer", "text": "В отзывах владельцы пишут, что на скорости тормоза слабее ожидаемого, особенно после двух-трёх торможений подряд."}}, {"@type": "Question", "name": "Панорамный люк постукивает?", "acceptedAnswer": {"@type": "Answer", "text": "По отзывам владельцев панорамный люк может начать постукивать, а шумоизоляция не спасает."}}]}</script>
@@ -54,7 +54,8 @@
 <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" style="display:none">
 <label for="rp-msg">Что не так на странице?</label>
 <textarea id="rp-msg" name="message" rows="3" maxlength="1000" required placeholder="Например: объём масла указан неверно"></textarea>
-<input type="text" name="contact" maxlength="100" placeholder="Как с вами связаться (необязательно)">
+<p class="rp-note">Не пишите имя, телефон и другие личные данные.</p>
+<label class="rp-agree"><input type="checkbox" name="agree" required> <span>Согласен на обработку данных по</span> <a href="/privacy.html">политике конфиденциальности</a></label>
 <button type="submit">Отправить</button>
 <p class="ok" hidden>Спасибо! Сообщение отправлено.</p>
 </form>
@@ -141,6 +142,7 @@ fetch(f.action,{method:'POST',headers:{'Accept':'application/json'},body:new For
     <div>
       <h2>Это справочник, не заводская инструкция</h2>
       <p>Сайт бесплатный и с производителями машин не связан. Всё приведено «как есть», для справки, без гарантии точности и полноты. Цифры с пометкой «из мануала» взяты из руководства производителя, остальные из открытых источников и с мануалом не сверялись. Перед обслуживанием и покупкой сверь данные с сервисной книжкой или у дилера по VIN. Что и сколько лить и менять, решаешь ты: за поломки и расходы из-за данных сайта мы не отвечаем. С красными лампами не рискуй.</p>
+      <p><a href="/privacy.html">Конфиденциальность и cookie</a></p>
     </div>
     <div>
       <h2>Откуда данные</h2>

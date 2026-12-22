@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../icons/favicon-32.png">
 <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../../cars/site.css">
-<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115261009,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true});</script>
+<script src="../../consent.js" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Моё ТО", "item": "https://moyto.ru/"}, {"@type": "ListItem", "position": 2, "name": "Все машины", "item": "https://moyto.ru/cars/"}, {"@type": "ListItem", "position": 3, "name": "Infiniti", "item": "https://moyto.ru/cars/infiniti/"}, {"@type": "ListItem", "position": 4, "name": "Infiniti Q50 2013–2024", "item": "https://moyto.ru/cars/infiniti-q50/"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Infiniti Q50 2013–2024: масло, жидкости, ТО и болячки", "dateModified": "2026-12-22", "inLanguage": "ru", "mainEntityOfPage": "https://moyto.ru/cars/infiniti-q50/", "image": "https://moyto.ru/og/infiniti-q50.jpg", "author": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/"}, "publisher": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/", "logo": {"@type": "ImageObject", "url": "https://moyto.ru/icons/icon-512.png"}}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Какое масло лить в Infiniti Q50 2013–2024?", "acceptedAnswer": {"@type": "Answer", "text": "По справочнику cararac для Q50 2.0T (РФ): 0W-40 или 5W-40. Допуск смотри в сервисной книжке. Владельцы часто льют 5W-30. Объём: около 6,3 л с фильтром (cararac, версия для РФ; фильтр 0,5 л)"}}, {"@type": "Question", "name": "Задиры в цилиндрах и вкладышах (2.0 турбо)?", "acceptedAnswer": {"@type": "Answer", "text": "Самая частая беда этого мотора. Описаны задиры в цилиндрах и повреждения вкладышей и коленвала. Виновным называют регулировочный клапан системы смазки и его проводку. Капремонт бывает уже около 50 тыс. км."}}, {"@type": "Question", "name": "Цепь ГРМ растягивается рано?", "acceptedAnswer": {"@type": "Answer", "text": "У 2.0 турбо цепь растягивается уже после 100 000…120 000 км. У 3.7 по той же статье цепь живёт не меньше 250 000 км."}}, {"@type": "Question", "name": "Течи: клапанная крышка, сальник, помпа?", "acceptedAnswer": {"@type": "Answer", "text": "У 2.0 турбо упомянуты помпа, течь масла из-под клапанной крышки и переднего сальника коленвала."}}, {"@type": "Question", "name": "Перегрев V6 3.7?", "acceptedAnswer": {"@type": "Answer", "text": "Главный риск 3.7: перегрев. Нужно промывать радиатор и менять крышку расширительного бачка примерно раз в 3…4 сезона."}}, {"@type": "Question", "name": "Полный привод: перегрев муфты, передний кардан?", "acceptedAnswer": {"@type": "Answer", "text": "На версиях с полным приводом муфта перегревается при 15…20 секундах пробуксовки, и машина становится заднеприводной. Передний карданный вал живёт обычно до 250 000 км."}}, {"@type": "Question", "name": "Автомат: претензий мало?", "acceptedAnswer": {"@type": "Answer", "text": "На 2.0 турбо ставят немецкий 7-ступенчатый автомат, на V6 Jatco, которая по статье считается почти неубиваемой. Главное, менять масло."}}]}</script>
@@ -54,7 +54,8 @@
 <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" style="display:none">
 <label for="rp-msg">Что не так на странице?</label>
 <textarea id="rp-msg" name="message" rows="3" maxlength="1000" required placeholder="Например: объём масла указан неверно"></textarea>
-<input type="text" name="contact" maxlength="100" placeholder="Как с вами связаться (необязательно)">
+<p class="rp-note">Не пишите имя, телефон и другие личные данные.</p>
+<label class="rp-agree"><input type="checkbox" name="agree" required> <span>Согласен на обработку данных по</span> <a href="/privacy.html">политике конфиденциальности</a></label>
 <button type="submit">Отправить</button>
 <p class="ok" hidden>Спасибо! Сообщение отправлено.</p>
 </form>
@@ -141,6 +142,7 @@ fetch(f.action,{method:'POST',headers:{'Accept':'application/json'},body:new For
     <div>
       <h2>Это справочник, не заводская инструкция</h2>
       <p>Сайт бесплатный и с производителями машин не связан. Всё приведено «как есть», для справки, без гарантии точности и полноты. Цифры с пометкой «из мануала» взяты из руководства производителя, остальные из открытых источников и с мануалом не сверялись. Перед обслуживанием и покупкой сверь данные с сервисной книжкой или у дилера по VIN. Что и сколько лить и менять, решаешь ты: за поломки и расходы из-за данных сайта мы не отвечаем. С красными лампами не рискуй.</p>
+      <p><a href="/privacy.html">Конфиденциальность и cookie</a></p>
     </div>
     <div>
       <h2>Откуда данные</h2>

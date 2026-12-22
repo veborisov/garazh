@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../icons/favicon-32.png">
 <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../../cars/site.css">
-<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115261009,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true});</script>
+<script src="../../consent.js" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Моё ТО", "item": "https://moyto.ru/"}, {"@type": "ListItem", "position": 2, "name": "Все машины", "item": "https://moyto.ru/cars/"}, {"@type": "ListItem", "position": 3, "name": "Kia", "item": "https://moyto.ru/cars/kia/"}, {"@type": "ListItem", "position": 4, "name": "Kia Optima 2016–2020", "item": "https://moyto.ru/cars/kia-optima/"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Kia Optima 2016–2020: масло, жидкости, ТО и болячки", "dateModified": "2026-12-22", "inLanguage": "ru", "mainEntityOfPage": "https://moyto.ru/cars/kia-optima/", "image": "https://moyto.ru/og/kia-optima.jpg", "author": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/"}, "publisher": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/", "logo": {"@type": "ImageObject", "url": "https://moyto.ru/icons/icon-512.png"}}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Какое масло лить в Kia Optima 2016–2020?", "acceptedAnswer": {"@type": "Answer", "text": "0W-20 или 5W-30 по допуску из книжки, класс API SN или выше. Объём: 2.4 и 2.0 турбо около 4,8 л, с фильтром (проверь в книжке)"}}, {"@type": "Question", "name": "Масложор и задиры на 2.0 атмосферном?", "acceptedAnswer": {"@type": "Answer", "text": "На двухлитровом атмосфернике с возрастом начинает расходоваться масло, фазорегуляторы и маслонасос изнашиваются рано. Цепь ГРМ не всегда доживает до 200 тыс. км. В 2017 году добавили масляные форсунки для охлаждения поршней, это снизило риск задиров."}}, {"@type": "Question", "name": "Автомат: шлицы дифференциала при пробуксовках?", "acceptedAnswer": {"@type": "Answer", "text": "Автоматы A6MF1, A6LF1 и A6MF2 служат около 300 тыс. км при нормальных интервалах замены жидкости, без проблем обычно до 180–200 тыс. км. Слабое место: шлицы дифференциалов при пробуксовках."}}, {"@type": "Question", "name": "Стучит рулевое управление?", "acceptedAnswer": {"@type": "Answer", "text": "Стуки и скрипы в рулевом управлении иногда появляются уже после 20–30 тыс. км. На многих машинах рейки и наконечники служат более 150 тыс. км. Автор связывает это в основном с качеством дорог."}}, {"@type": "Question", "name": "Колодки и диски при активной езде?", "acceptedAnswer": {"@type": "Answer", "text": "При активной езде колодки и диски могут требовать замены уже около 30 тыс. км."}}, {"@type": "Question", "name": "Мелкая электрика и печка?", "acceptedAnswer": {"@type": "Answer", "text": "Много мелких неисправностей. На части машин по гарантии меняли моторчик печки, замки дверей, компрессор кондиционера и генератор. Сбои электроники встречаются."}}, {"@type": "Question", "name": "Краска тонкая и шумоизоляция слабая?", "acceptedAnswer": {"@type": "Answer", "text": "Есть вопросы к толщине и стойкости лакокрасочного покрытия. Шумоизоляция недостаточная, поэтому в салоне слышно дорогу."}}]}</script>
@@ -54,7 +54,8 @@
 <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" style="display:none">
 <label for="rp-msg">Что не так на странице?</label>
 <textarea id="rp-msg" name="message" rows="3" maxlength="1000" required placeholder="Например: объём масла указан неверно"></textarea>
-<input type="text" name="contact" maxlength="100" placeholder="Как с вами связаться (необязательно)">
+<p class="rp-note">Не пишите имя, телефон и другие личные данные.</p>
+<label class="rp-agree"><input type="checkbox" name="agree" required> <span>Согласен на обработку данных по</span> <a href="/privacy.html">политике конфиденциальности</a></label>
 <button type="submit">Отправить</button>
 <p class="ok" hidden>Спасибо! Сообщение отправлено.</p>
 </form>
@@ -141,6 +142,7 @@ fetch(f.action,{method:'POST',headers:{'Accept':'application/json'},body:new For
     <div>
       <h2>Это справочник, не заводская инструкция</h2>
       <p>Сайт бесплатный и с производителями машин не связан. Всё приведено «как есть», для справки, без гарантии точности и полноты. Цифры с пометкой «из мануала» взяты из руководства производителя, остальные из открытых источников и с мануалом не сверялись. Перед обслуживанием и покупкой сверь данные с сервисной книжкой или у дилера по VIN. Что и сколько лить и менять, решаешь ты: за поломки и расходы из-за данных сайта мы не отвечаем. С красными лампами не рискуй.</p>
+      <p><a href="/privacy.html">Конфиденциальность и cookie</a></p>
     </div>
     <div>
       <h2>Откуда данные</h2>

@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../../icons/favicon-32.png">
 <link rel="apple-touch-icon" href="../../../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../../../cars/site.css">
-<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115261009,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true});</script>
+<script src="../../../consent.js" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "MoyTO", "item": "https://moyto.ru/en/"}, {"@type": "ListItem", "position": 2, "name": "All cars", "item": "https://moyto.ru/en/cars/"}, {"@type": "ListItem", "position": 3, "name": "Haval", "item": "https://moyto.ru/en/cars/haval/"}, {"@type": "ListItem", "position": 4, "name": "Haval H2 2014–2019", "item": "https://moyto.ru/en/cars/haval-h2/"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Haval H2 2014–2019: oil, fluids, service intervals and common problems", "dateModified": "2026-12-22", "inLanguage": "en", "mainEntityOfPage": "https://moyto.ru/en/cars/haval-h2/", "image": "https://moyto.ru/og/haval-h2.jpg", "author": {"@type": "Organization", "name": "MoyTO", "url": "https://moyto.ru/"}, "publisher": {"@type": "Organization", "name": "MoyTO", "url": "https://moyto.ru/", "logo": {"@type": "ImageObject", "url": "https://moyto.ru/icons/icon-512.png"}}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Which oil goes into the Haval H2 2014–2019?", "acceptedAnswer": {"@type": "Answer", "text": "0W-30, API SN. Another source also allows 5W-30 and 5W-40. Capacity: about 4.2 L with filter (4.3 L according to another source)"}}, {"@type": "Question", "name": "Oil burning, stuck piston rings?", "acceptedAnswer": {"@type": "Answer", "text": "Za Rulyom estimates that on the 1.5T the piston rings stick quickly and oil burning develops. The car often goes in for repair before 100 thousand km, and the engine life is estimated at 200 thousand km."}}, {"@type": "Question", "name": "The suspension wears out fast?", "acceptedAnswer": {"@type": "Answer", "text": "According to Za Rulyom, wheel bearings, ball joints and tie rod ends need replacing after 40…60,000 km, and stabilizer links even sooner. The suspension is stiff."}}, {"@type": "Question", "name": "Timing chain stretches?", "acceptedAnswer": {"@type": "Answer", "text": "Per Za Rulyom, on the 1.5T the timing chain stretches, there are no hydraulic lifters, and the valves need adjusting."}}, {"@type": "Question", "name": "Misfires, weak spark plugs and coils?", "acceptedAnswer": {"@type": "Answer", "text": "Per Za Rulyom, the spark plugs and coils on this engine are weak. Owners also complain about throttle and injector failures."}}, {"@type": "Question", "name": "The manual gearbox clutch wears out fast?", "acceptedAnswer": {"@type": "Answer", "text": "According to otoba.ru, the clutch on the manual is often replaced before 50,000 km. Za Rulyom rates the 6F24 automatic as lasting over 250,000 km."}}, {"@type": "Question", "name": "Minor failures of sensors and the onboard computer?", "acceptedAnswer": {"@type": "Answer", "text": "Za Rulyom notes minor faults, including sensors and onboard electronics."}}]}</script>
@@ -54,7 +54,8 @@
 <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" style="display:none">
 <label for="rp-msg">What is wrong on this page?</label>
 <textarea id="rp-msg" name="message" rows="3" maxlength="1000" required placeholder="For example: wrong oil volume"></textarea>
-<input type="text" name="contact" maxlength="100" placeholder="Contact (optional)">
+<p class="rp-note">Do not include your name, phone or other personal data.</p>
+<label class="rp-agree"><input type="checkbox" name="agree" required> <span>I agree to data processing under the</span> <a href="/privacy.html">privacy policy</a></label>
 <button type="submit">Send</button>
 <p class="ok" hidden>Thanks! Sent.</p>
 </form>
@@ -140,6 +141,7 @@ document.querySelectorAll('.report form').forEach(function(f){if(f.dataset.b)ret
     <div>
       <h2>This is a reference guide, not a factory manual</h2>
       <p>This site is free and is not affiliated with any car maker. Everything is provided “as is”, for reference, with no guarantee of accuracy or completeness. Figures tagged “from the manual” are taken from the maker’s owner’s manual; the rest come from open sources and have not been checked against a manual. Before servicing or buying parts, verify the data in your service book or with a dealer by VIN. What to pour and replace, and how much, is your decision: we are not liable for damage or costs caused by the data on this site. Do not gamble with red warning lights.</p>
+      <p><a href="/privacy.html">Privacy and cookies</a></p>
     </div>
     <div>
       <h2>Where the data comes from</h2>

@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../icons/favicon-32.png">
 <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../../cars/site.css">
-<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115261009,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true});</script>
+<script src="../../consent.js" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Моё ТО", "item": "https://moyto.ru/"}, {"@type": "ListItem", "position": 2, "name": "Все машины", "item": "https://moyto.ru/cars/"}, {"@type": "ListItem", "position": 3, "name": "Nissan", "item": "https://moyto.ru/cars/nissan/"}, {"@type": "ListItem", "position": 4, "name": "Nissan Note 2005–2020", "item": "https://moyto.ru/cars/nissan-note/"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Nissan Note 2005–2020: масло, жидкости, ТО и болячки", "dateModified": "2026-12-22", "inLanguage": "ru", "mainEntityOfPage": "https://moyto.ru/cars/nissan-note/", "image": "https://moyto.ru/og/nissan-note.jpg", "author": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/"}, "publisher": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/", "logo": {"@type": "ImageObject", "url": "https://moyto.ru/icons/icon-512.png"}}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Какое масло лить в Nissan Note 2005–2020?", "acceptedAnswer": {"@type": "Answer", "text": "Подбери по книжке под свой мотор (вязкость и допуск написаны в руководстве). Объём: 1.4 около 3,4 л, 1.6 около 4,6 л, 1.2 около 3,4 л, 1.2 с нагнетателем около 3,9 л, с фильтром (проверь в книжке)"}}, {"@type": "Question", "name": "Скрипит и стучит передняя подвеска?", "acceptedAnswer": {"@type": "Answer", "text": "По За рулём, подвеска у E11 родом от Micra. Сайлент-блоки рычагов разрушаются порой около 60 тыс. км, стойки и втулки стабилизатора живут около 40 тыс. км, опорные подшипники стоек скрипят уже после 30 тыс. км. У E12 на наших дорогах быстрее сдаются ступичные подшипники, рычаги и ШРУСы."}}, {"@type": "Question", "name": "Вариатор дёргается, гудит, ошибки?", "acceptedAnswer": {"@type": "Answer", "text": "На E12 стоит Jatco JF015E. За рулём пишет: проблемы часто назревают к 60…80 тыс. км. Лотерея при покупке: состояние неизвестно."}}, {"@type": "Question", "name": "Шумит механическая коробка (E11)?", "acceptedAnswer": {"@type": "Answer", "text": "Подшипники первичного вала в JH3 и JR5 шумят у многих. Замена подшипников, по За рулём, не помогает."}}, {"@type": "Question", "name": "Трудно менять свечи на HR16DE?", "acceptedAnswer": {"@type": "Answer", "text": "Чтобы добраться до свечей, надо снимать дроссель и впускной коллектор (За рулём)."}}, {"@type": "Question", "name": "Нагар и вибрации на моторах 1.2?", "acceptedAnswer": {"@type": "Answer", "text": "Базовый HR12DE вибрирует, слабые места: реле блока зажигания, топливный насос, ДМРВ. Гидрокомпенсаторов нет, зазоры надо регулировать. У турбо HR12DDR нагар и расход масла (За рулём)."}}, {"@type": "Question", "name": "Передние колодки садятся быстро?", "acceptedAnswer": {"@type": "Answer", "text": "Передние колодки E11 живут не больше 45 тыс. км, задние до 100 тыс. км, но бывает отслоение накладок. Нужна профилактика механизма раз в год (За рулём)."}}]}</script>
@@ -54,7 +54,8 @@
 <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" style="display:none">
 <label for="rp-msg">Что не так на странице?</label>
 <textarea id="rp-msg" name="message" rows="3" maxlength="1000" required placeholder="Например: объём масла указан неверно"></textarea>
-<input type="text" name="contact" maxlength="100" placeholder="Как с вами связаться (необязательно)">
+<p class="rp-note">Не пишите имя, телефон и другие личные данные.</p>
+<label class="rp-agree"><input type="checkbox" name="agree" required> <span>Согласен на обработку данных по</span> <a href="/privacy.html">политике конфиденциальности</a></label>
 <button type="submit">Отправить</button>
 <p class="ok" hidden>Спасибо! Сообщение отправлено.</p>
 </form>
@@ -141,6 +142,7 @@ fetch(f.action,{method:'POST',headers:{'Accept':'application/json'},body:new For
     <div>
       <h2>Это справочник, не заводская инструкция</h2>
       <p>Сайт бесплатный и с производителями машин не связан. Всё приведено «как есть», для справки, без гарантии точности и полноты. Цифры с пометкой «из мануала» взяты из руководства производителя, остальные из открытых источников и с мануалом не сверялись. Перед обслуживанием и покупкой сверь данные с сервисной книжкой или у дилера по VIN. Что и сколько лить и менять, решаешь ты: за поломки и расходы из-за данных сайта мы не отвечаем. С красными лампами не рискуй.</p>
+      <p><a href="/privacy.html">Конфиденциальность и cookie</a></p>
     </div>
     <div>
       <h2>Откуда данные</h2>

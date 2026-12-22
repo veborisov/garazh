@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../icons/favicon-32.png">
 <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../../cars/site.css">
-<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115261009,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true});</script>
+<script src="../../consent.js" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Моё ТО", "item": "https://moyto.ru/"}, {"@type": "ListItem", "position": 2, "name": "Все машины", "item": "https://moyto.ru/cars/"}, {"@type": "ListItem", "position": 3, "name": "Nissan", "item": "https://moyto.ru/cars/nissan/"}, {"@type": "ListItem", "position": 4, "name": "Nissan Navara 2005–н.в.", "item": "https://moyto.ru/cars/nissan-navara/"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Nissan Navara 2005–н.в.: масло, жидкости, ТО и болячки", "dateModified": "2026-12-22", "inLanguage": "ru", "mainEntityOfPage": "https://moyto.ru/cars/nissan-navara/", "image": "https://moyto.ru/og/nissan-navara.jpg", "author": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/"}, "publisher": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/", "logo": {"@type": "ImageObject", "url": "https://moyto.ru/icons/icon-512.png"}}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Какое масло лить в Nissan Navara 2005–н.в.?", "acceptedAnswer": {"@type": "Answer", "text": "5W-30. Для версий с сажевым фильтром только 5W-30 или 5W-40. Объём: 6,9 л или 7,6 л плюс фильтр 0,4…0,5 л, зависит от версии (по данным cararac)"}}, {"@type": "Question", "name": "Стучит цепь ГРМ?", "acceptedAnswer": {"@type": "Answer", "text": "На D40 стоит одинарная цепь ГРМ, её называют слабым местом. Признак: стук под капотом. Обрыв ведёт к ремонту или замене мотора."}}, {"@type": "Question", "name": "Коррозия рамы?", "acceptedAnswer": {"@type": "Answer", "text": "Nissan признавал, что рама D40 подвержена коррозии. Описаны и трещины у задних креплений рессор, а в 2013 году был отзыв для проверки и сварки трещин у фаркопа."}}, {"@type": "Question", "name": "Забивается клапан EGR?", "acceptedAnswer": {"@type": "Answer", "text": "Клапан рециркуляции забивается, загорается Check Engine, мотор тянет хуже."}}, {"@type": "Question", "name": "Перестала греть печка?", "acceptedAnswer": {"@type": "Answer", "text": "По данным обзора, это признак прокладки головки блока. Ремонт дорогой."}}, {"@type": "Question", "name": "Проблемы сажевого фильтра?", "acceptedAnswer": {"@type": "Answer", "text": "На версиях с DPF встречаются постоянные проблемы с сажевым фильтром, ремонт дорогой."}}, {"@type": "Question", "name": "Поломки полуосей?", "acceptedAnswer": {"@type": "Answer", "text": "Navara известна частыми поломками полуосей. Оригинальные детали дорогие, есть более дешёвые аналоги."}}]}</script>
@@ -54,7 +54,8 @@
 <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" style="display:none">
 <label for="rp-msg">Что не так на странице?</label>
 <textarea id="rp-msg" name="message" rows="3" maxlength="1000" required placeholder="Например: объём масла указан неверно"></textarea>
-<input type="text" name="contact" maxlength="100" placeholder="Как с вами связаться (необязательно)">
+<p class="rp-note">Не пишите имя, телефон и другие личные данные.</p>
+<label class="rp-agree"><input type="checkbox" name="agree" required> <span>Согласен на обработку данных по</span> <a href="/privacy.html">политике конфиденциальности</a></label>
 <button type="submit">Отправить</button>
 <p class="ok" hidden>Спасибо! Сообщение отправлено.</p>
 </form>
@@ -141,6 +142,7 @@ fetch(f.action,{method:'POST',headers:{'Accept':'application/json'},body:new For
     <div>
       <h2>Это справочник, не заводская инструкция</h2>
       <p>Сайт бесплатный и с производителями машин не связан. Всё приведено «как есть», для справки, без гарантии точности и полноты. Цифры с пометкой «из мануала» взяты из руководства производителя, остальные из открытых источников и с мануалом не сверялись. Перед обслуживанием и покупкой сверь данные с сервисной книжкой или у дилера по VIN. Что и сколько лить и менять, решаешь ты: за поломки и расходы из-за данных сайта мы не отвечаем. С красными лампами не рискуй.</p>
+      <p><a href="/privacy.html">Конфиденциальность и cookie</a></p>
     </div>
     <div>
       <h2>Откуда данные</h2>

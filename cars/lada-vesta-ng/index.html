@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../icons/favicon-32.png">
 <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../../cars/site.css">
-<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115261009,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true});</script>
+<script src="../../consent.js" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Моё ТО", "item": "https://moyto.ru/"}, {"@type": "ListItem", "position": 2, "name": "Все машины", "item": "https://moyto.ru/cars/"}, {"@type": "ListItem", "position": 3, "name": "Lada", "item": "https://moyto.ru/cars/lada/"}, {"@type": "ListItem", "position": 4, "name": "Lada Vesta NG 2023–н.в.", "item": "https://moyto.ru/cars/lada-vesta-ng/"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Lada Vesta NG 2023–н.в.: масло, жидкости, ТО и болячки", "dateModified": "2026-12-22", "inLanguage": "ru", "mainEntityOfPage": "https://moyto.ru/cars/lada-vesta-ng/", "image": "https://moyto.ru/og/lada-vesta-ng.jpg", "author": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/"}, "publisher": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/", "logo": {"@type": "ImageObject", "url": "https://moyto.ru/icons/icon-512.png"}}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Какое масло лить в Lada Vesta NG 2023–н.в.?", "acceptedAnswer": {"@type": "Answer", "text": "5W-30 или 5W-40, класс API SL, SM или SN (по руководству первого выпуска Vesta; для NG сверь с книжкой). Объём: около 4,1…4,4 л с фильтром (по первому выпуску Vesta, мотор 21179 того же семейства). Заливай по щупу"}}, {"@type": "Question", "name": "Вариатор тупит и перегревается?", "acceptedAnswer": {"@type": "Answer", "text": "«За рулём» называет Jatco JF015E известным своими проблемами. После модернизации 2015 года поставили усиленные детали, но жидкость и охлаждение остаются слабым местом. Один из примеров в статье: перегрев гидротрансформатора и стружка в поддоне."}}, {"@type": "Question", "name": "Рывки робота АМТ?", "acceptedAnswer": {"@type": "Answer", "text": "Сцепление робота изнашивается быстрее, чем у механики, а блоку управления нужна адаптация под износ. Так было на первом выпуске Vesta, по NG данных за большой пробег пока мало."}}, {"@type": "Question", "name": "Новая механика требует частой первой замены масла?", "acceptedAnswer": {"@type": "Answer", "text": "Для коробки WLY (Vesta и Iskra) АвтоВАЗ ввёл нулевое ТО: масло меняют через 4 500…5 500 км, потом каждые 45 000 км (сообщение www1.ru)."}}, {"@type": "Question", "name": "Мотор ест масло?", "acceptedAnswer": {"@type": "Answer", "text": "На первом выпуске Vesta этим грешил мотор 1.8: расход доходил до литра на тысячу км. NG использует тот же мотор 21179, поэтому щуп проверяй чаще."}}, {"@type": "Question", "name": "Течёт антифриз, мотор греется?", "acceptedAnswer": {"@type": "Answer", "text": "На первом выпуске помпа часто начинала течь на 50…80 тыс. км, а расширительный бачок трескался к 80 тыс. км. Помпа крутится ремнём ГРМ: если заклинит, порвёт ремень."}}, {"@type": "Question", "name": "Мотор троит, мигает Check Engine?", "acceptedAnswer": {"@type": "Answer", "text": "Катушки зажигания и старые свечи частая причина пропусков зажигания у семейства моторов ВАЗ."}}]}</script>
@@ -54,7 +54,8 @@
 <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" style="display:none">
 <label for="rp-msg">Что не так на странице?</label>
 <textarea id="rp-msg" name="message" rows="3" maxlength="1000" required placeholder="Например: объём масла указан неверно"></textarea>
-<input type="text" name="contact" maxlength="100" placeholder="Как с вами связаться (необязательно)">
+<p class="rp-note">Не пишите имя, телефон и другие личные данные.</p>
+<label class="rp-agree"><input type="checkbox" name="agree" required> <span>Согласен на обработку данных по</span> <a href="/privacy.html">политике конфиденциальности</a></label>
 <button type="submit">Отправить</button>
 <p class="ok" hidden>Спасибо! Сообщение отправлено.</p>
 </form>
@@ -141,6 +142,7 @@ fetch(f.action,{method:'POST',headers:{'Accept':'application/json'},body:new For
     <div>
       <h2>Это справочник, не заводская инструкция</h2>
       <p>Сайт бесплатный и с производителями машин не связан. Всё приведено «как есть», для справки, без гарантии точности и полноты. Цифры с пометкой «из мануала» взяты из руководства производителя, остальные из открытых источников и с мануалом не сверялись. Перед обслуживанием и покупкой сверь данные с сервисной книжкой или у дилера по VIN. Что и сколько лить и менять, решаешь ты: за поломки и расходы из-за данных сайта мы не отвечаем. С красными лампами не рискуй.</p>
+      <p><a href="/privacy.html">Конфиденциальность и cookie</a></p>
     </div>
     <div>
       <h2>Откуда данные</h2>

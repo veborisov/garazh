@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../icons/favicon-32.png">
 <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../../cars/site.css">
-<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115261009,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true});</script>
+<script src="../../consent.js" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Моё ТО", "item": "https://moyto.ru/"}, {"@type": "ListItem", "position": 2, "name": "Все машины", "item": "https://moyto.ru/cars/"}, {"@type": "ListItem", "position": 3, "name": "Mitsubishi", "item": "https://moyto.ru/cars/mitsubishi/"}, {"@type": "ListItem", "position": 4, "name": "Mitsubishi Eclipse Cross 2017–2025", "item": "https://moyto.ru/cars/mitsubishi-eclipse-cross/"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Mitsubishi Eclipse Cross 2017–2025: масло, жидкости, ТО и болячки", "dateModified": "2026-12-22", "inLanguage": "ru", "mainEntityOfPage": "https://moyto.ru/cars/mitsubishi-eclipse-cross/", "image": "https://moyto.ru/og/mitsubishi-eclipse-cross.jpg", "author": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/"}, "publisher": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/", "logo": {"@type": "ImageObject", "url": "https://moyto.ru/icons/icon-512.png"}}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Какое масло лить в Mitsubishi Eclipse Cross 2017–2025?", "acceptedAnswer": {"@type": "Answer", "text": "Тип и вязкость смотри в книжке для твоего рынка. Объём: 1.5 турбо около 4,3 л, с фильтром (проверь в книжке)"}}, {"@type": "Question", "name": "Вариатор уходит в аварийный режим?", "acceptedAnswer": {"@type": "Answer", "text": "На Drom владелец 2018 года описал отказ вариатора на пробеге около 89 тыс. км: рывки и потеря мощности на трассе. Другие владельцы жалуются на подёргивание. Вариатор лучше обслуживать маслом чаще, чем по минимуму."}}, {"@type": "Question", "name": "Стойки стабилизатора и амортизаторы?", "acceptedAnswer": {"@type": "Answer", "text": "На Drom больше всего жалоб на стойки: от замены по гарантии на 10 000 км до замены стоек, пружин и сайлентблоков на 70…80 тыс. км."}}, {"@type": "Question", "name": "Датчики давления в шинах и слепых зон?", "acceptedAnswer": {"@type": "Answer", "text": "На Drom встречаются ошибки TPMS и отказ датчика слепых зон на зеркалах."}}, {"@type": "Question", "name": "Ошибка Check Engine, код P0171?", "acceptedAnswer": {"@type": "Answer", "text": "В одном отзыве на Drom после загорания Check упоминается код P0171 (бедная смесь). Причина в отзыве не названа."}}, {"@type": "Question", "name": "Износ колодок и дисков?", "acceptedAnswer": {"@type": "Answer", "text": "Владелец с пробегом 90 тыс. км пишет об износе колодок 30…40 %, то есть расходники ходят нормально."}}, {"@type": "Question", "name": "Мелкие дефекты кузова и салона?", "acceptedAnswer": {"@type": "Answer", "text": "Источники конкретных мест коррозии не назвали. Смотри свою машину."}}]}</script>
@@ -54,7 +54,8 @@
 <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" style="display:none">
 <label for="rp-msg">Что не так на странице?</label>
 <textarea id="rp-msg" name="message" rows="3" maxlength="1000" required placeholder="Например: объём масла указан неверно"></textarea>
-<input type="text" name="contact" maxlength="100" placeholder="Как с вами связаться (необязательно)">
+<p class="rp-note">Не пишите имя, телефон и другие личные данные.</p>
+<label class="rp-agree"><input type="checkbox" name="agree" required> <span>Согласен на обработку данных по</span> <a href="/privacy.html">политике конфиденциальности</a></label>
 <button type="submit">Отправить</button>
 <p class="ok" hidden>Спасибо! Сообщение отправлено.</p>
 </form>
@@ -141,6 +142,7 @@ fetch(f.action,{method:'POST',headers:{'Accept':'application/json'},body:new For
     <div>
       <h2>Это справочник, не заводская инструкция</h2>
       <p>Сайт бесплатный и с производителями машин не связан. Всё приведено «как есть», для справки, без гарантии точности и полноты. Цифры с пометкой «из мануала» взяты из руководства производителя, остальные из открытых источников и с мануалом не сверялись. Перед обслуживанием и покупкой сверь данные с сервисной книжкой или у дилера по VIN. Что и сколько лить и менять, решаешь ты: за поломки и расходы из-за данных сайта мы не отвечаем. С красными лампами не рискуй.</p>
+      <p><a href="/privacy.html">Конфиденциальность и cookie</a></p>
     </div>
     <div>
       <h2>Откуда данные</h2>

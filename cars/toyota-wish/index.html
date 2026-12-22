@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../icons/favicon-32.png">
 <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../../cars/site.css">
-<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115261009,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true});</script>
+<script src="../../consent.js" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Моё ТО", "item": "https://moyto.ru/"}, {"@type": "ListItem", "position": 2, "name": "Все машины", "item": "https://moyto.ru/cars/"}, {"@type": "ListItem", "position": 3, "name": "Toyota", "item": "https://moyto.ru/cars/toyota/"}, {"@type": "ListItem", "position": 4, "name": "Toyota Wish 2003–2017", "item": "https://moyto.ru/cars/toyota-wish/"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Toyota Wish 2003–2017: масло, жидкости, ТО и болячки", "dateModified": "2026-12-22", "inLanguage": "ru", "mainEntityOfPage": "https://moyto.ru/cars/toyota-wish/", "image": "https://moyto.ru/og/toyota-wish.jpg", "author": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/"}, "publisher": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/", "logo": {"@type": "ImageObject", "url": "https://moyto.ru/icons/icon-512.png"}}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Какое масло лить в Toyota Wish 2003–2017?", "acceptedAnswer": {"@type": "Answer", "text": "0W-20, 5W-20 или 5W-30, API SN/RC (GF-5) или SM (GF-4); при морозах до −20 °C допустим 10W-30. Объём: около 4,2 л с фильтром, 3,9 л без замены фильтра (2ZR-FAE и 3ZR-FAE)"}}, {"@type": "Question", "name": "Вариатор: самая частая жалоба?", "acceptedAnswer": {"@type": "Answer", "text": "Тойотовские Aisin живучее Jatco, но неисправность вариатора самая частая в отзывах. K311 выдерживает 150…200 тыс. км, иногда ломается намного раньше. Ремонт может превысить 200 тыс. руб., поэтому часто ставят контрактный (За рулём)."}}, {"@type": "Question", "name": "Valvematic и помпа?", "acceptedAnswer": {"@type": "Answer", "text": "Контроллер системы Valvematic регулярно глючит или выходит из строя, иногда на малых пробегах. Помпа у некоторых не доживает до 50 тыс. км. Цепь меняют около 150 тыс. км (За рулём)."}}, {"@type": "Question", "name": "Расход масла на больших пробегах?", "acceptedAnswer": {"@type": "Answer", "text": "Один владелец 2013 года пишет, что масло стало уходить после 140 тыс. км (отзыв на Drom). Один отзыв, не статистика."}}, {"@type": "Question", "name": "Стойки, втулки, тяги?", "acceptedAnswer": {"@type": "Answer", "text": "За рулём: подвеска нареканий не вызывает, кроме стоек и втулок стабилизатора, они на плохих дорогах сдаются быстрее. Тяги и наконечники тоже недолго держатся на тряске. На Drom лидируют ходовая часть и стойки."}}, {"@type": "Question", "name": "Генератор на дорестайлинге?", "acceptedAnswer": {"@type": "Answer", "text": "На машинах до 2012 года около 100 тыс. км подводил генератор: обгонная муфта или диодный мост (За рулём)."}}, {"@type": "Question", "name": "Мягкая краска и слабая шумка?", "acceptedAnswer": {"@type": "Answer", "text": "За рулём: слабое лакокрасочное покрытие и бюджетная звукоизоляция. Клиренс 155 мм."}}]}</script>
@@ -54,7 +54,8 @@
 <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" style="display:none">
 <label for="rp-msg">Что не так на странице?</label>
 <textarea id="rp-msg" name="message" rows="3" maxlength="1000" required placeholder="Например: объём масла указан неверно"></textarea>
-<input type="text" name="contact" maxlength="100" placeholder="Как с вами связаться (необязательно)">
+<p class="rp-note">Не пишите имя, телефон и другие личные данные.</p>
+<label class="rp-agree"><input type="checkbox" name="agree" required> <span>Согласен на обработку данных по</span> <a href="/privacy.html">политике конфиденциальности</a></label>
 <button type="submit">Отправить</button>
 <p class="ok" hidden>Спасибо! Сообщение отправлено.</p>
 </form>
@@ -141,6 +142,7 @@ fetch(f.action,{method:'POST',headers:{'Accept':'application/json'},body:new For
     <div>
       <h2>Это справочник, не заводская инструкция</h2>
       <p>Сайт бесплатный и с производителями машин не связан. Всё приведено «как есть», для справки, без гарантии точности и полноты. Цифры с пометкой «из мануала» взяты из руководства производителя, остальные из открытых источников и с мануалом не сверялись. Перед обслуживанием и покупкой сверь данные с сервисной книжкой или у дилера по VIN. Что и сколько лить и менять, решаешь ты: за поломки и расходы из-за данных сайта мы не отвечаем. С красными лампами не рискуй.</p>
+      <p><a href="/privacy.html">Конфиденциальность и cookie</a></p>
     </div>
     <div>
       <h2>Откуда данные</h2>

@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../icons/favicon-32.png">
 <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../../cars/site.css">
-<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115261009,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true});</script>
+<script src="../../consent.js" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Моё ТО", "item": "https://moyto.ru/"}, {"@type": "ListItem", "position": 2, "name": "Все машины", "item": "https://moyto.ru/cars/"}, {"@type": "ListItem", "position": 3, "name": "Ford", "item": "https://moyto.ru/cars/ford/"}, {"@type": "ListItem", "position": 4, "name": "Ford Explorer 2010–2019", "item": "https://moyto.ru/cars/ford-explorer/"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Ford Explorer 2010–2019: масло, жидкости, ТО и болячки", "dateModified": "2026-12-22", "inLanguage": "ru", "mainEntityOfPage": "https://moyto.ru/cars/ford-explorer/", "image": "https://moyto.ru/og/ford-explorer.jpg", "author": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/"}, "publisher": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/", "logo": {"@type": "ImageObject", "url": "https://moyto.ru/icons/icon-512.png"}}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Какое масло лить в Ford Explorer 2010–2019?", "acceptedAnswer": {"@type": "Answer", "text": "По допуску Ford, как указано в сервисной книжке. Вязкость смотри там же. Объём: 2.3 около 5,4 л, 3.5 около 5,7 л, с фильтром (проверь в книжке)"}}, {"@type": "Question", "name": "V6 жрёт масло после 150 тыс. км?", "acceptedAnswer": {"@type": "Answer", "text": "Расход масла начинается после 150 тыс. км, часто помогает замена маслосъёмных колпачков. Засорение дросселя и ошибка Check Engine идут от плохого бензина."}}, {"@type": "Question", "name": "Цепь ГРМ, натяжитель и помпа после 100…120 тыс. км?", "acceptedAnswer": {"@type": "Answer", "text": "Цепь живёт больше 200 тыс. км, но натяжитель и помпу стоит проверять после 100…120 тыс. км."}}, {"@type": "Question", "name": "Автомат 6F грязнится и убивает соленоиды?", "acceptedAnswer": {"@type": "Answer", "text": "Гидроавтомат 6F50/6F55 надёжен, ресурс около 250 тыс. км. Грязное масло ускоряет износ колец, уплотнителей и втулок и убивает соленоиды."}}, {"@type": "Question", "name": "Стойки стабилизатора стучат, пыльники тяг рвутся?", "acceptedAnswer": {"@type": "Answer", "text": "Стойки стабилизатора быстро изнашиваются, фиксаторы пыльников тяг тоже. После 100 тыс. км нужна ревизия подвески."}}, {"@type": "Question", "name": "Раздатка и Haldex после бездорожья?", "acceptedAnswer": {"@type": "Answer", "text": "Регулярное бездорожье выводит раздатку из строя, начинаются течи. Муфта Haldex сама отключается при риске перегрева."}}, {"@type": "Question", "name": "Климат-контроль и ассистент парковки сбоят?", "acceptedAnswer": {"@type": "Answer", "text": "Чаще всего сбоят привод заслонки климат-контроля и ассистент парковки."}}]}</script>
@@ -54,7 +54,8 @@
 <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" style="display:none">
 <label for="rp-msg">Что не так на странице?</label>
 <textarea id="rp-msg" name="message" rows="3" maxlength="1000" required placeholder="Например: объём масла указан неверно"></textarea>
-<input type="text" name="contact" maxlength="100" placeholder="Как с вами связаться (необязательно)">
+<p class="rp-note">Не пишите имя, телефон и другие личные данные.</p>
+<label class="rp-agree"><input type="checkbox" name="agree" required> <span>Согласен на обработку данных по</span> <a href="/privacy.html">политике конфиденциальности</a></label>
 <button type="submit">Отправить</button>
 <p class="ok" hidden>Спасибо! Сообщение отправлено.</p>
 </form>
@@ -141,6 +142,7 @@ fetch(f.action,{method:'POST',headers:{'Accept':'application/json'},body:new For
     <div>
       <h2>Это справочник, не заводская инструкция</h2>
       <p>Сайт бесплатный и с производителями машин не связан. Всё приведено «как есть», для справки, без гарантии точности и полноты. Цифры с пометкой «из мануала» взяты из руководства производителя, остальные из открытых источников и с мануалом не сверялись. Перед обслуживанием и покупкой сверь данные с сервисной книжкой или у дилера по VIN. Что и сколько лить и менять, решаешь ты: за поломки и расходы из-за данных сайта мы не отвечаем. С красными лампами не рискуй.</p>
+      <p><a href="/privacy.html">Конфиденциальность и cookie</a></p>
     </div>
     <div>
       <h2>Откуда данные</h2>

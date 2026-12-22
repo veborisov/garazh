@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../icons/favicon-32.png">
 <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../../cars/site.css">
-<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115261009,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true});</script>
+<script src="../../consent.js" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Моё ТО", "item": "https://moyto.ru/"}, {"@type": "ListItem", "position": 2, "name": "Все машины", "item": "https://moyto.ru/cars/"}, {"@type": "ListItem", "position": 3, "name": "Skoda", "item": "https://moyto.ru/cars/skoda/"}, {"@type": "ListItem", "position": 4, "name": "Skoda Superb 2008–2015", "item": "https://moyto.ru/cars/skoda-superb/"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Skoda Superb 2008–2015: масло, жидкости, ТО и болячки", "dateModified": "2026-12-22", "inLanguage": "ru", "mainEntityOfPage": "https://moyto.ru/cars/skoda-superb/", "image": "https://moyto.ru/og/skoda-superb.jpg", "author": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/"}, "publisher": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/", "logo": {"@type": "ImageObject", "url": "https://moyto.ru/icons/icon-512.png"}}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Какое масло лить в Skoda Superb 2008–2015?", "acceptedAnswer": {"@type": "Answer", "text": "Только с допуском VW из книжки (смотри сервисную книжку, для бензиновых TSI обычно 504 00 или 502 00). Объём: 1.4 около 3,6 л, 1.8 и 2.0 около 4,6 л, 3.6 около 5,5 л, с фильтром (проверь в книжке)"}}, {"@type": "Question", "name": "DSG7 (DQ200) рвёт сцепления?", "acceptedAnswer": {"@type": "Answer", "text": "По Kolesa.ru, на ранних DQ200 первый комплект сцеплений жил около 40 тыс. км, улучшенный 90…100 тыс. км, заодно умирает двухмассовый маховик. На машинах после 2013 года ресурс стабильнее."}}, {"@type": "Question", "name": "DSG6 (DQ250): рывки и дорогой ремонт?", "acceptedAnswer": {"@type": "Answer", "text": "Масло в мокрой коробке надо менять по числу резких разгонов, а не только по пробегу. Изнашиваются мехатроник и дифференциал, продукты износа осыпаются в масло."}}, {"@type": "Question", "name": "Масложор и закоксовка EA888 (1.8 и 2.0 TSI)?", "acceptedAnswer": {"@type": "Answer", "text": "Kolesa.ru: на моторах до 2014 года закоксовываются поршни, слабая вентиляция картера, ресурс цепи и фазовращателей 100…130 тыс. км."}}, {"@type": "Question", "name": "Отказывает задняя дверь TwinDoor?", "acceptedAnswer": {"@type": "Answer", "text": "Жгут между дверью и кузовом перетирается, замок и доводчик с микровыключателями капризничают. Бывает горящий свет в багажнике и неполное закрытие."}}, {"@type": "Question", "name": "Датчики мотора и дроссель?", "acceptedAnswer": {"@type": "Answer", "text": "По Kolesa.ru, датчик давления масла отказывает часто, датчик температуры на впуске забивается маслом, дроссельная заслонка подводит после 100 тыс. км."}}, {"@type": "Question", "name": "Скрипы и стуки подвески, опоры стоек?", "acceptedAnswer": {"@type": "Answer", "text": "После 50…60 тыс. км садятся опоры передних стоек и задние опоры рычагов. Стойки стабилизатора живут меньше. Приводы мощных версий по Kolesa.ru меняют к сотне тысяч."}}]}</script>
@@ -54,7 +54,8 @@
 <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" style="display:none">
 <label for="rp-msg">Что не так на странице?</label>
 <textarea id="rp-msg" name="message" rows="3" maxlength="1000" required placeholder="Например: объём масла указан неверно"></textarea>
-<input type="text" name="contact" maxlength="100" placeholder="Как с вами связаться (необязательно)">
+<p class="rp-note">Не пишите имя, телефон и другие личные данные.</p>
+<label class="rp-agree"><input type="checkbox" name="agree" required> <span>Согласен на обработку данных по</span> <a href="/privacy.html">политике конфиденциальности</a></label>
 <button type="submit">Отправить</button>
 <p class="ok" hidden>Спасибо! Сообщение отправлено.</p>
 </form>
@@ -141,6 +142,7 @@ fetch(f.action,{method:'POST',headers:{'Accept':'application/json'},body:new For
     <div>
       <h2>Это справочник, не заводская инструкция</h2>
       <p>Сайт бесплатный и с производителями машин не связан. Всё приведено «как есть», для справки, без гарантии точности и полноты. Цифры с пометкой «из мануала» взяты из руководства производителя, остальные из открытых источников и с мануалом не сверялись. Перед обслуживанием и покупкой сверь данные с сервисной книжкой или у дилера по VIN. Что и сколько лить и менять, решаешь ты: за поломки и расходы из-за данных сайта мы не отвечаем. С красными лампами не рискуй.</p>
+      <p><a href="/privacy.html">Конфиденциальность и cookie</a></p>
     </div>
     <div>
       <h2>Откуда данные</h2>

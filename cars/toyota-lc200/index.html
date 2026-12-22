@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../icons/favicon-32.png">
 <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../../cars/site.css">
-<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115261009,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true});</script>
+<script src="../../consent.js" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Моё ТО", "item": "https://moyto.ru/"}, {"@type": "ListItem", "position": 2, "name": "Все машины", "item": "https://moyto.ru/cars/"}, {"@type": "ListItem", "position": 3, "name": "Toyota", "item": "https://moyto.ru/cars/toyota/"}, {"@type": "ListItem", "position": 4, "name": "Toyota Land Cruiser 200 2007–2021", "item": "https://moyto.ru/cars/toyota-lc200/"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Toyota Land Cruiser 200 2007–2021: масло, жидкости, ТО и болячки", "dateModified": "2026-12-22", "inLanguage": "ru", "mainEntityOfPage": "https://moyto.ru/cars/toyota-lc200/", "image": "https://moyto.ru/og/toyota-lc200.jpg", "author": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/"}, "publisher": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/", "logo": {"@type": "ImageObject", "url": "https://moyto.ru/icons/icon-512.png"}}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Какое масло лить в Toyota Land Cruiser 200 2007–2021?", "acceptedAnswer": {"@type": "Answer", "text": "Бензин V8: 5W-30 ILSAC GF-5. Дизель: 5W-40 ACEA A3/B4. Объём: 4.5 дизель около 9,2 л, 4.7 около 6,2 л, с фильтром (проверь в книжке)"}}, {"@type": "Question", "name": "Ржавеют рама и пороги?", "acceptedAnswer": {"@type": "Answer", "text": "Коррозия выражена сильнее, чем у Camry: пороги, арки, крепления крыльев, низ дверей. Рама с закрытым профилем не любит ударов и без защиты ржавеет, особенно у машин до 2014 года без заглушек. Хром мутнеет и пузырится."}}, {"@type": "Question", "name": "Дизель 4.5 TDI: сажа, EGR и турбины?", "acceptedAnswer": {"@type": "Answer", "text": "Два клапана EGR без охладителя засасывают сажу во впуск. Турбины сдают от 100 тыс. км, штатного турботаймера нет. Форсунки стоят около 20…40 тыс. ₽ за штуку. Ресурс 400 тыс. км возможен лишь при удаче."}}, {"@type": "Question", "name": "Карданы: толчки и люфт шлиц?", "acceptedAnswer": {"@type": "Answer", "text": "Толчки при трогании и переключении связаны с карданами. Шлицы переднего вала изнашиваются быстрее всего, он может люфтить уже через 5 лет при стандартном ТО."}}, {"@type": "Question", "name": "Колодки стираются быстро?", "acceptedAnswer": {"@type": "Answer", "text": "Колодки могут требовать замены каждые 20…30 тыс. км, диски примерно через раз. Суппорты закисают без смазки направляющих."}}, {"@type": "Question", "name": "Гидравлика KDSS и гидроподвеска?", "acceptedAnswer": {"@type": "Answer", "text": "Цилиндры KDSS текут, если жидкость не обновляется. Блок клапанов с соленоидами подвержен коррозии. Датчики уровня гидроподвески закисают и ломаются. Жидкость меняется каждые 100 тыс. км."}}, {"@type": "Question", "name": "Рулевая рейка стучит?", "acceptedAnswer": {"@type": "Answer", "text": "Постукивание рейки через 100…150 тыс. км. Модернизированная рейка 2015 года надёжнее. Наконечники и тяги служат 120…180 тыс. км."}}]}</script>
@@ -54,7 +54,8 @@
 <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" style="display:none">
 <label for="rp-msg">Что не так на странице?</label>
 <textarea id="rp-msg" name="message" rows="3" maxlength="1000" required placeholder="Например: объём масла указан неверно"></textarea>
-<input type="text" name="contact" maxlength="100" placeholder="Как с вами связаться (необязательно)">
+<p class="rp-note">Не пишите имя, телефон и другие личные данные.</p>
+<label class="rp-agree"><input type="checkbox" name="agree" required> <span>Согласен на обработку данных по</span> <a href="/privacy.html">политике конфиденциальности</a></label>
 <button type="submit">Отправить</button>
 <p class="ok" hidden>Спасибо! Сообщение отправлено.</p>
 </form>
@@ -141,6 +142,7 @@ fetch(f.action,{method:'POST',headers:{'Accept':'application/json'},body:new For
     <div>
       <h2>Это справочник, не заводская инструкция</h2>
       <p>Сайт бесплатный и с производителями машин не связан. Всё приведено «как есть», для справки, без гарантии точности и полноты. Цифры с пометкой «из мануала» взяты из руководства производителя, остальные из открытых источников и с мануалом не сверялись. Перед обслуживанием и покупкой сверь данные с сервисной книжкой или у дилера по VIN. Что и сколько лить и менять, решаешь ты: за поломки и расходы из-за данных сайта мы не отвечаем. С красными лампами не рискуй.</p>
+      <p><a href="/privacy.html">Конфиденциальность и cookie</a></p>
     </div>
     <div>
       <h2>Откуда данные</h2>

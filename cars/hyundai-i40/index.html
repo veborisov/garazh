@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../icons/favicon-32.png">
 <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../../cars/site.css">
-<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115261009,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true});</script>
+<script src="../../consent.js" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Моё ТО", "item": "https://moyto.ru/"}, {"@type": "ListItem", "position": 2, "name": "Все машины", "item": "https://moyto.ru/cars/"}, {"@type": "ListItem", "position": 3, "name": "Hyundai", "item": "https://moyto.ru/cars/hyundai/"}, {"@type": "ListItem", "position": 4, "name": "Hyundai i40 2011–2019", "item": "https://moyto.ru/cars/hyundai-i40/"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Hyundai i40 2011–2019: масло, жидкости, ТО и болячки", "dateModified": "2026-12-22", "inLanguage": "ru", "mainEntityOfPage": "https://moyto.ru/cars/hyundai-i40/", "image": "https://moyto.ru/og/hyundai-i40.jpg", "author": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/"}, "publisher": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/", "logo": {"@type": "ImageObject", "url": "https://moyto.ru/icons/icon-512.png"}}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Какое масло лить в Hyundai i40 2011–2019?", "acceptedAnswer": {"@type": "Answer", "text": "5W-20 или 5W-30 (2.0 бензин, auto-abc). Для дизеля смотри в сервисной книжке. Объём: 2.0 бензин: всего 4,5 л (auto-abc)"}}, {"@type": "Question", "name": "Задиры в цилиндрах (бензин 2.0)?", "acceptedAnswer": {"@type": "Answer", "text": "«За рулём» пишет: мотор изучен, ресурс больше 250…300 тыс. км при хорошем обслуживании, но задиры случаются из-за нагрузок на холодный мотор и экономии на масле. Владельцы описывают задиры от 100 до 150 тыс. км."}}, {"@type": "Question", "name": "Дизель 1.7: топливная аппаратура и нагар?", "acceptedAnswer": {"@type": "Answer", "text": "По «За рулём» аппаратура чувствительная, нагар копится даже при хорошем уходе. Владельцы пишут о форсунках и об ошибке привода вихревых заслонок P2015."}}, {"@type": "Question", "name": "Робот: износ сцеплений?", "acceptedAnswer": {"@type": "Answer", "text": "Робот с двумя сухими сцеплениями устроен как DSG, сцепления требуют ремонта через 50…100 тыс. км."}}, {"@type": "Question", "name": "Гидроавтомат: толчки?", "acceptedAnswer": {"@type": "Answer", "text": "Надёжен, к 100 тыс. км могут появиться толчки и рывки. Часто лечит замена масла. Служит нередко до 200 тыс. км."}}, {"@type": "Question", "name": "Ступичные подшипники и амортизаторы?", "acceptedAnswer": {"@type": "Answer", "text": "Ходовая слабая для наших дорог: после 50 тыс. км выходят подшипники и передние амортизаторы. После рестайлинга подшипник меняется только в сборе со ступицей. Шаровые запрессованы в рычаг, ресурс около 100 тыс. км."}}, {"@type": "Question", "name": "Стук рулевого управления?", "acceptedAnswer": {"@type": "Answer", "text": "Системная проблема. Помогают смазка, пластиковые втулки или замена рейки, но ненадолго."}}]}</script>
@@ -54,7 +54,8 @@
 <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" style="display:none">
 <label for="rp-msg">Что не так на странице?</label>
 <textarea id="rp-msg" name="message" rows="3" maxlength="1000" required placeholder="Например: объём масла указан неверно"></textarea>
-<input type="text" name="contact" maxlength="100" placeholder="Как с вами связаться (необязательно)">
+<p class="rp-note">Не пишите имя, телефон и другие личные данные.</p>
+<label class="rp-agree"><input type="checkbox" name="agree" required> <span>Согласен на обработку данных по</span> <a href="/privacy.html">политике конфиденциальности</a></label>
 <button type="submit">Отправить</button>
 <p class="ok" hidden>Спасибо! Сообщение отправлено.</p>
 </form>
@@ -141,6 +142,7 @@ fetch(f.action,{method:'POST',headers:{'Accept':'application/json'},body:new For
     <div>
       <h2>Это справочник, не заводская инструкция</h2>
       <p>Сайт бесплатный и с производителями машин не связан. Всё приведено «как есть», для справки, без гарантии точности и полноты. Цифры с пометкой «из мануала» взяты из руководства производителя, остальные из открытых источников и с мануалом не сверялись. Перед обслуживанием и покупкой сверь данные с сервисной книжкой или у дилера по VIN. Что и сколько лить и менять, решаешь ты: за поломки и расходы из-за данных сайта мы не отвечаем. С красными лампами не рискуй.</p>
+      <p><a href="/privacy.html">Конфиденциальность и cookie</a></p>
     </div>
     <div>
       <h2>Откуда данные</h2>

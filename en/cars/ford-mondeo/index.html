@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../../icons/favicon-32.png">
 <link rel="apple-touch-icon" href="../../../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../../../cars/site.css">
-<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115261009,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true});</script>
+<script src="../../../consent.js" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "MoyTO", "item": "https://moyto.ru/en/"}, {"@type": "ListItem", "position": 2, "name": "All cars", "item": "https://moyto.ru/en/cars/"}, {"@type": "ListItem", "position": 3, "name": "Ford", "item": "https://moyto.ru/en/cars/ford/"}, {"@type": "ListItem", "position": 4, "name": "Ford Mondeo 2007–2014", "item": "https://moyto.ru/en/cars/ford-mondeo/"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Ford Mondeo 2007–2014: oil, fluids, service intervals and common problems", "dateModified": "2026-12-22", "inLanguage": "en", "mainEntityOfPage": "https://moyto.ru/en/cars/ford-mondeo/", "image": "https://moyto.ru/og/ford-mondeo.jpg", "author": {"@type": "Organization", "name": "MoyTO", "url": "https://moyto.ru/"}, "publisher": {"@type": "Organization", "name": "MoyTO", "url": "https://moyto.ru/", "logo": {"@type": "ImageObject", "url": "https://moyto.ru/icons/icon-512.png"}}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Which oil goes into the Ford Mondeo 2007–2014?", "acceptedAnswer": {"@type": "Answer", "text": "In the Za Rulem test, the dealer used 5W-30 meeting Ford WSS-M2C913-C (ACEA A5/B5) for the 2.3. For another engine, check the manual. Capacity: 1.6 is about 4.1 L, 2.0 EcoBoost about 5.4 L, 2.3 about 4.3 L, with filter (check your service book)"}}, {"@type": "Question", "name": "PowerShift dual-clutch: jerks and costly repairs?", "acceptedAnswer": {"@type": "Answer", "text": "Za Rulem: a dual-clutch transmission with two wet clutches lasts about 200,000 km with good care; on the used market with a turbo engine it's a questionable choice, diagnostics are needed, and repair is very expensive."}}, {"@type": "Question", "name": "Aisin automatic overheats in traffic jams?", "acceptedAnswer": {"@type": "Answer", "text": "The Japanese 6-speed automatic is prone to overheating in town. An auxiliary radiator is advised."}}, {"@type": "Question", "name": "Rumbling near the intake manifold?", "acceptedAnswer": {"@type": "Answer", "text": "Za Rulem: a rumble around the intake manifold after 70,000 km most likely means play in the swirl flap shaft."}}, {"@type": "Question", "name": "Overheating and the thermostat?", "acceptedAnswer": {"@type": "Answer", "text": "Many high-mileage engines are prone to overheating, which kills thermostats. Flushing the radiators every 60 000 km is advised."}}, {"@type": "Question", "name": "Valve cover leaks?", "acceptedAnswer": {"@type": "Answer", "text": "Duratec 2.0 and 2.3 engines can have valve cover leaks. The timing chain lasts about 250,000 km."}}, {"@type": "Question", "name": "EcoBoost: oil consumption and burnt pistons?", "acceptedAnswer": {"@type": "Answer", "text": "Early EcoBoost 2.0 turbo engines had increased oil consumption and burned-through pistons."}}]}</script>
@@ -54,7 +54,8 @@
 <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" style="display:none">
 <label for="rp-msg">What is wrong on this page?</label>
 <textarea id="rp-msg" name="message" rows="3" maxlength="1000" required placeholder="For example: wrong oil volume"></textarea>
-<input type="text" name="contact" maxlength="100" placeholder="Contact (optional)">
+<p class="rp-note">Do not include your name, phone or other personal data.</p>
+<label class="rp-agree"><input type="checkbox" name="agree" required> <span>I agree to data processing under the</span> <a href="/privacy.html">privacy policy</a></label>
 <button type="submit">Send</button>
 <p class="ok" hidden>Thanks! Sent.</p>
 </form>
@@ -140,6 +141,7 @@ document.querySelectorAll('.report form').forEach(function(f){if(f.dataset.b)ret
     <div>
       <h2>This is a reference guide, not a factory manual</h2>
       <p>This site is free and is not affiliated with any car maker. Everything is provided “as is”, for reference, with no guarantee of accuracy or completeness. Figures tagged “from the manual” are taken from the maker’s owner’s manual; the rest come from open sources and have not been checked against a manual. Before servicing or buying parts, verify the data in your service book or with a dealer by VIN. What to pour and replace, and how much, is your decision: we are not liable for damage or costs caused by the data on this site. Do not gamble with red warning lights.</p>
+      <p><a href="/privacy.html">Privacy and cookies</a></p>
     </div>
     <div>
       <h2>Where the data comes from</h2>

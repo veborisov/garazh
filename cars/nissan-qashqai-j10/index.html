@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../icons/favicon-32.png">
 <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../../cars/site.css">
-<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115261009,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true});</script>
+<script src="../../consent.js" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Моё ТО", "item": "https://moyto.ru/"}, {"@type": "ListItem", "position": 2, "name": "Все машины", "item": "https://moyto.ru/cars/"}, {"@type": "ListItem", "position": 3, "name": "Nissan", "item": "https://moyto.ru/cars/nissan/"}, {"@type": "ListItem", "position": 4, "name": "Nissan Qashqai 1 (J10) 2006–2013", "item": "https://moyto.ru/cars/nissan-qashqai-j10/"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Nissan Qashqai 1 (J10) 2006–2013: масло, жидкости, ТО и болячки", "dateModified": "2026-12-22", "inLanguage": "ru", "mainEntityOfPage": "https://moyto.ru/cars/nissan-qashqai-j10/", "image": "https://moyto.ru/og/nissan-qashqai-j10.jpg", "author": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/"}, "publisher": {"@type": "Organization", "name": "Моё ТО", "url": "https://moyto.ru/", "logo": {"@type": "ImageObject", "url": "https://moyto.ru/icons/icon-512.png"}}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Какое масло лить в Nissan Qashqai 1 (J10) 2006–2013?", "acceptedAnswer": {"@type": "Answer", "text": "5W-30 или 5W-40, ACEA A3/B3 или A3/B4 (по данным repareo допуски A1/B1, A3/B3, A3/B4, A5/B5). Объём: 1.6: около 4,3 л с фильтром. 2.0: около 4,4 л"}}, {"@type": "Question", "name": "Вариатор дёргается, греется, воет?", "acceptedAnswer": {"@type": "Answer", "text": "Вариатор JF011E и его версия на 1.6 слабо переносят старое масло и перегрев. По практике владельцев, нужно вовремя менять масло и следить за радиатором коробки. Первые признаки: рывки с места, свист, режим защиты."}}, {"@type": "Question", "name": "Полный привод: задний мост не подключается, гул?", "acceptedAnswer": {"@type": "Answer", "text": "У ALL MODE 4x4 есть раздатка и задний редуктор, масла в них стареют. Редко кто меняет эти масла, а потом возникают гул и износ."}}, {"@type": "Question", "name": "Расход масла у 2.0 (MR20DE)?", "acceptedAnswer": {"@type": "Answer", "text": "На пробеге у мотора может подрасти расход масла. Влияет вентиляция картера и кольца."}}, {"@type": "Question", "name": "Стучит спереди и сзади на кочках?", "acceptedAnswer": {"@type": "Answer", "text": "Стойки стабилизатора, шаровые, опоры стоек и сайлентблоки сзади изнашиваются на наших дорогах."}}, {"@type": "Question", "name": "Троит, нестабильный холостой?", "acceptedAnswer": {"@type": "Answer", "text": "Стареют катушки и свечи, грязнится дроссель и впуск."}}, {"@type": "Question", "name": "Скрип колодок, прихватывают суппорты?", "acceptedAnswer": {"@type": "Answer", "text": "Тормоза работают в пыли и реагентах, суппорт закисает, колодки стираются неравномерно."}}]}</script>
@@ -54,7 +54,8 @@
 <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" style="display:none">
 <label for="rp-msg">Что не так на странице?</label>
 <textarea id="rp-msg" name="message" rows="3" maxlength="1000" required placeholder="Например: объём масла указан неверно"></textarea>
-<input type="text" name="contact" maxlength="100" placeholder="Как с вами связаться (необязательно)">
+<p class="rp-note">Не пишите имя, телефон и другие личные данные.</p>
+<label class="rp-agree"><input type="checkbox" name="agree" required> <span>Согласен на обработку данных по</span> <a href="/privacy.html">политике конфиденциальности</a></label>
 <button type="submit">Отправить</button>
 <p class="ok" hidden>Спасибо! Сообщение отправлено.</p>
 </form>
@@ -141,6 +142,7 @@ fetch(f.action,{method:'POST',headers:{'Accept':'application/json'},body:new For
     <div>
       <h2>Это справочник, не заводская инструкция</h2>
       <p>Сайт бесплатный и с производителями машин не связан. Всё приведено «как есть», для справки, без гарантии точности и полноты. Цифры с пометкой «из мануала» взяты из руководства производителя, остальные из открытых источников и с мануалом не сверялись. Перед обслуживанием и покупкой сверь данные с сервисной книжкой или у дилера по VIN. Что и сколько лить и менять, решаешь ты: за поломки и расходы из-за данных сайта мы не отвечаем. С красными лампами не рискуй.</p>
+      <p><a href="/privacy.html">Конфиденциальность и cookie</a></p>
     </div>
     <div>
       <h2>Откуда данные</h2>
