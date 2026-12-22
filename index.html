@@ -1054,7 +1054,7 @@ footer .checked { font-size: 14px; }
 
 <footer>
   <div class="wrap">
-    <div>
+    <div id="pwa-box" hidden>
       <h2>Поставить на телефон</h2>
       <p>Справочник встаёт на экран как обычное приложение и открывается без интернета: в гараже и на трассе.</p>
       <button type="button" class="btn" id="install" hidden>Установить</button>
@@ -1899,6 +1899,7 @@ showGuide('g-oil');
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+if (window.isSecureContext && 'serviceWorker' in navigator) { const b = document.getElementById('pwa-box'); if (b) b.hidden = false; }
 let deferredInstall = null;
 const instBtn = document.getElementById('install');
 if (instBtn) {
