@@ -1,5 +1,5 @@
 /* Офлайн-кэш справочника: оболочка при установке, данные машин на лету. При изменении оболочки версию поднимает publish.sh. */
-const CACHE = 'f7-garage-v60';
+const CACHE = 'f7-garage-v61';
 const ASSETS = [
   './', 'index.html', 'report.js', 'privacy.html', 'bay.svg', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png',
