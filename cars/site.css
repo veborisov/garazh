@@ -461,7 +461,13 @@ footer ul { margin: 0; padding-left: 18px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 caption.sr { caption-side: top; }
 html:not(.nocar) .intro, html:not(.nocar) .lede, html:not(.nocar) .pop { display: none; }
-.nocar .quick { display: none; }
+.nocar .quick, .nocar .engines { display: none; }
+.engines { margin: 18px 0 0; }
+.engines p { margin: 0 0 8px; font-weight: 600; }
+.engines #eng-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.engines button { min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: 600 14px/1.25 var(--font-body); cursor: pointer; }
+.engines button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--panel); }
+.engines .eng-note { margin: 8px 0 0; font-weight: 400; font-size: 14px; color: var(--muted); }
 h1 { font-size: clamp(28px, 4.2vw, 50px); }
 .nocar h1 { font-size: clamp(30px, 5.4vw, 56px); }
 .quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 18px 0 8px; }

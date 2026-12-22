@@ -487,7 +487,13 @@ footer ul { margin: 0; padding-left: 18px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 caption.sr { caption-side: top; }
 html:not(.nocar) .intro, html:not(.nocar) .lede, html:not(.nocar) .pop { display: none; }
-.nocar .quick { display: none; }
+.nocar .quick, .nocar .engines { display: none; }
+.engines { margin: 18px 0 0; }
+.engines p { margin: 0 0 8px; font-weight: 600; }
+.engines #eng-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.engines button { min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: 600 14px/1.25 var(--font-body); cursor: pointer; }
+.engines button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--panel); }
+.engines .eng-note { margin: 8px 0 0; font-weight: 400; font-size: 14px; color: var(--muted); }
 h1 { font-size: clamp(28px, 4.2vw, 50px); }
 .nocar h1 { font-size: clamp(30px, 5.4vw, 56px); }
 .quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 18px 0 8px; }
@@ -583,6 +589,7 @@ footer .checked { font-size: 14px; }
       </div>
       <div class="pop" id="pop" aria-label="Популярные машины"></div>
       <h1 id="h1">Haval F7: что куда заливать</h1>
+      <div class="engines" id="engines" role="group" aria-labelledby="eng-q" hidden><p id="eng-q">Какой у тебя мотор?</p><div id="eng-list"></div><p class="eng-note" id="eng-note"></p></div>
       <div class="quick" id="quick" aria-label="Коротко"></div>
       <p class="lede">Жидкости, сроки, лампочки и поломки, с картинками и по шагам.</p>
       <div class="actions">
@@ -1501,6 +1508,23 @@ function fluidHTML(f) {
     td('Откуда цифра', f.tagText ? '<span class="tag ' + (f.tag === 'reg' ? 'reg' : 'prac') + '">' + esc(f.tagText) + '</span>' : '') + '</tr>';
 }
 let home = false;
+/* У машины с несколькими моторами (car.engines) строка «Масло двигателя» зависит от выбора; без выбора показывает все моторы сразу. */
+function applyEngine(id) {
+  const list = car.engines || [], box = $('engines');
+  box.hidden = !list.length; $('eng-list').textContent = ''; $('eng-note').textContent = '';
+  if (!list.length) return;
+  car.fluidsAll = car.fluidsAll || car.fluids;
+  const eng = list.find(x => x.id === id);
+  car.fluids = car.fluidsAll.map(f => eng && f.cls === 'oil' ? Object.assign({}, f, eng.oil) : f);
+  list.forEach(x => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = x.name; b.setAttribute('aria-pressed', String(x === eng));
+    b.addEventListener('click', () => { store.engine = x === eng ? '' : x.id; save(); applyCarNow(car.id); });
+    $('eng-list').appendChild(b);
+  });
+  const note = $('eng-note'), add = t => { const x = document.createElement('span'); x.textContent = t; note.append(x, ' '); };
+  if (!eng) add('Объём и мощность записаны в СТС. Нажми на свой мотор, и цифры по маслу станут точными.');
+  else { if (eng.code) { add('Код мотора:'); add(eng.code + '.'); } if (eng.note) add(eng.note); }
+}
 /* Полные данные машины лежат в d/<id>.json и грузятся при выборе (главная лёгкая). */
 function applyCar(id, push) {
   const c = ALL.find(x => x.id === id) || F7;
@@ -1529,6 +1553,7 @@ function applyCarNow(id, push) {
   $('h1').textContent = n + ': что куда заливать';
   $('carline').innerHTML = '<span>' + esc(car.carline) + '</span> Впиши пробег в калькулятор, и станет видно, что пора менять.';
   ITEMS = car.items;
+  applyEngine(loadStore(car.id).engine);
   yrIn.min = car.yrMin || 1990;
   const hasBay = car.native || (car.bay && car.bay.parts && car.bay.parts.length);
   $('hoodmap').hidden = !hasBay;
