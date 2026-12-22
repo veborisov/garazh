@@ -154,6 +154,7 @@ a { color: inherit; }
 .hero-lead p.lede { font-size: 20px; color: var(--muted); max-width: 30ch; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
 .carline { margin-top: 34px; font-size: 15px; color: var(--muted); }
+.manual { margin-top: 16px; font-size: 15px; color: var(--muted); } .manual span::before { content: "· "; }
 .hero .wrap { grid-template-areas: "lead checker" "ref checker"; grid-template-rows: auto 1fr; row-gap: 0; }
 .hero-lead { grid-area: lead; } .hero .checker { grid-area: checker; } .hero-ref { grid-area: ref; }
 .nocar .hero-ref, .nocar .hero .checker { display: none; } .nocar .hero .wrap { grid-template-areas: "lead"; grid-template-rows: auto; }
@@ -627,6 +628,7 @@ footer .checked { font-size: 14px; }
         <a class="btn" href="#hood">Открыть капот</a>
         <a class="btn ghost" href="#problems">Что-то сломалось</a>
       </div>
+      <p class="manual" id="manual" hidden></p>
       <p class="carline" id="carline">Для Haval F7 первого поколения: моторы 1.5T и 2.0T, робот 7DCT. Впиши пробег в калькулятор, и станет видно, что пора менять.</p>
     </div>
   </div>
@@ -1530,6 +1532,9 @@ function applyCarNow(id, push) {
   const n = car.name;
   document.title = n + ': что куда заливать и как чинить';
   $('h1').textContent = n + ': что куда заливать';
+  const man = car.manual;
+  $('manual').hidden = !man;
+  $('manual').innerHTML = man ? '<a href="' + esc(man.url) + '" rel="nofollow noopener" target="_blank">Руководство на сайте производителя</a>' + (man.note ? ' <span>' + esc(man.note) + '</span>' : '') : '';
   $('carline').innerHTML = '<span>' + esc(car.carline) + '</span> Впиши пробег в калькулятор, и станет видно, что пора менять.';
   ITEMS = car.items;
   applyEngine(loadStore(car.id).engine);

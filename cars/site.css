@@ -128,6 +128,7 @@ a { color: inherit; }
 .hero-lead p.lede { font-size: 20px; color: var(--muted); max-width: 30ch; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
 .carline { margin-top: 34px; font-size: 15px; color: var(--muted); }
+.manual { margin-top: 16px; font-size: 15px; color: var(--muted); } .manual span::before { content: "· "; }
 .hero .wrap { grid-template-areas: "lead checker" "ref checker"; grid-template-rows: auto 1fr; row-gap: 0; }
 .hero-lead { grid-area: lead; } .hero .checker { grid-area: checker; } .hero-ref { grid-area: ref; }
 .nocar .hero-ref, .nocar .hero .checker { display: none; } .nocar .hero .wrap { grid-template-areas: "lead"; grid-template-rows: auto; }
@@ -545,6 +546,7 @@ footer .checked { font-size: 14px; }
 .quick b { display: block; color: var(--ink); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
 .jump { position: sticky; top: 0; z-index: 5; background: var(--bg, #fff); border-bottom: 1px solid var(--line); }
 .jump ul { display: flex; gap: 6px 18px; overflow-x: auto; list-style: none; margin: 0; padding: 10px 0; white-space: nowrap; }
+.manual { font-size: 15px; color: var(--muted); margin: 16px 0 0; } .manual span::before { content: "· "; }
 .checked { font-size: 15px; color: var(--muted); margin: 16px 0 0; }
 .checked a { white-space: nowrap; }
 .src-near { font-size: 14px; color: var(--muted); margin-top: 14px; }
