@@ -45,7 +45,23 @@
     <ul class="quick" id="quick" aria-label="Коротко"><li><b>Масло</b><span>Вязкость и допуск по сервисной книжке. Владельцы заливают 0W-20 и 5W-30</span></li><li><b>Объём масла</b><span>около 5 л с фильтром по отзыву владельца 2.4 AWD, точнее смотри в книжке</span></li><li><b>Замена масла</b><span>смотри в сервисной книжке. Владельцы меняют раз в 7…10 тыс. км, особенно при пыли и коротких поездках</span></li><li><b>Антифриз</b><span>Фирменный Honda или аналог того же допуска по книжке. Разные типы не смешивай: смотри в сервисной книжке</span></li><li><b>Тормозная жидкость</b><span>DOT-3 или DOT-4 по надписи на бачке. Не смешивай разные типы: смотри в сервисной книжке. Жидкость впитывает воду, поэтому меняй по сроку, даже если уровень в норме</span></li></ul>
     <p class="lede">Для Honda CR-V 4 (RM, 2012–2016): моторы 2.0 (R20) и 2.4 (K24), автомат, механика. Привод передний или полный (Real Time 4WD, задний редуктор с муфтой).</p>
     <div class="cta-row"><a class="btn" href="../../?car=honda-crv">Посчитать, что пора менять</a><a class="btn ghost" href="../../?car=honda-crv#hood">Схема капота</a></div>
-    <p class="checked">Данные проверены: <time datetime="2026-12-22">22 декабря 2026</time>. Нашли ошибку? <a href="https://github.com/veborisov/garazh/issues/new?title=Honda CR-V" rel="nofollow noopener">Сообщите</a></p>
+    <p class="checked">Данные проверены: <time datetime="2026-12-22">22 декабря 2026</time>. Нашли ошибку? <details class="report"><summary>Сообщить</summary>
+<form action="https://api.web3forms.com/submit" method="POST" data-page="Honda CR-V">
+<input type="hidden" name="access_key" value="00523eb2-b5c9-4505-91e7-a7b757e8e93a">
+<input type="hidden" name="subject" value="Моё ТО: ошибка на странице Honda CR-V">
+<input type="hidden" name="from_name" value="moyto.ru">
+<input type="hidden" name="page" value="Honda CR-V">
+<input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" style="display:none">
+<label for="rp-msg">Что не так на странице?</label>
+<textarea id="rp-msg" name="message" rows="3" maxlength="1000" required placeholder="Например: объём масла указан неверно"></textarea>
+<input type="text" name="contact" maxlength="100" placeholder="Как с вами связаться (необязательно)">
+<button type="submit">Отправить</button>
+<p class="ok" hidden>Спасибо! Сообщение отправлено.</p>
+</form>
+<script>
+document.querySelectorAll('.report form').forEach(function(f){if(f.dataset.b)return;f.dataset.b=1;f.addEventListener('submit',function(ev){ev.preventDefault();var b=f.querySelector('button');b.disabled=true;
+fetch(f.action,{method:'POST',headers:{'Accept':'application/json'},body:new FormData(f)}).then(function(r){return r.json()}).then(function(j){if(j.success){f.querySelector('.ok').hidden=false;b.hidden=true;f.querySelector('textarea').disabled=true}else{b.disabled=false;alert(j.message||'Error')}}).catch(function(){b.disabled=false;alert('Нет связи, попробуйте позже')});});});
+</script></details></p>
   </div>
 </section>
 <div class="jump"><div class="wrap"><ul><li><a href="#quick">Коротко</a></li><li><a href="#fluids">Жидкости</a></li><li><a href="#to">Сроки ТО</a></li><li><a href="#buy">Что купить</a></li><li><a href="#hood">Под капотом</a></li><li><a href="#problems">Неисправности</a></li></ul></div></div>

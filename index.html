@@ -537,6 +537,15 @@ footer .checked { font-size: 14px; }
 .nocar .picker { order: 4; } .nocar .pop { order: 5; } .nocar .home-last { order: 6; }
 .nocar .nav li:has(a[href="#hood"]), .nocar .nav li:has(a[href="#fluids"]), .nocar .nav li:has(a[href="#problems"]) { display: none; }
 .nocar .lede { display: none; }
+
+.report { display: inline-block; vertical-align: top; }
+.report summary { cursor: pointer; color: var(--signal-text, #a83c14); text-decoration: underline; list-style: none; display: inline; }
+.report summary::-webkit-details-marker { display: none; }
+.report form { display: grid; gap: 8px; margin-top: 10px; max-width: 420px; }
+.report textarea, .report input[type=text] { font: inherit; padding: 10px; border: 1px solid var(--line, #ccc); border-radius: 8px; width: 100%; box-sizing: border-box; background: inherit; color: inherit; }
+.report button { font: inherit; padding: 10px 14px; border-radius: 8px; border: 0; background: var(--signal-text, #a83c14); color: #fff; cursor: pointer; }
+.report .hp { position: absolute; left: -9999px; }
+.report .ok { color: var(--muted, #666); }
 </style>
 <script>try{var q=new URL(location.href).searchParams.get('lang'),l=q||localStorage.getItem('garage-lang')||(/^ru|^uk|^be/i.test(navigator.language||'ru')?'ru':'en');if(l==='en'){document.documentElement.classList.add('en');setTimeout(function(){document.documentElement.classList.add('en-show')},2500)}}catch(e){}</script>
 <style>html.en body:not(.i18n-ready){visibility:hidden}html.en-show body{visibility:visible!important}</style>
@@ -1063,7 +1072,23 @@ footer .checked { font-size: 14px; }
     <div>
       <h2>Это справочник, не заводская инструкция</h2>
       <p>Сроки и объёмы собраны из регламента ТО и разборов. Допуски масла и точные объёмы для твоей машины сверь с сервисной книжкой или у дилера по VIN. С красными лампами не рискуй.</p>
-      <p class="checked">Данные проверены: декабрь 2026. Нашли ошибку? <a href="https://github.com/veborisov/garazh/issues/new" rel="nofollow noopener">Сообщите</a></p>
+      <p class="checked">Данные проверены: декабрь 2026. Нашли ошибку? <!--report--><details class="report"><summary>Сообщить</summary>
+<form action="https://api.web3forms.com/submit" method="POST" data-page="главная">
+<input type="hidden" name="access_key" value="00523eb2-b5c9-4505-91e7-a7b757e8e93a">
+<input type="hidden" name="subject" value="Моё ТО: ошибка на странице главная">
+<input type="hidden" name="from_name" value="moyto.ru">
+<input type="hidden" name="page" value="главная">
+<input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" style="display:none">
+<label for="rp-msg">Что не так на странице?</label>
+<textarea id="rp-msg" name="message" rows="3" maxlength="1000" required placeholder="Например: объём масла указан неверно"></textarea>
+<input type="text" name="contact" maxlength="100" placeholder="Как с вами связаться (необязательно)">
+<button type="submit">Отправить</button>
+<p class="ok" hidden>Спасибо! Сообщение отправлено.</p>
+</form>
+<script>
+document.querySelectorAll('.report form').forEach(function(f){if(f.dataset.b)return;f.dataset.b=1;f.addEventListener('submit',function(ev){ev.preventDefault();var b=f.querySelector('button');b.disabled=true;
+fetch(f.action,{method:'POST',headers:{'Accept':'application/json'},body:new FormData(f)}).then(function(r){return r.json()}).then(function(j){if(j.success){f.querySelector('.ok').hidden=false;b.hidden=true;f.querySelector('textarea').disabled=true}else{b.disabled=false;alert(j.message||'Error')}}).catch(function(){b.disabled=false;alert('Нет связи, попробуйте позже')});});});
+</script></details><!--/report--></p>
       <p><a href="cars/">Все машины списком</a>: у каждой своя страница с маслом, сроками ТО и болячками.</p>
     </div>
     <div>

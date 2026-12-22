@@ -512,6 +512,15 @@ footer .checked { font-size: 14px; }
 .nocar .nav li:has(a[href="#hood"]), .nocar .nav li:has(a[href="#fluids"]), .nocar .nav li:has(a[href="#problems"]) { display: none; }
 .nocar .lede { display: none; }
 
+.report { display: inline-block; vertical-align: top; }
+.report summary { cursor: pointer; color: var(--signal-text, #a83c14); text-decoration: underline; list-style: none; display: inline; }
+.report summary::-webkit-details-marker { display: none; }
+.report form { display: grid; gap: 8px; margin-top: 10px; max-width: 420px; }
+.report textarea, .report input[type=text] { font: inherit; padding: 10px; border: 1px solid var(--line, #ccc); border-radius: 8px; width: 100%; box-sizing: border-box; background: inherit; color: inherit; }
+.report button { font: inherit; padding: 10px 14px; border-radius: 8px; border: 0; background: var(--signal-text, #a83c14); color: #fff; cursor: pointer; }
+.report .hp { position: absolute; left: -9999px; }
+.report .ok { color: var(--muted, #666); }
+
 /* страницы машин (tools/build_pages.py) */
 .brand { display: flex; align-items: center; gap: 10px; }
 .page .block, .brand-group { scroll-margin-top: 76px; }
@@ -559,3 +568,12 @@ footer .checked { font-size: 14px; }
 .buy b { color: var(--ink); }
 .buy-note { font-size: 14px; color: var(--muted); margin: 14px 0 0; max-width: 70ch; }
 .brand-link { margin: 8px 0 0; }
+
+.report { display: inline-block; vertical-align: top; }
+.report summary { cursor: pointer; color: var(--signal-text, #a83c14); text-decoration: underline; list-style: none; display: inline; }
+.report summary::-webkit-details-marker { display: none; }
+.report form { display: grid; gap: 8px; margin-top: 10px; max-width: 420px; }
+.report textarea, .report input[type=text] { font: inherit; padding: 10px; border: 1px solid var(--line, #ccc); border-radius: 8px; width: 100%; box-sizing: border-box; background: inherit; color: inherit; }
+.report button { font: inherit; padding: 10px 14px; border-radius: 8px; border: 0; background: var(--signal-text, #a83c14); color: #fff; cursor: pointer; }
+.report .hp { position: absolute; left: -9999px; }
+.report .ok { color: var(--muted, #666); }
