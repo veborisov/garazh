@@ -519,7 +519,7 @@ footer .checked { font-size: 14px; }
 .nocar .nav li:has(a[href="#hood"]), .nocar .nav li:has(a[href="#fluids"]), .nocar .nav li:has(a[href="#problems"]) { display: none; }
 .nocar .lede { display: none; }
 
-.report .rp-mail { color: var(--signal-text, #a83c14); overflow-wrap: anywhere; }
+.report .rp-mail { color: inherit; overflow-wrap: anywhere; }
 .report .rp-copy { font: inherit; font-size: .9em; padding: 4px 10px; margin-left: 6px; border-radius: 8px; border: 1px solid currentColor; background: none; color: inherit; cursor: pointer; }
 
 /* страницы машин (tools/build_pages.py) */
@@ -570,5 +570,5 @@ footer .checked { font-size: 14px; }
 .buy-note { font-size: 14px; color: var(--muted); margin: 14px 0 0; max-width: 70ch; }
 .brand-link { margin: 8px 0 0; }
 
-.report .rp-mail { color: var(--signal-text, #a83c14); overflow-wrap: anywhere; }
+.report .rp-mail { color: inherit; overflow-wrap: anywhere; }
 .report .rp-copy { font: inherit; font-size: .9em; padding: 4px 10px; margin-left: 6px; border-radius: 8px; border: 1px solid currentColor; background: none; color: inherit; cursor: pointer; }
