@@ -1897,9 +1897,8 @@ showGuide('g-oil');
 
 /* ---------- app ---------- */
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.register('sw.js').then(() => { const b = document.getElementById('pwa-box'); if (b) b.hidden = false; }).catch(() => {});
 }
-if (window.isSecureContext && 'serviceWorker' in navigator) { const b = document.getElementById('pwa-box'); if (b) b.hidden = false; }
 let deferredInstall = null;
 const instBtn = document.getElementById('install');
 if (instBtn) {
