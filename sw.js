@@ -1,5 +1,5 @@
-/* Офлайн-кэш справочника. При изменении файлов поднять версию. */
-const CACHE = 'f7-garage-v30';
+/* Офлайн-кэш справочника: оболочка при установке, данные машин на лету. При изменении оболочки версию поднимает publish.sh. */
+const CACHE = 'f7-garage-v31';
 const ASSETS = [
   './', 'index.html', 'bay.svg', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png',
@@ -7,11 +7,10 @@ const ASSETS = [
   'fonts/unbounded-cyrillic.woff2', 'fonts/unbounded-latin.woff2'
 ];
 
+/* Устанавливаем только оболочку. Данные машин d/<id>.json кэшируются на лету, когда машину выбрали
+   (обработчик fetch ниже кладёт ответ в кэш), поэтому офлайн работают те машины, что открывали. */
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS).then(() => {
-    /* данные машин: докачиваем в фоне, чтобы справочник работал без сети; сбой не мешает установке */
-    fetch('d/_list.json').then(r => r.json()).then(ids => ids.reduce((p, id) => p.then(() => c.add('d/' + id + '.json').catch(() => {})), Promise.resolve())).catch(() => {});
-  })).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
