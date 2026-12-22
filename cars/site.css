@@ -461,6 +461,7 @@ footer ul { margin: 0; padding-left: 18px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 caption.sr { caption-side: top; }
 html:not(.nocar) .intro, html:not(.nocar) .lede, html:not(.nocar) .pop { display: none; }
+.oil-warn{border:2px solid currentColor;border-radius:6px;padding:10px 14px;margin:0 0 16px;font-weight:600;max-width:70ch}
 .nocar .quick, .nocar .engines { display: none; }
 .engines { margin: 18px 0 0; }
 .engines p { margin: 0 0 8px; font-weight: 600; }
