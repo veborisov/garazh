@@ -154,7 +154,10 @@ a { color: inherit; }
 .hero-lead p.lede { font-size: 20px; color: var(--muted); max-width: 30ch; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
 .carline { margin-top: 34px; font-size: 15px; color: var(--muted); }
-@media (max-width: 920px) { .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 28px; } .hero-lead { padding-top: 0; } }
+.hero .wrap { grid-template-areas: "lead checker" "ref checker"; grid-template-rows: auto 1fr; row-gap: 0; }
+.hero-lead { grid-area: lead; } .hero .checker { grid-area: checker; } .hero-ref { grid-area: ref; }
+.nocar .hero-ref, .nocar .hero .checker { display: none; } .nocar .hero .wrap { grid-template-areas: "lead"; grid-template-rows: auto; }
+@media (max-width: 920px) { .hero .wrap, .nocar .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 20px; } .hero .wrap { grid-template-areas: "lead" "checker" "ref"; grid-template-rows: auto; } .hero-lead { padding-top: 0; } }
 
 /* car picker */
 .picker { display: inline-flex; flex-direction: column; gap: 6px; font-size: 15px; color: var(--muted); margin-bottom: 26px; max-width: 100%; }
@@ -196,7 +199,9 @@ a { color: inherit; }
 .row.plain { grid-template-columns: minmax(0, 1fr); }
 .row.plain .st { text-align: left; font-weight: 600; color: var(--steel-muted); }
 .row .st.bad { color: var(--lamp-red); }
-.row .st.soon { color: var(--lamp-amber); }
+.row .st.soon, .row .st.ask { color: var(--lamp-amber); }
+.row.ask .bar, .row.ask .rtog { display: none; }
+.row.ask { border-left: 3px solid var(--lamp-amber); }
 .row .st.ok { color: var(--metal-2); }
 .bar { grid-column: 1 / -1; height: 6px; background: var(--steel); border-radius: 3px; overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--metal-2); transform-origin: left; transform: scaleX(0); transition: transform .8s cubic-bezier(.2,.7,.2,1); }
@@ -586,18 +591,11 @@ footer .checked { font-size: 14px; }
       <div class="pop" id="pop" aria-label="Популярные машины"><span class="pop-h">Самые массовые в России, по «Автостату»:</span></div>
       <h1 id="h1">Haval F7: что куда заливать</h1>
       <div class="engines" id="engines" role="group" aria-labelledby="eng-q" hidden><p id="eng-q">Какой у тебя мотор?</p><div id="eng-list"></div><p class="eng-note" id="eng-note"></p></div>
-      <div class="quick" id="quick" aria-label="Коротко"></div>
-      <p class="lede">Жидкости, сроки, лампочки и поломки, с картинками и по шагам.</p>
-      <div class="actions">
-        <a class="btn" href="#hood">Открыть капот</a>
-        <a class="btn ghost" href="#problems">Что-то сломалось</a>
-      </div>
-      <p class="carline" id="carline">Для Haval F7 первого поколения: моторы 1.5T и 2.0T, робот 7DCT. Впиши пробег в калькулятор, и станет видно, что пора менять.</p>
     </div>
 
     <aside class="checker" aria-labelledby="chk-h">
       <h2 id="chk-h">Что пора по пробегу</h2>
-      <p class="sub">Впиши пробег. Поменял что-то: нажми «сделал сейчас» в строке или впиши пробег замены, расчёт станет точнее.</p>
+      <p class="sub">Впиши пробег и год. Где от прошлой замены зависит ответ, спрошу, когда меняли.</p>
       <div class="checker-in">
         <label class="field">Пробег, км
           <input id="km" type="number" inputmode="numeric" min="0" step="500" value="" placeholder="85 000">
@@ -607,7 +605,6 @@ footer .checked { font-size: 14px; }
         </label>
       </div>
       <p class="oil-warn" id="yrnote" role="status" hidden></p>
-    <p class="oil-warn">Сроки взяты из открытых источников и могут не совпадать с регламентом именно твоей машины. Главный документ: сервисная книжка.</p>
       <p class="csum" id="csum" hidden></p>
       <ul class="rows" id="rows">
         <li class="row"><b>Масло и масляный фильтр</b><span class="st">каждые 10 000 км</span></li>
@@ -618,6 +615,7 @@ footer .checked { font-size: 14px; }
         <li class="row"><b>Масло в роботе</b><span class="st">около 60 000 км</span></li>
         <li class="row"><b>Антифриз</b><span class="st">90 000 км или 5 лет</span></li>
       </ul>
+      <p class="foot">Сроки взяты из открытых источников и могут не совпадать с регламентом именно твоей машины. Главный документ: сервисная книжка.</p>
       <div class="jtools" id="jtools" hidden>
         <label class="jy">Пробег в год, км <input id="kmyear" type="number" inputmode="numeric" min="1000" step="1000" value="15000"></label>
         <button type="button" class="ghostbtn main" id="j-ics">В календарь (.ics)</button>
@@ -626,8 +624,18 @@ footer .checked { font-size: 14px; }
         <button type="button" class="ghostbtn" id="j-save">Сохранить журнал</button>
         <label class="ghostbtn" for="j-load">Загрузить журнал</label><input id="j-load" type="file" accept=".json,application/json" hidden></div></details>
       </div>
-      <p class="foot">Если строка пустая, считаю, что деталь не меняли с завода. Данные хранятся только в этом браузере.</p>
+      <p class="foot">Масло и фильтры без отметки считаю заменёнными по графику. Данные хранятся только в этом браузере.</p>
     </aside>
+
+    <div class="hero-ref">
+      <div class="quick" id="quick" aria-label="Коротко"></div>
+      <p class="lede">Жидкости, сроки, лампочки и поломки, с картинками и по шагам.</p>
+      <div class="actions">
+        <a class="btn" href="#hood">Открыть капот</a>
+        <a class="btn ghost" href="#problems">Что-то сломалось</a>
+      </div>
+      <p class="carline" id="carline">Для Haval F7 первого поколения: моторы 1.5T и 2.0T, робот 7DCT. Впиши пробег в калькулятор, и станет видно, что пора менять.</p>
+    </div>
   </div>
 </section>
 
@@ -1491,6 +1499,14 @@ function fluidHTML(f) {
     td('Объём', esc(f.vol)) + td('Замена', esc(f.when)) +
     td('Откуда цифра', f.tagText ? '<span class="tag ' + (f.tag === 'reg' ? 'reg' : 'prac') + '">' + esc(f.tagText) + '</span>' : '') + '</tr>';
 }
+/* где в таблице срока нет, показываем тот же ориентир, по которому считает калькулятор */
+function fluidWhen(f) {
+  const id = f.cls === 'cool' ? 'cool' : f.cls === 'brake' ? 'brake' : /^Свечи/.test(f.what) ? 'plugs' : '';
+  const it = id && ITEMS.find(x => x.id === id);
+  if (!it || !/^смотри в сервисной книжке/i.test(f.when || '')) return f;
+  const y = it.yr ? ' или ' + it.yr + ' ' + (it.yr === 1 ? 'год' : it.yr < 5 ? 'года' : 'лет') : '';
+  return Object.assign({}, f, { when: 'ориентир ' + fmt(it.km) + ' км' + y + ', с мануалом не сверено' + f.when.replace(/^смотри в сервисной книжке/i, '') });
+}
 let home = false;
 /* У машины с несколькими моторами (car.engines) строка «Масло двигателя» зависит от выбора; без выбора показывает все моторы сразу. */
 function applyEngine(id) {
@@ -1551,7 +1567,7 @@ function applyCarNow(id, push) {
     $('hoodtext').innerHTML = '<p>' + esc(car.hoodNote) + '</p>';
   }
   if (hasBay) showPoint('p1', false);
-  $('fluids-body').innerHTML = car.fluids.map(fluidHTML).join('');
+  $('fluids-body').innerHTML = car.fluids.map(fluidWhen).map(fluidHTML).join('');
   $('probs').innerHTML = car.problems.map(probHTML).join('');
   $('probs-h').textContent = 'Что ломается у ' + n + ' и что делать';
   $('probs-p').innerHTML = 'Собрано из отзывов владельцев и разборов в прессе. Рыжей рамкой отмечено то, что встречается чаще всего.';
@@ -1591,7 +1607,7 @@ function render() {
   rows.innerHTML = '';
   const chk = document.querySelector('.checker'), csum = document.getElementById('csum');
   chk.classList.toggle('empty', kmIn.value.trim() === ''); csum.hidden = true;
-  const tally = { bad: 0, soon: 0, near: null };
+  const tally = { bad: 0, ask: 0, soon: 0, near: null }, list = [];
   if (kmIn.value.trim() === '') {
     ITEMS.forEach(it => {
       const li = document.createElement('li');
@@ -1609,16 +1625,21 @@ function render() {
       if (it.defLast === 'auto') { last = Math.floor(km / it.km) * it.km; assumed = true; }
       else last = 0;
     }
+    const unknown = it.defLast !== 'auto' && (store.last[it.id] === undefined || store.last[it.id] === '');
     last = +last;
     const used = km - last;
     let left = it.km - used;
     let frac = Math.min(1, Math.max(0, used / it.km));
     let byTime = false;
     const when = store.when[it.id];
-    if (it.yr && !store.last[it.id] && last === 0 && ageY >= it.yr) { byTime = true; }
+    if (it.yr && !when && last === 0 && ageY >= it.yr) { byTime = true; }
     if (it.yr && when && (now - new Date(when)) / 31557600000 >= it.yr) { byTime = true; }
     let cls = 'ok', st;
-    if (left <= 0 || byTime) {
+    if (unknown && (left <= 0 || byTime)) {
+      cls = 'ask'; st = 'когда меняли?'; frac = 1;
+    } else if ((left <= 0 || byTime) && (it.id === 'cabin' || it.id === 'air')) {
+      cls = 'soon'; st = 'проверь, меняют по состоянию'; frac = 1;
+    } else if (left <= 0 || byTime) {
       cls = 'bad';
       st = left <= 0 ? (left === 0 ? 'пора' : 'пора, +' + fmt(-left) + ' км') : 'пора по сроку (' + it.yr + ' г.)';
       frac = 1;
@@ -1628,20 +1649,24 @@ function render() {
       st = 'через ' + fmt(left) + ' км';
     }
     const li = document.createElement('li');
-    li.className = 'row ' + cls + (openRows.has(it.id) ? ' open' : ''); li.dataset.id = it.id;
-    if (cls === 'bad') tally.bad++; else { if (cls === 'soon') tally.soon++; if (!tally.near || left < tally.near.left) tally.near = { left, li }; }
-    const note = assumed ? 'считаю, что менял на ' + fmt(last) : (when ? 'отмечено ' + dfmt(when) : (last === 0 ? 'если не менял с завода' : ''));
+    li.className = 'row ' + cls + (openRows.has(it.id) || cls === 'ask' ? ' open' : ''); li.dataset.id = it.id;
+    if (cls === 'bad') tally.bad++; else if (cls === 'ask') tally.ask++; else { if (cls === 'soon') tally.soon++; if (!tally.near || left < tally.near.left) tally.near = { left, li }; }
+    const note = assumed ? 'считаю, что менял на ' + fmt(last) : (when ? 'отмечено ' + dfmt(when) : (unknown && cls !== 'ask' ? 'если не менял с завода' : ''));
+    const every = 'раз в ' + fmt(it.km) + ' км' + (it.yr ? ' или ' + it.yr + ' ' + (it.yr === 1 ? 'год' : it.yr < 5 ? 'года' : 'лет') : '');
     li.innerHTML =
       '<b>' + it.name + '</b><span class="st ' + cls + '">' + st + '<button type="button" class="rtog" aria-expanded="' + openRows.has(it.id) + '" aria-label="Отметить замену: ' + it.name + '">✎</button></span>' +
       '<span class="bar"><i style="transform:scaleX(0)"></i></span>' +
-      '<span class="meta"><label>менял на <input type="number" inputmode="numeric" step="500" min="0" data-last="' + it.id + '" value="' + (store.last[it.id] ?? '') + '" placeholder="км"></label><button type="button" class="done-now" data-done="' + it.id + '">сделал сейчас</button><span>' + note + '</span></span>';
-    rows.appendChild(li);
+      '<span class="meta"><label>менял на <input type="number" inputmode="numeric" step="500" min="0" data-last="' + it.id + '" value="' + (store.last[it.id] ?? '') + '" placeholder="км"></label><button type="button" class="done-now" data-done="' + it.id + '">сделал сейчас</button>' + (cls === 'ask' ? '<button type="button" class="done-now" data-never="' + it.id + '">не менял</button>' : '') + '<span>' + every + '</span>' + (note ? '<span>' + note + '</span>' : '') + '</span>';
+    list.push(li);
     const bar = li.querySelector('.bar i');
     requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transform = 'scaleX(' + frac.toFixed(3) + ')'; }));
   });
+  const rank = li => ['bad', 'ask', 'soon', 'ok'].findIndex(c => li.classList.contains(c));
+  list.sort((a, b) => rank(a) - rank(b)).forEach(li => rows.appendChild(li));
   const en = document.documentElement.classList.contains('en');
-  const nm = tally.near ? tally.near.li.querySelector('b').textContent.toLowerCase() : '';
-  csum.innerHTML = '<span class="b">' + (en ? 'Due: ' : 'Пора: ') + tally.bad + '</span> · <span class="s">' + (en ? 'Soon: ' : 'Скоро: ') + tally.soon + '</span>' + (tally.near ? (en ? ' · Next: ' : ' · Ближайшее: ') + esc(nm) + (en ? ' in ' : ' через ') + fmt(tally.near.left) + ' km'.replace(' km', en ? ' km' : ' км') : '');
+  const raw = tally.near ? tally.near.li.querySelector('b').textContent : '';
+  const nm = (en && window.I18N ? window.I18N.tr(raw) : raw).toLowerCase();
+  csum.innerHTML = '<span class="b">' + (en ? 'Due: ' : 'Пора: ') + tally.bad + '</span>' + (tally.ask ? ' · <span class="s">' + (en ? 'To check: ' : 'Уточнить: ') + tally.ask + '</span>' : '') + ' · <span class="s">' + (en ? 'Soon: ' : 'Скоро: ') + tally.soon + '</span>' + (tally.near ? (en ? ' · Next: ' : ' · Ближайшее: ') + esc(nm) + (en ? ' in ' : ' через ') + fmt(tally.near.left) + ' km'.replace(' km', en ? ' km' : ' км') : '');
   csum.hidden = false;
 }
 const openRows = new Set();
@@ -1669,6 +1694,12 @@ document.getElementById('rows').addEventListener('change', e => {
   if (!id) return;
   store.last[id] = e.target.value;
   delete store.when[id];
+  save(); render();
+});
+document.getElementById('rows').addEventListener('click', e => {
+  const id = e.target.dataset && e.target.dataset.never;
+  if (!id) return;
+  store.last[id] = '0'; delete store.when[id];
   save(); render();
 });
 document.getElementById('rows').addEventListener('click', e => {
@@ -2029,6 +2060,8 @@ if (instBtn) {
     [/^пора, \+([\d\s]+) км$/, (m, n) => 'due, overdue by ' + n + ' km'],
     [/^через ([\d\s]+) км$/, (m, n) => 'in ' + n + ' km'],
     [/^пора по сроку \((\d+) г\.\)$/, (m, y) => 'due by age (' + y + ')'],
+    [/^раз в ([\d\s]+) км(?: или (\d+) (?:год|года|лет))?$/, (m, n, y) => 'every ' + n + ' km' + (y ? ' or ' + y + (y === '1' ? ' year' : ' years') : '')],
+    [/^ориентир ([\d\s]+) км(?: или (\d+) (?:год|года|лет))?, с мануалом не сверено(\.?)$/, (m, n, y, dot) => 'about ' + n + ' km' + (y ? ' or ' + y + (y === '1' ? ' year' : ' years') : '') + ', not checked against the manual' + dot],
     [/^считаю, что менял на ([\d\s]+)$/, (m, n) => 'assuming replaced at ' + n + ' km'],
     [/^отмечено (.+)$/, (m, d) => 'marked ' + d],
     [/^Что ломается у (.+) и что делать$/, (m, n) => 'What breaks on the ' + n + ' and what to do'],
