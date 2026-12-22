@@ -453,7 +453,7 @@ th:first-child { position: sticky; left: 0; }
 
 /* footer */
 footer { background: var(--steel); color: var(--steel-muted); padding: 48px 0 56px; font-size: 15px; }
-footer .wrap { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
+footer .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
 footer .btn { margin-bottom: 14px; }
 footer .btn:hover { background: var(--steel-ink); border-color: var(--steel-ink); color: var(--steel); }
 footer :focus-visible { outline-color: var(--focus-dark); }
@@ -1077,12 +1077,6 @@ footer .checked { font-size: 14px; }
 
 <footer>
   <div class="wrap">
-    <div id="pwa-box" hidden>
-      <h2>Поставить на телефон</h2>
-      <p>Справочник встаёт на экран как обычное приложение и открывается без интернета: в гараже и на трассе.</p>
-      <button type="button" class="btn" id="install" hidden>Установить</button>
-      <details class="inst"><summary>Как установить</summary><p id="inst-hint">Android: в Chrome меню из трёх точек, пункт «Установить приложение» или «Добавить на главный экран». iPhone: в Safari кнопка «Поделиться», пункт «На экран Домой».</p></details>
-    </div>
     <div>
       <h2>Это справочник, не заводская инструкция</h2>
       <p>Сайт бесплатный и с производителями машин не связан. Всё приведено «как есть», для справки, без гарантии точности и полноты. Цифры с пометкой «из мануала» взяты из руководства производителя, остальные из открытых источников и с мануалом не сверялись. Перед обслуживанием и покупкой сверь данные с сервисной книжкой или у дилера по VIN. Что и сколько лить и менять, решаешь ты: за поломки и расходы из-за данных сайта мы не отвечаем. С красными лампами не рискуй.</p>
@@ -1998,24 +1992,7 @@ showGuide('g-oil');
 
 /* ---------- app ---------- */
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  navigator.serviceWorker.register('sw.js').then(() => { const b = document.getElementById('pwa-box'); if (b) b.hidden = false; }).catch(() => {});
-}
-let deferredInstall = null;
-const instBtn = document.getElementById('install');
-if (instBtn) {
-  addEventListener('beforeinstallprompt', e => {
-    e.preventDefault();
-    deferredInstall = e;
-    instBtn.hidden = false;
-  });
-  instBtn.addEventListener('click', async () => {
-    if (!deferredInstall) return;
-    deferredInstall.prompt();
-    await deferredInstall.userChoice;
-    deferredInstall = null;
-    instBtn.hidden = true;
-  });
-  addEventListener('appinstalled', () => { instBtn.hidden = true; });
+  navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 </script>
 <script>

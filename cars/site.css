@@ -427,7 +427,7 @@ th:first-child { position: sticky; left: 0; }
 
 /* footer */
 footer { background: var(--steel); color: var(--steel-muted); padding: 48px 0 56px; font-size: 15px; }
-footer .wrap { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
+footer .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
 footer .btn { margin-bottom: 14px; }
 footer .btn:hover { background: var(--steel-ink); border-color: var(--steel-ink); color: var(--steel); }
 footer :focus-visible { outline-color: var(--focus-dark); }
