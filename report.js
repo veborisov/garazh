@@ -1,25 +1,16 @@
-/* Адрес для сообщений об ошибках. Собирается здесь, чтобы его не было в HTML. */
+/* Окно «неточность на сайте»: анонимная форма Яндекса с одним полем. До нажатия на кнопку к Яндексу ничего не уходит. */
 (function () {
-  var mail = ['bvovik', 'yandex.ru'].join('@');
-  function en() { return document.documentElement.classList.contains('en') || document.documentElement.lang === 'en'; }
+  var FORM = 'https://forms.yandex.ru/u/6b2a7c222c4f8915d1d8b08b/', FIELD = 'answer_short_text_9008997201202892';
   document.querySelectorAll('.report').forEach(function (box) {
-    var a = box.querySelector('.rp-mail'), b = box.querySelector('.rp-copy');
-    a.textContent = mail;
-    function link() {
-      var page = en() && box.dataset.page === 'главная' ? 'home' : box.dataset.page;
-      var subject = (en() ? 'Moyto: mistake on page ' : 'Моё ТО: ошибка на странице ') + page;
-      var body = (en() ? 'What is wrong:' : 'Что не так:') + '\n\n\n' + location.href;
-      a.href = 'mailto:' + mail + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
-    }
-    link(); a.addEventListener('click', link);
-    function done() { b.textContent = en() ? 'Copied' : 'Скопировано'; }
-    function fallback() {
-      var r = document.createRange(); r.selectNodeContents(a);
-      var s = getSelection(); s.removeAllRanges(); s.addRange(r);
-      try { if (document.execCommand('copy')) done(); } catch (e) {}
-    }
+    var b = box.querySelector('.rp-open');
     b.addEventListener('click', function () {
-      if (navigator.clipboard) navigator.clipboard.writeText(mail).then(done, fallback); else fallback();
+      var old = box.querySelector('iframe');
+      if (old) { old.remove(); return; }
+      var f = document.createElement('iframe');
+      f.title = b.textContent;
+      f.src = FORM + '?iframe=1&' + FIELD + '=' + encodeURIComponent('Страница: ' + box.dataset.page + '\n');
+      box.appendChild(f);
+      f.scrollIntoView({ block: 'nearest' });
     });
   });
 })();
