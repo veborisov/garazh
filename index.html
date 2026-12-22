@@ -509,6 +509,7 @@ h1 { font-size: clamp(28px, 4.2vw, 50px); }
 .pop a, .pop button { height: 40px; padding: 0 16px; display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: 600 15px/1 var(--font-body); text-decoration: none; cursor: pointer; }
 .pop a:hover, .pop button:hover { border-color: var(--signal); }
 .pop .all { border-style: dashed; color: var(--muted); }
+.pop-h { flex-basis: 100%; font-size: 14px; color: var(--muted); }
 .nocar main { display: flex; flex-direction: column; }
 .nocar #winter { order: 1; }
 .picker-box { width: 100%; }
@@ -582,7 +583,7 @@ footer .checked { font-size: 14px; }
         </div>
         <span class="picker-miss" id="carmiss" hidden>Такой машины пока нет в списке.</span>
       </div>
-      <div class="pop" id="pop" aria-label="Популярные машины"></div>
+      <div class="pop" id="pop" aria-label="Популярные машины"><span class="pop-h">Самые массовые в России, по «Автостату»:</span></div>
       <h1 id="h1">Haval F7: что куда заливать</h1>
       <div class="engines" id="engines" role="group" aria-labelledby="eng-q" hidden><p id="eng-q">Какой у тебя мотор?</p><div id="eng-list"></div><p class="eng-note" id="eng-note"></p></div>
       <div class="quick" id="quick" aria-label="Коротко"></div>
@@ -605,6 +606,7 @@ footer .checked { font-size: 14px; }
           <input id="yr" type="number" inputmode="numeric" min="1990" max="2030" value="" placeholder="2015">
         </label>
       </div>
+      <p class="oil-warn" id="yrnote" role="status" hidden></p>
     <p class="oil-warn">Сроки взяты из открытых источников и могут не совпадать с регламентом именно твоей машины. Главный документ: сервисная книжка.</p>
       <p class="csum" id="csum" hidden></p>
       <ul class="rows" id="rows">
@@ -1564,6 +1566,7 @@ function applyCarNow(id, push) {
   store = loadStore(car.id);
   kmIn.value = store.km || '';
   yrIn.value = store.yr || '';
+  fixYear(); $('yrnote').hidden = true;
   try { localStorage.setItem('garage-car', car.id); } catch (e) {}
   if (push) {
     const u = new URL(location.href);
@@ -1649,7 +1652,18 @@ document.getElementById('rows').addEventListener('click', e => {
 });
 function save() { store.km = kmIn.value; store.yr = yrIn.value; try { localStorage.setItem(storeKey(car.id), JSON.stringify(store)); } catch (e) {} }
 kmIn.addEventListener('change', () => { save(); render(); });
-yrIn.addEventListener('change', () => { save(); render(); });
+/* год не раньше начала выпуска и не из будущего */
+function fixYear() {
+  const note = $('yrnote'), v = yrIn.value.trim(), min = +car.yrMin || 1990, max = new Date().getFullYear() + 1;
+  const n = v === '' ? 0 : Math.min(max, Math.max(min, Math.round(+v) || min));
+  note.hidden = !n || n === +v;
+  if (note.hidden) return;
+  yrIn.value = n;
+  const en = window.LANG === 'en';
+  note.textContent = +v < min ? (en ? 'This model has been made since ' + min + ', the year is set to ' + n + '.' : 'Эту машину выпускают с ' + min + ' года, поставил ' + n + '.')
+    : (en ? 'That year has not come yet, set to ' + n + '.' : 'Такой год ещё не наступил, поставил ' + n + '.');
+}
+yrIn.addEventListener('change', () => { fixYear(); save(); render(); });
 document.getElementById('rows').addEventListener('change', e => {
   const id = e.target.dataset.last;
   if (!id) return;
@@ -1765,12 +1779,17 @@ const tokScore = (q, toks) => {
   return best;
 };
 const ALIAS = { Volkswagen: 'vw фолкс', Mercedes: 'мерс мерседес', 'Mercedes-Benz': 'мерс мерседес', BMW: 'бмв бэха', Chevrolet: 'шевроле шеви', Renault: 'рено', Nissan: 'ниссан', Mazda: 'мазда', Honda: 'хонда', Subaru: 'субару', Mitsubishi: 'митсубиси', Skoda: 'шкода', Opel: 'опель', Ford: 'форд', Peugeot: 'пежо', Citroen: 'ситроен', Suzuki: 'сузуки', Lexus: 'лексус', Audi: 'ауди', Geely: 'джили', Haval: 'хавейл хавал', Chery: 'чери' };
+/* русское название одной модели годится всем её поколениям */
+const rumBase = c => c.name.split(' ').slice(0, 2).join(' '), RUB = {};
+ALL.forEach(c => { const w = (RUM[c.id] || '').split(' ').filter(x => x && !/^\d+$/.test(x)).join(' '); if (w && !RUB[rumBase(c)]) RUB[rumBase(c)] = w; });
 const carIndex = ALL.map(c => {
-  const b = c.name.split(' ')[0], hay = norm(carLabel(c) + ' ' + (RU[b] || '') + ' ' + (RUM[c.id] || '') + ' ' + (ALIAS[b] || ''));
+  const b = c.name.split(' ')[0], hay = norm(carLabel(c) + ' ' + (RU[b] || '') + ' ' + (RUM[c.id] || '') + ' ' + (RUB[rumBase(c)] || '') + ' ' + (ALIAS[b] || ''));
   return { c, hay, toks: hay.split(' ') };
 });
 const searchCars = (raw, limit) => {
-  const variants = [...new Set([norm(raw), norm(flip(raw.toLowerCase()))])].filter(Boolean);
+  const base = [norm(raw), norm(flip(raw.toLowerCase()))];
+  /* «rav 4» и «рав4» → rav4 */
+  const variants = [...new Set(base.concat(base.map(v => v.replace(/рав(?= ?\d)/, 'rav').replace(/([a-zа-я]) (?=\d)/g, '$1'))))].filter(Boolean);
   let out = [];
   for (const q of variants) {
     const qs = q.split(' '), found = [];
@@ -1781,7 +1800,7 @@ const searchCars = (raw, limit) => {
     }
     if (found.length) { out = found; break; }
   }
-  out.sort((a, b) => a.s - b.s || a.c.name.localeCompare(b.c.name));
+  out.sort((a, b) => a.s - b.s || a.c.name.localeCompare(b.c.name) || b.c.yrMin - a.c.yrMin);
   if (out.length) out = out.filter(x => x.s <= out[0].s + 1);
   return out.slice(0, limit).map(x => x.c);
 };
@@ -1848,17 +1867,36 @@ function buildQuick() {
   if (T.length) {
     const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'qcopy'; btn.textContent = 'Скопировать для магазина';
     btn.addEventListener('click', () => {
-      const txt = (car.name || '') + ': ' + T.map(t => t[0] + ' ' + t[1] + (t[2] ? ' (' + t[2] + ')' : '')).join('; ');
+      const txt = shopText();
       const done = () => { btn.textContent = 'Скопировано'; setTimeout(() => { btn.textContent = 'Скопировать для магазина'; }, 1800); };
       if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done, done); else done();
     });
     q.appendChild(btn);
   }
 }
+/* список для продавца: по строке на жидкость, без советов и пустых «смотри в книжке» */
+function shopText() {
+  const en = window.LANG === 'en';
+  const rows = [...document.querySelectorAll('#fluids-body tr')].map(tr => [...tr.children].map(x => x.textContent.trim()));
+  const first = v => (v || '').split(/\.\s+(?=[A-ZА-ЯЁ])/)[0].replace(/\.$/, '');
+  const known = v => v && !/книжк|service (book|manual)|owner.s manual/i.test(v);
+  const yr = +yrIn.value, km = +kmIn.value;
+  const gen = (car.gen || '').replace(/^([A-Z0-9/]+) (?=\d{4})/, (m, code) => car.name.includes(code) ? '' : m);
+  const out = [car.name + (gen ? ' (' + gen + ')' : '') + (yr ? (en ? ', year ' + yr : ', ' + yr + ' г.') : '') + (km ? (en ? ', mileage ' : ', пробег ') + fmt(km) + (en ? ' km' : ' км') : '')];
+  [[/^(Масло двигателя|Engine oil)/i, en ? 'Engine oil' : 'Масло в двигатель'], [/^(Антифриз|Coolant|Antifreeze)/i, en ? 'Coolant' : 'Антифриз'], [/^(Тормозная|Brake)/i, en ? 'Brake fluid' : 'Тормозная жидкость']].forEach(([re, name]) => {
+    const r = rows.find(x => re.test(x[0] || ''));
+    if (!r) return;
+    const v = [r[1], r[2]].filter(known).map(first).join('; ');
+    out.push('• ' + name + ': ' + (v || (en ? 'please match by VIN' : 'подберите по VIN')));
+  });
+  out.push(en ? 'Please check the choice by VIN.' : 'Проверьте, пожалуйста, подбор по VIN.');
+  return out.join('\n');
+}
 /* ---------- популярные машины на пустой главной ---------- */
 (function () {
   const pop = $('pop'); if (!pop) return;
-  ['lada-granta', 'lada-vesta', 'hyundai-solaris', 'kia-rio', 'vw-polo', 'toyota-camry', 'renault-duster', 'haval-f7', 'hyundai-creta', 'skoda-octavia'].forEach(id => {
+  /* самые массовые в парке России по «Автостату» на 1.01.2026 */
+  ['lada-2107', 'kia-rio', 'lada-niva', 'hyundai-solaris', 'renault-logan', 'toyota-corolla', 'ford-focus', 'lada-samara', 'vw-polo', 'lada-niva-travel'].forEach(id => {
     const c = ALL.find(x => x.id === id); if (!c) return;
     const b = document.createElement('button'); b.type = 'button'; b.textContent = c.name;
     b.addEventListener('click', () => pickCar(c)); pop.appendChild(b);
