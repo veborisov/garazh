@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Моё ТО — сайт в разработке</title>
+<meta name="description" content="Сайт «Моё ТО» в разработке.">
+<link rel="icon" href="/icons/favicon-32.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;background:#161a22;color:#eef1f6;font:16px/1.35 system-ui,sans-serif;text-align:center}
+main{width:min(96vw,1000px,150vh);padding:1vh 0}
+.top{display:flex;align-items:center;justify-content:center;gap:16px;text-align:left}
+.hero{width:auto;height:clamp(56px,14vh,150px)}
+h1{font-size:clamp(20px,4vh,32px);margin:0}
+p{margin:0;color:#aab2c0}
+h2{font-size:clamp(16px,2.8vh,22px);margin:2vh 0 1.2vh}
+.proj,.ch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,1.6vw,16px)}
+.proj a,.ch div{background:#222836;border:1px solid #323a4c;border-radius:12px;overflow:hidden;color:inherit}
+.proj a{display:block;text-decoration:none;transition:transform .15s,border-color .15s}
+.proj a:hover,.proj a:focus-visible{transform:translateY(-3px);border-color:#ffd66b}
+.proj img{display:block;width:100%;height:auto;max-height:28vh;aspect-ratio:16/10;object-fit:cover}
+.proj b,.proj span{display:block;padding:0 8px}
+.proj b{margin:.8vh 0;font-size:clamp(14px,2.6vh,19px)}
+.proj span{color:#aab2c0;font-size:14px;margin:-.4vh 0 1vh}
+.ch div{padding:1.2vh 8px}
+.ch img{width:clamp(44px,9vh,80px);height:auto;border-radius:50%}
+.ch b{display:block;font-size:clamp(13px,2.2vh,17px);margin:.6vh 0 0;color:#eef1f6}
+.ch a{display:inline-block;margin:.8vh 3px 0;padding:5px 9px;border:1px solid #46506a;border-radius:8px;color:#ffd66b;text-decoration:none;font-size:14px}
+.ch a:hover,.ch a:focus-visible{border-color:#ffd66b}
+@media (max-width:600px),(max-height:620px){.proj span,p[lang]{display:none}}
+@media (max-width:600px){.ch div{padding-left:1px;padding-right:1px}.ch{gap:5px}.ch b{font-size:clamp(10px,2.7vw,15px)}main{width:96vw}.ch a{display:block;margin:6px 0 0;padding:4px}}
+@media (max-height:500px){.hero{display:none}.top{gap:10px;align-items:baseline}h2{margin:1.5vh 0 1vh}.proj img{max-height:24vh}.ch img{display:none}.ch a{padding:2px 6px}}
+.ch{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ch .ico{display:block;margin:0 auto;width:clamp(44px,9vh,80px);height:clamp(44px,9vh,80px);border-radius:50%;background:#323a4c;font-size:clamp(22px,4.5vh,38px);line-height:clamp(44px,9vh,80px)}
+.ch button,#arch button{margin:.8vh 0 0;padding:5px 9px;border:1px solid #46506a;border-radius:8px;background:none;color:#ffd66b;font:14px system-ui,sans-serif;cursor:pointer}
+#arch{width:min(90vw,340px);background:#222836;color:#eef1f6;border:1px solid #46506a;border-radius:14px;padding:16px;text-align:center}
+#arch::backdrop{background:#000a}
+#arch a{display:block;margin:8px 0 0;padding:10px;border:1px solid #46506a;border-radius:8px;color:#ffd66b;text-decoration:none}
+@media (max-width:600px){h2{margin:1.4vh 0 1vh}.ch>div{padding-top:.8vh;padding-bottom:.8vh}.ch img,.ch .ico{width:34px;height:34px;font-size:18px;line-height:34px;margin:0 auto}.ch a,.ch button{margin-top:4px;padding:3px}.ch a,.ch button{display:block;width:100%}}
+@media (max-height:500px){.ch .ico{display:none}main{padding:0}h2{margin:.8vh 0}.ch div{padding:2px 4px}.ch a,.ch button{margin-top:2px;padding:1px 5px}.proj img{max-height:19vh}.proj b{margin:2px 0}}
+@media (max-width:600px) and (max-height:620px){h1{font-size:19px}.hero{height:48px}.ch img,.ch .ico{width:28px;height:28px;font-size:15px;line-height:28px}h2{margin:1vh 0 .8vh}}
+@media (max-height:500px){.ch b{font-size:11px}.ch div{padding-left:2px;padding-right:2px}}
+.proj{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:600px){.proj{gap:5px}.proj img{aspect-ratio:4/3}.proj b{margin:.6vh 0;padding:0 2px;font-size:clamp(11px,3vw,15px);line-height:1.2}}
+.proj img[src$="voronezh.jpg"]{object-position:left}
+@media (max-height:500px){.ch a,.ch button{margin-top:1px;padding:0 4px}}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><img class="hero" src="/stub.svg" width="800" height="480" alt="Машина на подъёмнике">
+<div><h1>Сайт в разработке</h1>
+<p>«Моё ТО» скоро вернётся.</p>
+<p lang="en">Under construction.</p></div></header>
+<h2>Наши проекты</h2>
+<nav class="proj" aria-label="Наши проекты">
+<a href="https://iznanka.moyto.ru"><img src="/proj/iznanka.jpg" width="640" height="400" alt="Изнанка"><b>Изнанка</b><span>Браузерная RPG: история одной доставки</span></a>
+<a href="https://zarnica.moyto.ru"><img src="/proj/zarnica.jpg" width="640" height="400" alt="Зарница"><b>Зарница</b><span>Платформер в духе игр из детства</span></a>
+<a href="https://obraz.moyto.ru"><img src="/proj/obraz.jpg" width="640" height="400" alt="Собери образ"><b>Собери образ</b><span>Конструктор одежды по цвету и бюджету</span></a>
+<a href="https://t.me/vrn_game36"><img src="/proj/voronezh.jpg" width="640" height="400" alt="Воронеж"><b>Воронеж</b><span>Игра о городе в разработке: кадры в Telegram</span></a>
+<a href="/garazh/"><img src="/proj/garazh.jpg" width="640" height="400" alt="Гараж"><b>Гараж</b><span>Справочник владельца авто: пример для ознакомления</span></a>
+</nav>
+<h2>Наши видеоканалы</h2>
+<div class="ch">
+<div><img src="/proj/ch/timosha.jpg" width="80" height="80" alt=""><p><b>Колыбельные и сказки Тимоши</b><a href="https://vkvideo.ru/@skazki_timosha">VK Видео</a><a href="https://rutube.ru/channel/25569206/">Рутуб</a><a href="https://www.youtube.com/@kolybelnye_timosha">YouTube</a><a href="https://dzen.ru/id/6b16fd12317bf514a1e400c2">Дзен</a></p></div>
+<div><img src="/proj/ch/luna.jpg" width="80" height="80" alt=""><p><b>Колыбельные Луны</b><a href="https://vkvideo.ru/@club244161546">VK Видео</a></p></div>
+<div><img src="/proj/ch/story.jpg" width="80" height="80" alt=""><p><b>Истории для сна</b><a href="https://vkvideo.ru/@istorii_dlya_sna">VK Видео</a></p></div>
+<div><span class="ico" aria-hidden="true">🗄️</span><p><b>Архив</b><button popovertarget="arch">Открыть</button></p></div>
+</div>
+<div id="arch" popover>
+<b>Архив: новое не выходит</b>
+<a href="https://vkvideo.ru/@lofi_dlya_ucheby">Лоуфай музыка</a>
+<a href="https://vkvideo.ru/@club243791477">Джаз</a>
+<a href="https://vkvideo.ru/@club243753987">Антистресс</a>
+<a href="https://vkvideo.ru/@gta6_sekrety">Секреты GTA 6</a>
+<button popovertarget="arch" popovertargetaction="hide">Закрыть</button>
+</div>
+</main>
+</body>
+</html>

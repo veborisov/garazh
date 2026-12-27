@@ -1,0 +1,7 @@
+tools/
+data/*
+!data/en/
+data/en/*
+!data/en/dict.json
+.hallmark/
+*.bak*
