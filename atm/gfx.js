@@ -341,6 +341,7 @@
       const st = G.techState(s, p);
       if (st.st === 'course') room('class', p, 'sit', 4, 10);
       else if (st.st === 'rest') room('crew', p, 'sit', 3, 10);
+      else if (st.st === 'proj') room('lab', p, 'work', 5, 11);
       else if (st.st === 'job') {
         const t = s.tickets.find(x => x.id === st.ticket), q = L.pos(t), key = q.x + ':' + q.y, n = at[key] = (at[key] || 0) + 1;
         out.push({ p, x: Math.min(L.W - 10, q.x + 7 + (n - 1) * 8), y: q.y - 13, pose: 'work', where: 'map', zone: t.zone });

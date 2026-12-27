@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.12';
+  const VERSION = '0.13';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -187,6 +187,7 @@
       stats: { done: 0, failed: 0, late: 0, earned: 0 }, week: { income: 0, costs: 0 }, lastWeek: null,
       clients: {}, history: [], event: null, report: null, tut: null, boss: null, leads: 0, later: [], evlog: {}, wx: 'clear', wxNext: { f: 'clear', real: 'clear' },
       goal: null, goalOffer: null, goalNext: RULES.GOAL_FROM, goalsDone: 0,
+      project: null, projOffer: null, projNext: PROJ.FROM,
     };
     const first = makePerson(s, 8);
     for (const k in SKILLS) first[k] = Math.max(first[k], 32);   // первый мастер — опытный: простые заявки ему по силам
@@ -341,6 +342,7 @@
     if (!tech) return 'Нет такого мастера';
     if (tech.course) return tech.name + ' на учёбе';
     if (tech.rest) return tech.name + ': выходной';
+    if (tech.proj) return tech.name + ' на большом заказе';
     if (!hasVan(s, tech)) return 'У мастера нет фургона';
     if (t.cert && !tech.cert) return 'Нужен сертификат по защите карт';
     t.tech = tech.id;
@@ -389,13 +391,112 @@
   }
 
   // Диспетчер: сначала горящие и дорогие, каждому мастеру не больше рабочего дня.
+  // ---------- Большой заказ: партия техники на стенде в мастерской. Мастера на заказе по заявкам не ездят, фургон им не нужен. ----------
+  const PROJ = { FROM: 12, GAP: 16, GAP_RND: 10, WAIT: 3, DAYS: 6, RATE: 85, REP_OK: 3, REP_FAIL: 4, MIN_REP: 28, MIN_STAFF: 2, FAT: 6, TRUST: 12 };
+  const PROJECTS = [
+    { id: 'pos', skill: 'pos', kinds: ['mall', 'shop', 'diner'], title: 'Партия кассовых терминалов', what: 'привозит коробки с терминалами: перепрошить и проверить каждый.' },
+    { id: 'atm', skill: 'atm', kinds: ['bank'], title: 'Банкоматы для новых отделений', what: 'привозит банкоматы со склада: собрать, настроить и прогнать тесты.' },
+    { id: 'net', skill: 'net', kinds: ['gas', 'truck', 'pharmacy', 'bowling', 'park'], title: 'Кассовая сеть под ключ', what: 'привозит кассы и роутеры: связать в одну сеть и проверить оплату картой.' },
+  ];
+  // Сколько часов заказа мастер закрывает за день: решают навык и усталость.
+  function projSpeed(p, pr) {
+    return Math.round(DAY_HOURS * (0.45 + p[pr.skill] / 90) * (1 - p.fatigue / 250) * 10) / 10;
+  }
+  function projMake(s) {
+    const P = PROJECTS[Math.floor(rnd(s) * PROJECTS.length)];
+    const cls = CLIENTS.filter(c => P.kinds.includes(c.kind)), c = cls[Math.floor(rnd(s) * cls.length)];
+    const hours = Math.round((14 + 9 * Math.min(s.staff.length, 6)) / 2) * 2;
+    return { id: P.id, skill: P.skill, title: P.title, what: P.what, client: c.name, kind: c.kind, hours, days: PROJ.DAYS, pay: Math.round(hours * PROJ.RATE / 10) * 10, until: s.day + PROJ.WAIT - 1 };
+  }
+  function projTake(s) {
+    const o = s.projOffer;
+    if (!o) return 'Предложения уже нет';
+    s.project = { id: o.id, skill: o.skill, title: o.title, client: o.client, kind: o.kind, hours: o.hours, left: o.hours, pay: o.pay, due: s.day + o.days - 1 };
+    s.projOffer = null;
+    note(s, 'Взят большой заказ: ' + o.title.toLowerCase() + ' (' + o.client + '), ' + o.hours + ' ч за $' + o.pay + '.', 'good');
+    return null;
+  }
+  function projDecline(s) {
+    if (!s.projOffer) return 'Предложения уже нет';
+    s.projOffer = null; s.projNext = s.day + PROJ.GAP;
+    return null;
+  }
+  // Поставить мастера на заказ или снять с него.
+  function projToggle(s, id) {
+    const p = s.staff.find(x => x.id === id);
+    if (!p) return 'Нет такого мастера';
+    if (!s.project) return 'Большого заказа сейчас нет';
+    if (p.course) return p.name + ' на учёбе';
+    p.proj = !p.proj;
+    if (p.proj) { release(s, p); p.rest = false; }
+    return null;
+  }
+  function projWork(s, p, R) {
+    const pr = s.project;
+    if (pr.left <= 0.01) return;
+    const h = Math.min(pr.left, projSpeed(p, pr));
+    pr.left = Math.round((pr.left - h) * 10) / 10;
+    R.proj = Math.round(((R.proj || 0) + h) * 10) / 10;
+    p.fatigue = clamp(p.fatigue + PROJ.FAT * (tr(p).fat || 1), 0, 100);
+    p[pr.skill] = clamp(p[pr.skill] + 0.2 * (tr(p).learn || 1), 0, 99);
+  }
+  function projEnd(s) {
+    for (const p of s.staff) delete p.proj;
+    s.project = null; s.projNext = s.day + PROJ.GAP + Math.floor(rnd(s) * PROJ.GAP_RND);
+  }
+  function projEvening(s, R) {
+    const pr = s.project;
+    if (!pr) return;
+    if (pr.left <= 0.01) {
+      money(s, pr.pay); s.stats.earned += pr.pay;
+      s.rep = clamp(s.rep + PROJ.REP_OK, 0, 100);
+      trustAdd(s, pr.client, PROJ.TRUST);
+      R.projEnd = { ok: true, rep: PROJ.REP_OK, pay: pr.pay, title: pr.title, client: pr.client };
+      R.notes.push({ ic: 'wrench', text: 'Большой заказ сдан в срок: ' + pr.client + ' платит $' + pr.pay + ', репутация +' + PROJ.REP_OK, good: true });
+      note(s, 'Большой заказ сдан: ' + pr.client + ', +$' + pr.pay + '.', 'good');
+      projEnd(s);
+    } else if (s.day >= pr.due) {
+      const pay = Math.round((pr.hours - pr.left) * PROJ.RATE / 2 / 10) * 10;
+      if (pay) { money(s, pay); s.stats.earned += pay; }
+      s.rep = clamp(s.rep - PROJ.REP_FAIL, 0, 100);
+      trustAdd(s, pr.client, -PROJ.TRUST);
+      R.projEnd = { ok: false, rep: -PROJ.REP_FAIL, pay, title: pr.title, client: pr.client };
+      R.notes.push({ ic: 'fire', text: 'Большой заказ сорван: срок вышел, не доделано ' + String(pr.left).replace('.', ',') + ' ч. ' + pr.client + (pay ? ' платит за сделанное половину — $' + pay : ' не платит') + ', репутация −' + PROJ.REP_FAIL });
+      note(s, 'Большой заказ сорван: ' + pr.client + ' забирает технику.', 'bad');
+      projEnd(s);
+    }
+  }
+  // Утро нового дня: предложение приходит раз в несколько недель и ждёт ответа три дня.
+  function projMorning(s, R) {
+    if (s.projOffer && s.day > s.projOffer.until) {
+      R.notes.push({ ic: 'info', text: 'Большой заказ ушёл к другим: ' + s.projOffer.client + ' не дождался ответа' });
+      s.projOffer = null; s.projNext = s.day + PROJ.GAP;
+    }
+    if (!s.project && !s.projOffer && !s.over && s.day >= (s.projNext || PROJ.FROM) && s.rep >= PROJ.MIN_REP && s.staff.length >= PROJ.MIN_STAFF) s.projOffer = projMake(s);
+  }
+  // Всё о заказе для экрана: кто на нём, сколько делают в день, успевают ли.
+  function projView(s) {
+    const o = s.projOffer, pr = s.project, x = pr || o;
+    if (!x) return {};
+    const staff = s.staff.map(p => ({ id: p.id, name: p.name, on: !!p.proj, speed: projSpeed(p, x), course: !!p.course, van: !!p.van, queue: p.queue.length, skill: Math.round(p[x.skill]) }));
+    if (o) {
+      const top = staff.filter(p => !p.course).map(p => p.speed).sort((a, b) => b - a);
+      let need = 0, sum = 0;
+      while (need < top.length && sum * o.days < o.hours) sum += top[need++];
+      return { offer: Object.assign({ wait: o.until - s.day + 1, need: sum * o.days >= o.hours ? need : 0, best: top[0] || 0 }, o), staff };
+    }
+    const perDay = Math.round(staff.filter(p => p.on).reduce((a, p) => a + p.speed, 0) * 10) / 10, daysLeft = pr.due - s.day + 1;
+    const eta = perDay > 0 ? Math.ceil(pr.left / perDay - 0.001) : null;
+    return { project: pr, staff, crew: staff.filter(p => p.on).length, perDay, daysLeft, eta, ok: eta != null && eta <= daysLeft, left: pr.left, done: Math.round((pr.hours - pr.left) * 10) / 10, pct: Math.round((1 - pr.left / pr.hours) * 100), needPerDay: Math.round(pr.left / daysLeft * 10) / 10 };
+  }
+
   function autoAssign(s) {
     const open = s.tickets.filter(t => !t.tech).sort((a, b) => a.due - b.due || b.pay - a.pay);
     for (const t of open) {
       if (t.part && s.parts[t.part] < 1) continue;
       let best = null, bestScore = 0;
       for (const p of s.staff) {
-        if (p.course || p.rest || !hasVan(s, p) || (t.cert && !p.cert)) continue;
+        if (p.course || p.rest || p.proj || !hasVan(s, p) || (t.cert && !p.cert)) continue;
         if (queuedHours(s, p) + jobHours(s, p, t) > DAY_HOURS + 1) continue;
         const c = chance(p, t);
         if (c < 0.45) continue;
@@ -491,7 +592,7 @@
     if (s.cash < c.cost) return 'Не хватает денег';
     money(s, -c.cost);
     release(s, p);
-    p.course = { id: c.id, left: c.days }; p.rest = false;
+    p.course = { id: c.id, left: c.days }; p.rest = false; p.proj = false;
     note(s, p.name + ' — на курсе «' + c.name + '» (' + c.days + ' дн.).');
     return null;
   }
@@ -502,7 +603,7 @@
     if (!p) return 'Нет такого мастера';
     if (p.course) return p.name + ' на учёбе';
     p.rest = !p.rest;
-    if (p.rest) release(s, p);
+    if (p.rest) { release(s, p); p.proj = false; }
     return null;
   }
 
@@ -942,6 +1043,7 @@
   function techState(s, p) {
     if (p.course) return { st: 'course' };
     if (p.rest) return { st: 'rest' };
+    if (p.proj && s.project) return { st: 'proj' };
     if (!hasVan(s, p)) return { st: 'novan' };
     const t = p.queue.map(id => s.tickets.find(x => x.id === id)).find(Boolean);
     return t ? { st: 'job', zone: t.zone, ticket: t.id } : { st: 'idle' };
@@ -967,6 +1069,8 @@
       const coming = s.orders.filter(o => o.part === k).length;
       add('part', k, 'Не хватает: ' + PARTS[k].name + ' (нужно ' + need + ', есть ' + s.parts[k] + (coming ? ', едет ' + coming : '') + ')', 'store', need > s.parts[k] + coming, { part: k });
     }
+    const pv = projView(s);
+    if (pv.project && !pv.ok) add('proj', 'wrench', 'Большой заказ: ' + (pv.crew ? 'не успеваете, осталось ' + pv.left + ' ч и ' + pv.daysLeft + ' дн.' : 'никто не назначен, осталось ' + pv.daysLeft + ' дн.'), 'proj', true);
     const free = s.tickets.some(t => !t.tech);
     for (const p of s.staff) {
       const st = techState(s, p).st;
@@ -1005,7 +1109,7 @@
   }
 
   // ---------- Личное дело начальника: одно в день, у каждого своя цена ----------
-  const canGo = p => p.van && !p.course && !p.rest;
+  const canGo = p => p.van && !p.course && !p.rest && !p.proj;
   const BOSS = [
     { id: 'ride', ic: 'van', title: 'Поехать с мастером',
       text: 'Вдвоём надёжнее: +' + Math.round(RULES.BOSS_RIDE * 100) + '% к успеху всех его заявок сегодня. Но работать под присмотром начальника никто не любит: настрой −3.',
@@ -1084,6 +1188,9 @@
     const gv = goalView(s);
     if (gv.offer) out.push({ k: 'goal', ic: 'medal', text: 'Цель на месяц: выбрать одну из трёх', tab: 'goal' });
     else if (gv.goal) out.push({ k: 'goal', ic: 'medal', text: 'Цель месяца: ' + (gv.goal.money ? '$' + gv.goal.n + ' из $' + gv.goal.need : gv.goal.n + ' из ' + gv.goal.need) + ', осталось ' + gv.goal.left + ' дн.', tab: 'goal' });
+    const pv = projView(s);
+    if (pv.offer) out.push({ k: 'proj', ic: 'wrench', text: 'Предлагают большой заказ на ' + pv.offer.hours + ' ч за $' + pv.offer.pay + ' — ответить за ' + pv.offer.wait + ' дн.', tab: 'proj' });
+    else if (pv.project && pv.ok) out.push({ k: 'proj', ic: 'wrench', text: 'Большой заказ: осталось ' + pv.left + ' ч, ' + pv.daysLeft + ' дн. — успеваете', tab: 'proj' });
     if (!s.boss) out.push({ k: 'boss', ic: 'rep', text: 'Личное дело начальника не выбрано', tab: 'boss' });
     return out;
   }
@@ -1118,6 +1225,7 @@
     if (!d.min) d.min = {};
     if (d.wx === undefined) { d.wx = 'clear'; d.wxNext = { f: 'clear', real: 'clear' }; }
     if (d.goal === undefined) Object.assign(d, { goal: null, goalOffer: null, goalNext: Math.max(RULES.GOAL_FROM, d.day + 1), goalsDone: 0 });
+    if (d.project === undefined) Object.assign(d, { project: null, projOffer: null, projNext: Math.max(PROJ.FROM, d.day + 3) });
     if (d.report && !d.report.why) Object.assign(d.report, { why: { ok: 0, fail: 0, late: 0 }, gas: 0, jobs: 0, fines: 0 });
     if (d.staff.every(p => p.van == null)) d.staff.forEach((p, i) => { p.van = i < d.vans; });
     for (const p of d.staff.concat(d.market || [])) if (p.van == null) p.van = false;
@@ -1156,6 +1264,7 @@
         R.rest.push(p.id);
         continue;
       }
+      if (p.proj && s.project) { projWork(s, p, R); continue; }
       if (hasVan(s, p)) work(s, p);
     }
 
@@ -1173,6 +1282,8 @@
       note(s, 'Просрочено: ' + t.client + (fine ? ', штраф $' + fine : ', заказ отменён') + '.', 'bad');
       trustAdd(s, t.client, -TRUST.LATE);
     }
+
+    projEvening(s, R);
 
     if (s.day % 5 === 0) {
       payday(s);
@@ -1200,6 +1311,7 @@
     }
     randomEvent(s);
     if (!s.goal && !s.goalOffer && s.day >= (s.goalNext || RULES.GOAL_FROM)) s.goalOffer = goalOffer(s);
+    projMorning(s, R);
 
     if (s.cash < RULES.DEBT_LIMIT) { s.over = 'lose'; note(s, 'Банк закрыл счета. Фирма обанкротилась.', 'bad'); }
     else if (!s.won && s.cash - s.loan >= RULES.WIN_CASH && s.rep >= RULES.WIN_REP) { s.won = true; note(s, 'Вы — главная сервисная фирма Огайо! Цель достигнута, играть можно дальше.', 'good'); }
@@ -1212,7 +1324,7 @@
     const out = { days: [], why: '', bad: false };
     if (!s.upgrades.dispatcher) return out;
     while (!s.over && out.days.length < 5) {
-      const offered = !!s.goalOffer;
+      const offered = !!s.goalOffer, offeredP = !!s.projOffer;
       nextDay(s);
       const R = s.report, ok = R.trips.filter(t => t.res === 'ok').length;
       out.days.push({ day: R.day, wx: R.wx, cash: R.cash1 - R.cash0, rep: R.rep1 - R.rep0, ok, miss: R.trips.filter(t => t.res === 'fail' || t.res === 'part').length, late: R.late.length, pay: !!R.pay });
@@ -1225,7 +1337,9 @@
       else if (R.pay && R.pay.quit && R.pay.quit.length) stop(R.pay.quit[0] + ': заявление на стол', true);
       else if (s.cash < 0) stop('Деньги ушли в минус', true);
       else if (short.length) stop('Не хватает детали: ' + lowName(short[0].part) + ' — заказ не успеет к сроку', true);
+      else if (R.projEnd) stop(R.projEnd.ok ? 'Большой заказ сдан' : 'Большой заказ сорван', !R.projEnd.ok);
       else if (s.goalOffer && !offered) stop('Пора выбрать цель на месяц');
+      else if (s.projOffer && !offeredP) stop('Предлагают большой заказ — нужен ваш ответ');
       else if (R.pay) stop('Пятница: неделя закрыта');
       if (out.why) break;
     }
@@ -1236,7 +1350,7 @@
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, ZONES, COURSES, OFFICES, UPGRADES, CONTRACTS, VAN_PRICE,
     newGame, nextDay, assign, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
-    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, GOALS, TRAITS, MODES, setMode, modeView, partWarning, rushMissing, traitOf, TRUST, clientList, clientOf, goalView, goalPick, weeklyCosts, techState, problems, migrate, zoneOf,
+    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, clientList, clientOf, goalView, goalPick, weeklyCosts, techState, problems, migrate, zoneOf,
   };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Game = api;
