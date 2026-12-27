@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.9';
+  const VERSION = '0.10';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -119,6 +119,27 @@
     };
   }
 
+  // Характер мастера: у каждого плюс и минус сравнимой силы. Числа отсюда идут и в расчёт, и в подписи.
+  const pc = v => Math.round(Math.abs(v) * 100) + '%';
+  const TRAITS = {
+    pedant: { name: 'Педант', ic: 'check', c: 0.06, work: 1.15 },
+    racer: { name: 'Гонщик', ic: 'van', road: 0.75, c: -0.04 },
+    handy: { name: 'Рукастый', ic: 'wrench', save: 0.25, work: 1.15 },
+    tough: { name: 'Двужильный', ic: 'zz', fat: 0.5, pay: 1.08 },
+    learner: { name: 'Самоучка', ic: 'course', learn: 2, sad: 7 },
+    talker: { name: 'Душа компании', ic: 'heart', rep: 0.2, work: 1.1 },
+  };
+  { const T = TRAITS;
+    T.pedant.plus = 'шанс починить +' + pc(T.pedant.c); T.pedant.minus = 'работает на ' + pc(T.pedant.work - 1) + ' дольше';
+    T.racer.plus = 'дорога на ' + pc(1 - T.racer.road) + ' быстрее'; T.racer.minus = 'спешит и в работе: шанс починить −' + pc(T.racer.c);
+    T.handy.plus = 'в каждом четвёртом ремонте обходится без новой детали'; T.handy.minus = 'работает на ' + pc(T.handy.work - 1) + ' дольше';
+    T.tough.plus = 'устаёт вдвое медленнее'; T.tough.minus = 'зарплата выше на ' + pc(T.tough.pay - 1);
+    T.learner.plus = 'на заявках учится вдвое быстрее'; T.learner.minus = 'после переделки сильно падает настрой';
+    T.talker.plus = 'клиенты довольны: репутация за заявку +0,2'; T.talker.minus = 'любит поговорить: работает на ' + pc(T.talker.work - 1) + ' дольше';
+  }
+  const tr = p => TRAITS[p.trait] || {};
+  const traitOf = p => TRAITS[p.trait] ? Object.assign({ id: p.trait }, TRAITS[p.trait]) : null;
+
   const demand = s => 1.6 + s.rep / 16;
   const maxDiff = s => s.rep < 20 ? 2 : s.rep < 40 ? 3 : 4;
 
@@ -143,7 +164,9 @@
     };
     const main = pick(s, ['atm', 'pos', 'net']);
     p[main] = clamp(p[main] + rint(s, 12, 26), 5, 95);
-    p.salary = Math.round((420 + (p.atm + p.pos + p.net) * 3.6) / 10) * 10;
+    const tk = pick(s, Object.keys(TRAITS));
+    p.trait = rnd(s) < 0.7 ? tk : null;   // у троих из десяти характера нет
+    p.salary = Math.round((420 + (p.atm + p.pos + p.net) * 3.6) * (tr(p).pay || 1) / 10) * 10;
     return p;
   }
 
@@ -215,14 +238,14 @@
   }
 
   function chance(tech, t) {
-    const c = 0.62 + (tech[t.skill] - t.diff * 18) / 80 - tech.fatigue / 400 + (tech.morale - 70) / 500 + (tech.boss ? RULES.BOSS_RIDE : 0);
+    const c = 0.62 + (tech[t.skill] - t.diff * 18) / 80 - tech.fatigue / 400 + (tech.morale - 70) / 500 + (tech.boss ? RULES.BOSS_RIDE : 0) + (tr(tech).c || 0);
     return clamp(c, 0.08, 0.98);
   }
 
   // Сколько часов займёт заявка у этого мастера вместе с дорогой.
   function jobHours(s, tech, t, near) {
     const speed = 1.35 - tech[t.skill] / 140;
-    return travelHours(s, t, near == null ? isNear(s, tech, t) : near) + t.hours * speed;
+    return travelHours(s, t, near == null ? isNear(s, tech, t) : near) * (tr(tech).road || 1) + t.hours * speed * (tr(tech).work || 1);
   }
 
   const queuedHours = (s, tech) => tech.queue.reduce((sum, id) => {
@@ -476,11 +499,12 @@
       const trip = { tech: p.id, tid: t.id, client: t.client, zone: t.zone, miles: t.miles, contract: t.contract, res: 'go', pay: 0 };
       s.report.trips.push(trip);
       if (t.left > 0.01) break;
-      if (finish(s, p, t)) { trip.res = 'ok'; trip.pay = t.pay; } else trip.res = 'fail';
+      if (finish(s, p, t)) { trip.res = 'ok'; trip.pay = t.pay; if (s.report.saved) { trip.saved = s.report.saved; s.report.saved = null; } } else trip.res = 'fail';
     }
     const gas = Math.round(worked * 4); // бензин и расходники
     money(s, -gas); s.report.gas += gas;
-    p.fatigue = clamp(p.fatigue + (worked - 5.5) * 5, 0, 100);
+    const tired = (worked - 5.5) * 5;
+    p.fatigue = clamp(p.fatigue + (tired > 0 ? tired * (tr(p).fat || 1) : tired), 0, 100);
   }
 
   function finish(s, p, t) {
@@ -488,8 +512,10 @@
     if (rnd(s) < chance(p, t)) {
       money(s, t.pay);
       s.stats.done++; s.stats.earned += t.pay; p.done++;
-      s.rep = clamp(s.rep + repGain(t.diff), 0, 100); s.report.why.ok += repGain(t.diff); s.report.jobs += t.pay;
-      p[t.skill] = clamp(p[t.skill] + 0.4 + t.diff * 0.35 * (1 - p[t.skill] / 100), 0, 99);
+      const T = tr(p), up = repGain(t.diff) + (T.rep || 0);
+      s.rep = clamp(s.rep + up, 0, 100); s.report.why.ok += up; s.report.jobs += t.pay;
+      p[t.skill] = clamp(p[t.skill] + (0.4 + t.diff * 0.35 * (1 - p[t.skill] / 100)) * (T.learn || 1), 0, 99);
+      if (T.save && t.part && rnd(s) < T.save) { s.parts[t.part]++; s.report.saved = t.part; note(s, p.name + ': починено без новой детали, ' + lowName(t.part) + ' — обратно на склад.', 'good'); }
       p.morale = clamp(p.morale + 1, 0, 100);
       s.tickets = s.tickets.filter(x => x !== t);
       goalCount(s, 'ok', t);
@@ -498,8 +524,8 @@
     } else {
       s.stats.failed++; goalCount(s, 'fail', t);
       const drop = repFail(s); s.rep = clamp(s.rep - drop, 0, 100); s.report.why.fail += drop;
-      p[t.skill] = clamp(p[t.skill] + 0.6, 0, 99);
-      p.morale = clamp(p.morale - 3, 0, 100);
+      p[t.skill] = clamp(p[t.skill] + 0.6 * (tr(p).learn || 1), 0, 99);
+      p.morale = clamp(p.morale - (tr(p).sad || 3), 0, 100);
       t.tech = null; t.left = null; delete t.near;
       note(s, 'Не получилось (' + p.name + '): ' + t.client + ' («' + t.fault + '»). Нужен повторный выезд.', 'bad');
       return false;
@@ -510,9 +536,9 @@
   // need — сколько нужно (считается от размера фирмы в день предложения), row — счёт идёт подряд и обнуляется сбоем.
   const far = t => t.zone === 'lake' || t.zone === 'akron';
   const GOALS = {
-    clean: { ic: 'fire', row: true, need: n => clamp(5 + n * 12, 15, 200), title: g => 'Сделать ' + g.need + ' заявок без единой просрочки',
+    clean: { ic: 'fire', row: true, need: n => clamp(4 + n * 9, 12, 160), title: g => 'Сделать ' + g.need + ' заявок без единой просрочки',
       hint: 'Любая просрочка обнуляет счёт. Не берите лишнего и следите за сроками.', reward: 'репутация +4 и $800' },
-    far: { ic: 'van', need: n => clamp(2 + n * 6, 6, 90), title: g => 'Закрыть ' + g.need + ' дальних заявок: Берег Эри и Акрон',
+    far: { ic: 'van', need: n => clamp(3 + n * 8, 8, 120), title: g => 'Закрыть ' + g.need + ' дальних заявок: Берег Эри и Акрон',
       hint: 'Дальняя дорога съедает день. Выгоднее отдавать соседние заявки одному мастеру.', reward: '$1\u00a0500 от благодарных клиентов' },
     first: { ic: 'check', row: true, need: n => clamp(4 + n * 4, 8, 45), title: g => 'Починить ' + g.need + ' заявок подряд с первого раза',
       hint: 'Переделка обнуляет счёт. Смотрите на проценты, когда выбираете мастера.', reward: 'все навыки каждого мастера +3' },
@@ -1105,7 +1131,7 @@
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, ZONES, COURSES, OFFICES, UPGRADES, CONTRACTS, VAN_PRICE,
     newGame, nextDay, assign, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
-    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, GOALS, goalView, goalPick, weeklyCosts, techState, problems, migrate, zoneOf,
+    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, GOALS, TRAITS, traitOf, goalView, goalPick, weeklyCosts, techState, problems, migrate, zoneOf,
   };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Game = api;

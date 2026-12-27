@@ -38,13 +38,14 @@
   const clientKind = t => { const c = G.CLIENTS.find(x => x.name === t.client); return c ? c.kind : null; };
   const devIcon = t => t.dev === 'ATM' ? 'atm' : 'pos';
   const techOf = t => s.staff.find(p => p.id === t.tech);
+  const traitLine = p => { const T = G.traitOf(p); return T ? `<div class="trait">${ic(T.ic, 18)}<span><b>${T.name}</b><br><span class="good">＋ ${T.plus}</span><br><span class="bad">− ${T.minus}</span></span></div>` : ''; };
 
   function header() {
     const tabs = [['map', 'Карта', 'map'], ['tickets', 'Заявки', 'ticket'], ['staff', 'Мастера', 'person'], ['store', 'Склад', 'box'], ['firm', 'Фирма', 'firm'], ['log', 'Журнал', 'log']];
     const hot = s.tickets.filter(t => t.due <= s.day).length;
     $('header').innerHTML = `<div class="row"><b class="name">${esc(s.company)}</b><span class="dim nowrap">v${G.VERSION} <button class="helpb" data-act="help" aria-label="Помощь">?</button></span></div>
       <div class="stats">
-        <button class="stat" data-act="info" data-id="cash">${ic('cal', 18)}<b>${WEEKDAYS[(s.day - 1) % 5]}</b>, нед. ${Math.ceil(s.day / 5)}</button>
+        <button class="stat" data-act="info" data-id="cash">${ic('cal', 18)}<b>${WEEKDAYS[(s.day - 1) % 5]}</b><span class="wk">, нед. </span><span class="wks">·</span>${Math.ceil(s.day / 5)}</button>
         <button class="stat" data-act="info" data-id="cash" id="st-cash">${ic('money', 18)}<b class="${s.cash < 0 ? 'bad' : 'good'}">${usd(s.cash)}</b></button>
         <button class="stat" data-act="info" data-id="rep">${ic('rep', 18)}<b>${Math.round(s.rep)}</b></button>
         <button class="stat" data-act="tab" data-id="staff">${ic('person', 18)}<b>${s.staff.length}</b>/${G.OFFICES[s.office].staff}</button>
@@ -100,7 +101,7 @@
     const skills = Object.entries(G.SKILLS).map(([k, n]) => `<div class="skill">${ic(k, 18)}<span>${n}</span>${bar(p[k])}<b>${Math.round(p[k])}</b></div>`).join('');
     let body = `<div class="card" id="p${p.id}"><div class="row top">${X.portrait(p, 64)}
       <div class="grow"><h3>${esc(p.name)}${p.cert ? ' ' + ic('cert', 18) : ''}</h3><div class="dim">${usd(p.salary)} в неделю${hired ? ' · выполнено ' + p.done : ''}</div>
-      ${hired ? `<div class="line">${stateLine(p)}</div>` : ''}</div></div>${skills}`;
+      ${hired ? `<div class="line">${stateLine(p)}</div>` : ''}</div></div>${traitLine(p)}${skills}`;
     if (!hired) return body + `<div class="acts">${btn('hire', 'Нанять ($400)', p.id)}</div></div>`;
     body += `<div class="skill">${ic('heart', 18)}<span>Настрой</span>${bar(p.morale, p.morale < 40 ? 'var(--bad)' : 'var(--good)')}<b>${Math.round(p.morale)}</b></div>
       <div class="skill">${ic('zz', 18)}<span>Усталость</span>${bar(p.fatigue, p.fatigue >= 70 ? 'var(--bad)' : 'var(--acc)')}<b>${Math.round(p.fatigue)}</b></div>
@@ -257,7 +258,7 @@
     who(o) {
       const p = s.staff.find(x => x.id === o.id);
       if (!p) return '<p class="dim">Этот человек у вас больше не работает.</p>';
-      return `<div class="row top">${X.portrait(p, 64)}<div class="grow"><h2>${esc(p.name)}</h2><div class="line">${stateLine(p)}</div></div></div>
+      return `<div class="row top">${X.portrait(p, 64)}<div class="grow"><h2>${esc(p.name)}</h2><div class="line">${stateLine(p)}</div></div></div>${traitLine(p)}
         ${Object.entries(G.SKILLS).map(([k, n]) => `<div class="skill">${ic(k, 18)}<span>${n}</span>${bar(p[k])}<b>${Math.round(p[k])}</b></div>`).join('')}
         <div class="skill">${ic('heart', 18)}<span>Настрой</span>${bar(p.morale, p.morale < 40 ? 'var(--bad)' : 'var(--good)')}<b>${Math.round(p.morale)}</b></div>
         <div class="skill">${ic('zz', 18)}<span>Усталость</span>${bar(p.fatigue, p.fatigue >= 70 ? 'var(--bad)' : 'var(--acc)')}<b>${Math.round(p.fatigue)}</b></div>
@@ -287,7 +288,7 @@
       const rows = r.trips.map(t => {
         const p = techName(t.tech), face = p ? X.portrait(p, 32) : `<span class="noface">${ic('person')}</span>`;
         const res = t.res === 'ok' ? `<b class="good">+${usd(t.pay)}</b>` : t.res === 'fail' ? '<b class="bad">не вышло</b>' : t.res === 'part' ? `<b class="bad">нет детали</b>` : '<span class="acc">закончит завтра</span>';
-        return `<div class="res">${ic(t.res === 'ok' ? 'check' : t.res === 'go' ? 'clock' : 'cross', 18)}${face}<span class="grow">${esc(t.client)}</span>${res}</div>`;
+        return `<div class="res">${ic(t.res === 'ok' ? 'check' : t.res === 'go' ? 'clock' : 'cross', 18)}${face}<span class="grow">${esc(t.client)}${t.saved ? `<br><span class="good small">${ic('wrench', 18)}без новой детали</span>` : ''}</span>${res}</div>`;
       }).join('');
       const late = r.late.map(l => `<div class="res">${ic('fire', 18)}<span class="grow">Просрочено: ${esc(l.client)}</span><b class="bad">${l.fine ? '−' + usd(l.fine) : 'клиент ушёл'}</b></div>`).join('');
       const pay = r.pay ? `<div class="res">${ic('cal', 18)}<span class="grow">Пятница: зарплата и аренда${r.pay.contracts ? ', контракты +' + usd(r.pay.contracts) : ''}</span><b class="bad">−${usd(r.pay.salaries + r.pay.fixed)}</b></div>${r.pay.quit.map(n => `<div class="res">${ic('cross', 18)}<span class="grow bad">${esc(n)}: заявление на стол</span></div>`).join('')}` : '';
@@ -453,6 +454,7 @@
         <div class="res">${ic('warn', 18)}<span class="grow">Плашки над картой — что требует внимания; касание ведёт к решению</span></div>
         <div class="res">${ic('van', 18)}<span class="grow">Заявки одного района отдавайте одному мастеру: вторая и следующие «по пути», дорога втрое короче</span></div>
         <div class="res">${ic('box', 18)}<span class="grow">Нет детали — закажите прямо в заявке: обычная приедет завтра, курьер везёт сегодня, но дороже</span></div>
+        <div class="res">${ic('person', 18)}<span class="grow">У мастеров бывает характер: у каждого свой плюс и свой минус. Он написан в карточке — смотрите до найма</span></div>
         <div class="res">${ic('rain', 18)}<span class="grow">В ливень и снегопад дорога дольше. Прогноз на завтра виден над картой и в утренней сводке — дальние заявки закрывайте заранее</span></div>
         <div class="res">${ic('medal', 18)}<span class="grow">С третьей недели раз в месяц выбираете цель из трёх: за выполненную — награда, провал ничего не стоит</span></div>
         <div class="acts">${btn('tutstart', 'Пройти обучение', '', '', false, 'main')}</div>`;
@@ -494,7 +496,7 @@
       sheet: 'summary', hl: '#sheet [data-act=close]', done: (e, id) => e === 'close' && id === 'summary', skip: () => !sheet || sheet.kind !== 'summary' },
     { text: () => 'Утренняя сводка: что случилось за ночь и что просит внимания. У начальника каждый день одно личное дело — коснитесь этой строки и посмотрите, на что можно потратить день.',
       sheet: 'morning', back: '.chip[data-act=boss]', hl: '#sheet [data-k=boss]', done: e => (e === 'boss' || e === 'mline') && !!sheet && sheet.kind === 'boss', skip: () => !!s.boss },
-    { text: () => 'Заявок скоро станет больше, чем рук. Во вкладке «Мастера» — найм, курсы, выходные и фургоны. Откройте её.',
+    { text: () => 'Заявок скоро станет больше, чем рук. Во вкладке «Мастера» — найм, курсы, выходные и фургоны. У многих есть характер: свой плюс и свой минус. Откройте её.',
       hl: 'nav [data-id=staff]', done: (e, id) => e === 'tab' && id === 'staff' },
     { text: () => 'Карта — ещё и схема фирмы: районы города, а внизу база с комнатами и людьми. Коснитесь любой комнаты или человечка.',
       tab: 'map', hl: '.scene .room, .scene .who', done: e => e === 'room' || e === 'who' },
