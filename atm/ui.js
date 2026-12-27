@@ -200,7 +200,7 @@
       return `<h2>Ваши люди</h2><div class="grid">${s.staff.map(p => personCard(p, true)).join('')}</div>
         <h2>Кандидаты <span class="dim">(новые по пятницам)</span></h2><div class="grid">${s.market.map(p => personCard(p, false)).join('') || '<p class="dim">Пока никого.</p>'}</div>`;
     },
-    store() { return `<div class="grid">${Object.keys(G.PARTS).map(partCard).join('')}</div>`; },
+    store() { return `<p class="dim">Запас — сколько штук склад держит сам: утром он дозаказывает недостающее по обычной цене, в долг не берёт. Деньги лежат в деталях, зато мастера не ездят впустую.</p><div class="grid">${Object.keys(G.PARTS).map(partCard).join('')}</div>`; },
     firm() {
       const next = G.OFFICES[s.office + 1];
       const cic = { gas: 'gas', super: 'cart', bank: 'bank' }, uic = { dispatcher: 'dispatcher', lab: 'lab', gps: 'gps' };
@@ -239,7 +239,8 @@
     const need = s.tickets.filter(t => t.part === k && t.left == null).length;
     return `<div class="card"><div class="row top">${ic(k, 36)}<div class="grow"><h3>${p.name}</h3>
       <div class="dim">едет ${coming} · нужно по заявкам <b class="${need > s.parts[k] + coming ? 'bad' : ''}">${need}</b></div></div><b class="pay">${s.parts[k]} шт.</b></div>
-      <div class="acts">${btn('buy', 'Заказать ' + usd(G.partPrice(s, k)), k)}${btn('buy3', '×3', k)}${btn('rush', 'Сегодня ' + usd(G.rushPrice(s, k)), k)}</div></div>`;
+      <div class="acts">${btn('buy', 'Заказать ' + usd(G.partPrice(s, k)), k)}${btn('buy3', '×3', k)}${btn('rush', 'Сегодня ' + usd(G.rushPrice(s, k)), k)}</div>
+      <div class="minrow"><span class="grow${s.min[k] ? '' : ' dim'}">${s.min[k] ? 'Склад сам держит не меньше' : 'Держать запас: нет'}</span>${btn('min', '−', k, -1, !s.min[k])}<b>${s.min[k] || 0}</b>${btn('min', '+', k, 1, (s.min[k] || 0) >= G.RULES_MIN_MAX)}</div></div>`;
   }
 
   // ---------- Нижняя карточка ----------
@@ -312,6 +313,16 @@
         ${r.won ? art('end_win') : ''}${r.won ? `<div class="res">${ic('rep', 18)}<span class="grow good">Вы — главная сервисная фирма Огайо! Цель достигнута, играть можно дальше.</span></div>` : ''}
         ${s.over ? art('end_lose') : ''}${s.over ? `<p class="bad">Банк закрыл счета. Фирма обанкротилась.</p>` : ''}
         <div class="acts">${btn('close', s.over ? 'Дальше' : 'К утру', '', '', false, 'main')}</div>`;
+    },
+    ff(o) {
+      const r = o.res, f1 = v => String(Math.round(Math.abs(v) * 10) / 10).replace('.', ','), sg = v => (v >= 0 ? '+' : '−') + f1(v);
+      const cash = r.days.reduce((a, d) => a + d.cash, 0), rep = Math.round(r.days.reduce((a, d) => a + d.rep, 0) * 10) / 10;
+      const rows = r.days.map(d => `<div class="res">${ic(G.WEATHER[d.wx || 'clear'].ic, 18)}<span class="grow">${dayName(d.day).split(',')[0]} <span class="dim">сделано ${d.ok}${d.miss ? ', впустую ' + d.miss : ''}${d.late ? ', просрочено ' + d.late : ''}${d.pay ? ' · выплаты' : ''}</span></span><b class="${d.cash >= 0 ? 'good' : 'bad'}">${signed(d.cash)}</b></div>`).join('');
+      return `<h2>${ic('ff')} Диспетчер провёл дней: ${r.days.length}</h2>
+        <div class="totals"><div>${ic('money')}<b class="${cash >= 0 ? 'good' : 'bad'}">${signed(cash)}</b></div><div>${ic('rep')}<b class="${rep >= 0 ? 'good' : 'bad'}">${sg(rep)}</b></div></div>
+        ${rows}
+        <p class="${r.bad ? 'bad' : ''}">${ic(r.bad ? 'warn' : 'info', 18)}Остановка: ${esc(r.why || 'неделя закрыта')}.</p>
+        <div class="acts">${btn('ffday', 'Итог последнего дня')}${btn('close', s.over ? 'Дальше' : 'К утру', '', '', false, 'main')}</div>`;
     },
     morning() {
       const lines = G.morning(s), calm = !lines.some(l => l.k !== 'fresh' && l.k !== 'parts' && l.k !== 'boss' && l.k !== 'goal' && l.k !== 'wx');
@@ -546,7 +557,16 @@
       <div class="acts">${btn('tutstart', 'Пройти обучение')}${btn('tutno', 'Не надо')}</div></div></div>` : '';
     $('main').innerHTML = over + offer + views[tab]();
     $('#next').disabled = !!s.over;
+    const ffOn = canFF(); $('#auto').innerHTML = ffOn ? 'До пятницы ▶▶' : 'Раздать заявки'; $('#auto').title = ffOn ? 'Диспетчер ведёт дни сам до пятницы или до первой неприятности' : 'Раздать свободные заявки'; $('#auto').classList.toggle('ff', ffOn);
     drawMap(); setTicker(); renderTut();
+  }
+
+  const canFF = () => !!(s && s.upgrades.dispatcher && !s.tut && !s.over);
+  function runFF() {
+    if (anim || !canFF()) return;
+    const res = G.runWeek(s); save();
+    if (!res.days.length) return;
+    tab = 'map'; open({ kind: 'ff', res, modal: true }); tutEvent('day'); render();
   }
 
   // ---------- Рабочий день ----------
@@ -592,7 +612,9 @@
       fire: () => confirm('Уволить мастера? Выплата — недельная зарплата.') ? G.fire(s, n) : null,
       raise: () => G.raise(s, n),
       rest: () => G.rest(s, n),
+      ffday: () => { open({ kind: 'summary', modal: true }); },
       buy: () => G.buyPart(s, id),
+      min: () => G.setMin(s, id, Number(x)),
       rush: () => G.buyPart(s, id, true),
       buy3: () => G.buyPart(s, id) || G.buyPart(s, id) || G.buyPart(s, id),
       sign: () => G.sign(s, id),
@@ -627,7 +649,7 @@
     else if (name === 'tutskip') tutNext();
     else if (name === 'tutoff' || name === 'tutno') { const was = s.tut; s.tut = null; s.tutOffer = false; if (was) toast('Обучение можно пройти заново: кнопка «?» вверху', 'good'); }
     else if (name === 'reset') { if (!s.over && !confirm('Стереть эту партию?')) return; s = null; sheet = null; localStorage.removeItem(KEY); }
-    else if (name === 'close') { const was = sheet; sheet = null; if (was && was.kind === 'summary') { id = 'summary'; if (s.event) open({ kind: 'event', modal: true }); else if (!s.over) { tab = 'map'; open({ kind: 'morning' }); } } }
+    else if (name === 'close') { const was = sheet; sheet = null; if (was && (was.kind === 'summary' || was.kind === 'ff')) { if (was.kind === 'summary') id = 'summary'; if (s.event) open({ kind: 'event', modal: true }); else if (!s.over) { tab = 'map'; open({ kind: 'morning' }); } } }
     else if (name === 'choose') { const err = G.choose(s, n); if (err) toast(err); else { sheet = null; if (!s.over && s.report && s.report.day === s.day - 1) { tab = 'map'; open({ kind: 'morning' }); } } }
     else if (name === 'mark') open({ kind: 'tickets', ids: id.split(',').map(Number) });
     else if (name === 'who') open({ kind: 'who', id: n });
@@ -668,6 +690,7 @@
   });
   $('#next').addEventListener('click', e => { e.stopPropagation(); runDay(); });
   $('#auto').addEventListener('click', () => {
+    if (canFF()) return runFF();
     const free = s.tickets.filter(t => !t.tech).length;
     G.autoAssign(s); save(); render();
     const n = free - s.tickets.filter(t => !t.tech).length;

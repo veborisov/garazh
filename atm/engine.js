@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.8';
+  const VERSION = '0.9';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -84,7 +84,7 @@
   const LAST = ['Novak', 'Carter', 'Reyes', 'Kowalski', 'Brooks', 'Nguyen', 'Miller', 'Patel', 'Sullivan', 'Jackson', 'Horvat', 'Lee', 'Bennett', 'Diaz'];
 
   // Правила в числах: ими пользуются и расчёт, и объяснения на экране.
-  const RULES = { DEBT_LIMIT: -8000, WIN_CASH: 150000, WIN_REP: 80, REP_FAIL: 1.5, REP_LATE: 0.5, REP_LATE_CONTRACT: 2.5, FINE: 250, VAN_WEEKLY: 90, BOSS_RIDE: 0.15, NEAR: 0.3, RUSH: 1.6, EVENT_CHANCE: 0.14, EVENT_FROM: 5, EVENT_PAUSE: 40, EARLY_DAYS: 10, EARLY_FAIL: 0.5, GOAL_FROM: 11, GOAL_DAYS: 20, SEASON_DAYS: 60, WX_FROM: 6, WX_HIT: 0.85, WX_FALSE: 0.05 };
+  const RULES = { DEBT_LIMIT: -8000, WIN_CASH: 150000, WIN_REP: 80, REP_FAIL: 1.5, REP_LATE: 0.5, REP_LATE_CONTRACT: 2.5, FINE: 250, VAN_WEEKLY: 90, BOSS_RIDE: 0.15, NEAR: 0.3, RUSH: 1.6, EVENT_CHANCE: 0.14, EVENT_FROM: 5, EVENT_PAUSE: 40, EARLY_DAYS: 10, EARLY_FAIL: 0.5, GOAL_FROM: 11, GOAL_DAYS: 20, MIN_MAX: 6, SEASON_DAYS: 60, WX_FROM: 6, WX_HIT: 0.85, WX_FALSE: 0.05 };
   const repGain = diff => 0.5 + diff * 0.2;
   // Новой фирме первые две недели переделки прощают легче.
   const repFail = s => s.day <= RULES.EARLY_DAYS ? RULES.EARLY_FAIL : RULES.REP_FAIL;
@@ -151,7 +151,7 @@
     const s = {
       v: VERSION, company: company || 'Lake Erie Terminal Service', seed: seed || (Date.now() % 2147483647),
       day: 1, cash: 14000, rep: 20, office: 0, vans: 1, upgrades: {}, contracts: [], loan: 0,
-      parts: { reader: 1, dispenser: 0, printer: 2, screen: 0, pinpad: 1 }, orders: [],
+      parts: { reader: 1, dispenser: 0, printer: 2, screen: 0, pinpad: 1 }, orders: [], min: {},
       staff: [], market: [], tickets: [], log: [], nextId: 0, over: null,
       stats: { done: 0, failed: 0, late: 0, earned: 0 }, week: { income: 0, costs: 0 }, lastWeek: null,
       history: [], event: null, report: null, tut: null, boss: null, leads: 0, later: [], evlog: {}, wx: 'clear', wxNext: { f: 'clear', real: 'clear' },
@@ -299,6 +299,27 @@
     money(s, -price);
     if (rush) s.parts[key]++; else s.orders.push({ part: key, day: s.day + 1 });
     return null;
+  }
+
+  // Неснижаемый запас: склад сам дозаказывает утром, пока «есть + едет» меньше заданного. В долг не берёт.
+  const lowName = k => /^[A-Z]{2}/.test(PARTS[k].name) ? PARTS[k].name : PARTS[k].name.toLowerCase();
+  function setMin(s, key, d) {
+    if (!PARTS[key]) return 'Нет такой детали';
+    s.min[key] = clamp((s.min[key] || 0) + d, 0, RULES.MIN_MAX);
+    return null;
+  }
+  function restock(s, R) {
+    R.restock = []; R.restockShort = false;
+    for (const k in PARTS) {
+      let n = (s.min[k] || 0) - s.parts[k] - s.orders.filter(o => o.part === k).length, got = 0;
+      const price = partPrice(s, k);
+      while (n-- > 0) {
+        if (s.cash < price) { R.restockShort = true; break; }
+        money(s, -price); s.orders.push({ part: k, day: s.day + 1 }); got++;
+      }
+      if (got) R.restock.push({ part: k, n: got, cost: got * price });
+    }
+    if (R.restock.length) note(s, 'Склад дозаказал сам: ' + R.restock.map(x => lowName(x.part) + ' ×' + x.n).join(', ') + '.');
   }
 
   function hire(s, id) {
@@ -923,13 +944,14 @@
     if ((s.day - 1) % RULES.SEASON_DAYS === 0 && s.day > 1) out.push({ k: 'wx', ic: 'cal', text: 'Новый сезон — ' + wx.seasonName.toLowerCase() + '. Бывает ' + wx.badName + ': дорога ' + wx.badHow, tab: 'wx' });
     if (wx.how) out.push({ k: 'wx', ic: wx.nowIc, text: 'Сегодня ' + wx.nowName + ': дорога ' + wx.how, tab: 'wx', bad: false });
     if (wx.nextHow) out.push({ k: 'wx', ic: wx.nextIc, text: 'Прогноз на завтра: ' + wx.nextName + (wx.far ? '. Дальних заявок: ' + wx.far : ''), tab: 'wx' });
+    { const R = s.report; if (R && R.day === s.day - 1 && R.restock && (R.restock.length || R.restockShort)) out.push({ k: 'restock', ic: 'box', text: (R.restock.length ? 'Склад дозаказал сам: ' + R.restock.map(x => lowName(x.part) + ' ×' + x.n).join(', ') + ' — $' + R.restock.reduce((a, x) => a + x.cost, 0) : 'Склад не дозаказал') + (R.restockShort ? '. На весь запас не хватило денег' : ''), tab: 'store', bad: R.restockShort }); }
     if (s.day % 5 === 0) { const c = cashInfo(s); out.push({ k: 'payday', ic: 'cal', text: 'Пятница: вечером уйдёт $' + c.costs + (c.enough ? '' : ' — не хватает'), tab: 'cash', bad: !c.enough }); }
     // Утром план ещё не роздан, поэтому однотипное сводится в одну строку: сроки, нерозданное, детали.
     const P = problems(s), hot = s.tickets.filter(t => t.due <= s.day), free = s.tickets.filter(t => !t.tech).length;
     if (hot.length) { const hf = hot.filter(t => !t.tech).length; out.push({ k: 'due', ic: 'fire', text: 'Срок сегодня: ' + hot.length + (hf ? ', без мастера ' + hf : ', все розданы'), tab: 'tickets', bad: hf > 0 }); }
     if (free) out.push({ k: 'nobody', ic: 'pin', text: 'Не роздано заявок: ' + free + ' из ' + s.tickets.length, tab: 'tickets' });
     const parts = P.filter(p => p.k === 'part');
-    if (parts.length) out.push({ k: 'part', ic: 'box', text: 'Не хватает деталей: ' + parts.map(p => PARTS[p.part].name.toLowerCase()).join(', '), tab: 'store', bad: parts.some(p => p.bad) });
+    if (parts.length) out.push({ k: 'part', ic: 'box', text: 'Не хватает деталей: ' + parts.map(p => lowName(p.part)).join(', '), tab: 'store', bad: parts.some(p => p.bad) });
     for (const p of P) if (!['due', 'nobody', 'part', 'idle', 'wx'].includes(p.k)) out.push(p);
     const gv = goalView(s);
     if (gv.offer) out.push({ k: 'goal', ic: 'medal', text: 'Цель на месяц: выбрать одну из трёх', tab: 'goal' });
@@ -964,6 +986,7 @@
     if (d.leads == null) d.leads = 0;
     if (!Array.isArray(d.later)) d.later = [];
     if (!d.evlog) d.evlog = {};
+    if (!d.min) d.min = {};
     if (d.wx === undefined) { d.wx = 'clear'; d.wxNext = { f: 'clear', real: 'clear' }; }
     if (d.goal === undefined) Object.assign(d, { goal: null, goalOffer: null, goalNext: Math.max(RULES.GOAL_FROM, d.day + 1), goalsDone: 0 });
     if (d.report && !d.report.why) Object.assign(d.report, { why: { ok: 0, fail: 0, late: 0 }, gas: 0, jobs: 0, fines: 0 });
@@ -1034,6 +1057,7 @@
     for (const o of s.orders.filter(o => o.day <= s.day)) s.parts[o.part]++;
     const had = s.tickets.length;
     s.orders = s.orders.filter(o => o.day > s.day);
+    restock(s, R);
 
     let n = Math.max(0, Math.floor(demand(s) * (0.6 + rnd(s) * 0.8)) + (s.leads || 0));
     s.leads = 0; s.boss = null;
@@ -1052,11 +1076,36 @@
     R.fresh = s.tickets.length - had; R.cash1 = s.cash; R.rep1 = s.rep; R.won = !!s.won && !R.wonBefore;
   }
 
+  // Перемотка при диспетчере: дни идут подряд до пятницы включительно и встают раньше, если нужно решение хозяина.
+  function runWeek(s) {
+    const out = { days: [], why: '', bad: false };
+    if (!s.upgrades.dispatcher) return out;
+    while (!s.over && out.days.length < 5) {
+      const offered = !!s.goalOffer;
+      nextDay(s);
+      const R = s.report, ok = R.trips.filter(t => t.res === 'ok').length;
+      out.days.push({ day: R.day, wx: R.wx, cash: R.cash1 - R.cash0, rep: R.rep1 - R.rep0, ok, miss: R.trips.filter(t => t.res === 'fail' || t.res === 'part').length, late: R.late.length, pay: !!R.pay });
+      const short = problems(s).filter(p => p.k === 'part' && p.bad);
+      const stop = (why, bad) => { out.why = why; out.bad = !!bad; };
+      if (s.over) stop('Банк закрыл счета', true);
+      else if (R.won) stop('Цель игры достигнута');
+      else if (s.event) stop('Случилось событие — нужно ваше решение');
+      else if (R.late.length) stop('Просрочка: ' + R.late[0].client + (R.late.length > 1 ? ' и ещё ' + (R.late.length - 1) : ''), true);
+      else if (R.pay && R.pay.quit && R.pay.quit.length) stop(R.pay.quit[0] + ': заявление на стол', true);
+      else if (s.cash < 0) stop('Деньги ушли в минус', true);
+      else if (short.length) stop('Не хватает детали: ' + lowName(short[0].part) + ' — заказ не успеет к сроку', true);
+      else if (s.goalOffer && !offered) stop('Пора выбрать цель на месяц');
+      else if (R.pay) stop('Пятница: неделя закрыта');
+      if (out.why) break;
+    }
+    return out;
+  }
+
   const api = {
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, ZONES, COURSES, OFFICES, UPGRADES, CONTRACTS, VAN_PRICE,
     newGame, nextDay, assign, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
-    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, GOALS, goalView, goalPick, weeklyCosts, techState, problems, migrate, zoneOf,
+    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, GOALS, goalView, goalPick, weeklyCosts, techState, problems, migrate, zoneOf,
   };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Game = api;
