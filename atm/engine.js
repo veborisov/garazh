@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.16';
+  const VERSION = '0.17';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -147,6 +147,52 @@
   };
   const md = t => MODES[t.mode] || MODES.norm;
   const traitOf = p => TRAITS[p.trait] ? Object.assign({ id: p.trait }, TRAITS[p.trait]) : null;
+
+  // Специализация: мастер, дотянувший навык до PERK.AT, выбирает одно из двух умений по этому навыку — навсегда. Вместе с ней растёт зарплата.
+  const PERK = { AT: 70, RAISE: 1.05, WORK: 0.65, C: 0.12, REP: 0.3, TRUST: 5, FIELD: 0.6 };
+  const PERKS = {
+    iron: { skill: 'atm', name: 'Знаток железа', ic: 'atm', text: 'банкоматы чинит на ' + pc(1 - PERK.WORK) + ' быстрее' },
+    field: { skill: 'atm', name: 'Полевой ремонт', ic: 'wrench', text: 'раз в день чинит и без детали, если её нет на складе: оживляет старую на месте, но возится на ' + pc(PERK.FIELD) + ' дольше' },
+    quick: { skill: 'pos', name: 'Кассовый спринтер', ic: 'pos', text: 'POS-терминалы чинит на ' + pc(1 - PERK.WORK) + ' быстрее' },
+    friend: { skill: 'pos', name: 'Свой человек', ic: 'heart', text: 'за каждую заявку по POS репутация +' + String(PERK.REP).replace('.', ',') + ' и доверие клиента +' + PERK.TRUST },
+    remote: { skill: 'net', name: 'Удалённый доступ', ic: 'net', text: 'первую за день заявку по софту и сети чинит по сети — без дороги' },
+    sure: { skill: 'net', name: 'Отладчик', ic: 'bug', text: 'шанс починить софт и сеть +' + pc(PERK.C) },
+  };
+  const perkOf = p => PERKS[p.perk] ? Object.assign({ id: p.perk }, PERKS[p.perk]) : null;
+  // По какому навыку мастер готов выбрать специализацию (самый высокий из доросших), иначе null.
+  function perkReady(p) {
+    if (PERKS[p.perk]) return null;
+    const k = Object.keys(SKILLS).filter(x => p[x] >= PERK.AT).sort((a, b) => p[b] - p[a])[0];
+    return k || null;
+  }
+  const perkRaise = p => Math.round(p.salary * PERK.RAISE / 10) * 10;
+  function perkView(s, id) {
+    const p = s.staff.find(x => x.id === id), k = p && perkReady(p);
+    if (!k) return null;
+    return { id: p.id, name: p.name, skill: k, skillName: SKILLS[k], level: Math.floor(p[k]), salary: p.salary, raise: perkRaise(p), at: PERK.AT,
+      opts: Object.keys(PERKS).filter(x => PERKS[x].skill === k).map(x => Object.assign({ id: x }, PERKS[x])) };
+  }
+  function perkPick(s, id, perk) {
+    const v = perkView(s, id);
+    if (!v) return 'Специализацию выбирать рано';
+    if (!v.opts.some(o => o.id === perk)) return 'Такой специализации нет';
+    const p = s.staff.find(x => x.id === id);
+    p.perk = perk; p.salary = v.raise; p.morale = clamp(p.morale + 5, 0, 100); delete p.perkAsk;
+    note(s, p.name + ' — специалист: ' + PERKS[perk].name.toLowerCase() + '. Зарплата $' + p.salary + ' в неделю.', 'good');
+    return null;
+  }
+  const perkWaiting = s => s.staff.filter(p => perkReady(p)).map(p => ({ id: p.id, name: p.name }));
+  // Заявка, которую «удалёнщик» сделает по сети: первая нетронутая заявка по софту в его очереди.
+  function isRemote(s, tech, t) {
+    if (tech.perk !== 'remote' || t.skill !== 'net' || t.left != null) return false;
+    for (const id of tech.queue) {
+      if (id === t.id) return true;
+      const q = s.tickets.find(x => x.id === id);
+      if (q && q.skill === 'net' && q.left == null) return false;
+    }
+    return true;
+  }
+  const perkWork = (tech, t) => (tech.perk === 'iron' && t.skill === 'atm') || (tech.perk === 'quick' && t.skill === 'pos') ? PERK.WORK : 1;
 
   const demand = s => 1.6 + s.rep / 16;
   const maxDiff = s => s.rep < 20 ? 2 : s.rep < 40 ? 3 : 4;
@@ -293,14 +339,15 @@
   }
 
   function chance(tech, t) {
-    const c = 0.62 + (tech[t.skill] - t.diff * 18) / 80 - tech.fatigue / 400 + (tech.morale - 70) / 500 + (tech.boss ? RULES.BOSS_RIDE : 0) + (tr(tech).c || 0) + md(t).c + (tech.mate ? PAIR.C : 0);
+    const c = 0.62 + (tech[t.skill] - t.diff * 18) / 80 - tech.fatigue / 400 + (tech.morale - 70) / 500 + (tech.boss ? RULES.BOSS_RIDE : 0) + (tr(tech).c || 0) + md(t).c + (tech.mate ? PAIR.C : 0) + (tech.perk === 'sure' && t.skill === 'net' ? PERK.C : 0);
     return clamp(c, 0.08, 0.98);
   }
 
   // Сколько часов займёт заявка у этого мастера вместе с дорогой.
-  function jobHours(s, tech, t, near) {
+  function jobHours(s, tech, t, near, remote) {
     const speed = 1.35 - tech[t.skill] / 140;
-    return travelHours(s, t, near == null ? isNear(s, tech, t) : near) * (tr(tech).road || 1) + t.hours * speed * (tr(tech).work || 1) * md(t).work * (tech.mate ? PAIR.WORK : 1);
+    if (remote == null) remote = isRemote(s, tech, t);
+    return (remote ? 0 : travelHours(s, t, near == null ? isNear(s, tech, t) : near) * (tr(tech).road || 1)) + t.hours * perkWork(tech, t) * speed * (tr(tech).work || 1) * md(t).work * (tech.mate ? PAIR.WORK : 1);
   }
 
   const queuedHours = (s, tech) => tech.queue.reduce((sum, id) => {
@@ -437,7 +484,7 @@
     if (!t) return 'Заявки уже нет';
     const old = s.staff.find(p => p.id === t.tech);
     if (old) old.queue = old.queue.filter(id => id !== t.id);
-    t.tech = null; t.left = null;
+    t.tech = null; t.left = null; delete t.remote; delete t.field;
     if (!techId) return null;
     const tech = s.staff.find(p => p.id === techId);
     if (!tech) return 'Нет такого мастера';
@@ -475,10 +522,11 @@
     const left = Object.assign({}, s.parts), miss = {}, tickets = [];
     for (const p of s.staff) {
       if (!canGo(p)) continue;
+      let fld = p.perk === 'field';   // полевой ремонт: одну заявку в день сделает и без детали
       for (const id of p.queue) {
         const t = s.tickets.find(x => x.id === id);
         if (!t || !t.part || t.left != null) continue;
-        if (left[t.part] > 0) left[t.part]--; else { miss[t.part] = (miss[t.part] || 0) + 1; tickets.push({ id: t.id, client: t.client, part: t.part, tech: p.id, hot: t.due <= s.day }); }
+        if (left[t.part] > 0) left[t.part]--; else if (fld) fld = false; else { miss[t.part] = (miss[t.part] || 0) + 1; tickets.push({ id: t.id, client: t.client, part: t.part, tech: p.id, hot: t.due <= s.day }); }
       }
     }
     const parts = Object.keys(miss).map(k => ({ part: k, n: miss[k], cost: miss[k] * rushPrice(s, k) }));
@@ -698,7 +746,7 @@
   function release(s, p) {
     for (const id of p.queue) {
       const t = s.tickets.find(x => x.id === id);
-      if (t) { t.tech = null; t.left = null; }
+      if (t) { t.tech = null; t.left = null; delete t.remote; delete t.field; }
     }
     p.queue = []; delete p.pm;
   }
@@ -816,26 +864,31 @@
     let hours = DAY_HOURS;
     let worked = 0;
     const been = new Set();   // районы, где мастер сегодня уже был
+    let fld = p.perk === 'field', rem = p.perk === 'remote';   // умения специалиста: по разу в день
     for (const id of [...p.queue]) {
       if (hours <= 0.01) break;
       const t = s.tickets.find(x => x.id === id);
       if (!t) { p.queue = p.queue.filter(x => x !== id); continue; }
       if (t.left == null) {
         // Без запчасти мастер не выезжает.
-        if (t.part && s.parts[t.part] < 1) {
+        const free = fld && !!t.part && s.parts[t.part] < 1; if (free) { fld = false; t.field = true; }
+        if (t.part && !free && s.parts[t.part] < 1) {
           note(s, p.name + ': нет детали «' + PARTS[t.part].name + '» для ' + t.client + '.', 'bad');
           s.report.trips.push({ tech: p.id, tid: t.id, client: t.client, zone: t.zone, miles: t.miles, contract: t.contract, res: 'part', part: t.part });
           continue;
         }
-        if (t.part) s.parts[t.part]--;
-        t.left = jobHours(s, p, t, been.has(t.zone));
-        if (been.has(t.zone)) t.near = true;
+        if (t.part && !free) s.parts[t.part]--;
+        const far = rem && t.skill === 'net'; if (far) { rem = false; t.remote = true; }
+        t.left = jobHours(s, p, t, been.has(t.zone), far) + (free ? t.hours * PERK.FIELD : 0);
+        if (been.has(t.zone) && !far) t.near = true;
       }
-      been.add(t.zone);
+      if (!t.remote) been.add(t.zone);
       const spent = Math.min(hours, t.left);
       t.left -= spent; hours -= spent; worked += spent;
       const trip = { tech: p.id, tid: t.id, client: t.client, zone: t.zone, miles: t.miles, contract: t.contract, res: 'go', pay: 0 };
       if (t.mode) trip.mode = t.mode;
+      if (t.remote) trip.remote = true;
+      if (t.field) trip.field = true;
       s.report.trips.push(trip);
       if (t.left > 0.01) break;
       if (finish(s, p, t)) { trip.res = 'ok'; trip.pay = t.pay; if (s.report.saved) { trip.saved = s.report.saved; s.report.saved = null; } } else trip.res = 'fail';
@@ -859,7 +912,7 @@
     if (rnd(s) < chance(p, t)) {
       money(s, t.pay);
       s.stats.done++; s.stats.earned += t.pay; p.done++;
-      const T = tr(p), M = md(t), up = repGain(t.diff) + (T.rep || 0) + (M.rep || 0);
+      const T = tr(p), M = md(t), F = p.perk === 'friend' && t.skill === 'pos', up = repGain(t.diff) + (T.rep || 0) + (M.rep || 0) + (F ? PERK.REP : 0);
       s.rep = clamp(s.rep + up, 0, 100); s.report.why.ok += up; s.report.jobs += t.pay;
       p[t.skill] = clamp(p[t.skill] + (0.4 + t.diff * 0.35 * (1 - p[t.skill] / 100)) * (T.learn || 1), 0, 99);
       const h = p.mate && s.staff.find(x => x.id === p.mate);
@@ -867,19 +920,19 @@
         const g = Math.min(p[t.skill] - PAIR.GAP - h[t.skill], (0.4 + t.diff * 0.35 * (1 - h[t.skill] / 100)) * (tr(h).learn || 1) * PAIR.LEARN);
         h[t.skill] += g; const L = s.report.learn = s.report.learn || {}; L[h.id] = (L[h.id] || 0) + g;
       }
-      if (T.save && t.part && rnd(s) < T.save) { s.parts[t.part]++; s.report.saved = t.part; note(s, p.name + ': починено без новой детали, ' + lowName(t.part) + ' — обратно на склад.', 'good'); }
+      if (T.save && t.part && !t.field && rnd(s) < T.save) { s.parts[t.part]++; s.report.saved = t.part; note(s, p.name + ': починено без новой детали, ' + lowName(t.part) + ' — обратно на склад.', 'good'); }
       p.morale = clamp(p.morale + 1, 0, 100);
       s.tickets = s.tickets.filter(x => x !== t);
       goalCount(s, 'ok', t);
       note(s, 'Готово (' + p.name + '): ' + t.client + ', +$' + t.pay + '.', 'good');
-      trustAdd(s, t.client, TRUST.OK + (T.rep ? 3 : 0) + (M.trust || 0));
+      trustAdd(s, t.client, TRUST.OK + (T.rep ? 3 : 0) + (M.trust || 0) + (F ? PERK.TRUST : 0));
       return true;
     } else {
       s.stats.failed++; goalCount(s, 'fail', t);
       const drop = repFail(s); s.rep = clamp(s.rep - drop, 0, 100); s.report.why.fail += drop;
       p[t.skill] = clamp(p[t.skill] + 0.6 * (tr(p).learn || 1), 0, 99);
       p.morale = clamp(p.morale - (tr(p).sad || 3), 0, 100);
-      t.tech = null; t.left = null; delete t.near; delete t.mode;
+      t.tech = null; t.left = null; delete t.near; delete t.mode; delete t.remote; delete t.field;
       note(s, 'Не получилось (' + p.name + '): ' + t.client + ' («' + t.fault + '»). Нужен повторный выезд.', 'bad');
       trustAdd(s, t.client, -TRUST.FAIL);
       return false;
@@ -1349,6 +1402,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     const pv = projView(s);
     if (pv.offer) out.push({ k: 'proj', ic: 'wrench', text: 'Предлагают большой заказ на ' + pv.offer.hours + ' ч за $' + pv.offer.pay + ' — ответить за ' + pv.offer.wait + ' дн.', tab: 'proj' });
     else if (pv.project && pv.ok) out.push({ k: 'proj', ic: 'wrench', text: 'Большой заказ: осталось ' + pv.left + ' ч, ' + pv.daysLeft + ' дн. — успеваете', tab: 'proj' });
+    for (const w of perkWaiting(s)) out.push({ k: 'perk', ic: 'medal', text: w.name + ': выбрать специализацию', tab: 'perk', tech: w.id });
     if (!s.boss) out.push({ k: 'boss', ic: 'rep', text: 'Личное дело начальника не выбрано', tab: 'boss' });
     return out;
   }
@@ -1471,6 +1525,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
       while (k > 0 && rnd(s) < k) { spawnTicket(s, CONTRACTS.find(c => c.id === id)); k--; }
     }
     randomEvent(s);
+    for (const p of s.staff) if (!p.perkAsk && perkReady(p)) { p.perkAsk = true; R.perk = true; R.notes.push({ ic: 'medal', text: p.name + ': ' + SKILLS[perkReady(p)].toLowerCase() + ' — ' + PERK.AT + '. Пора выбрать специализацию', good: true }); note(s, p.name + ' дорос до специалиста: выберите специализацию.', 'good'); }
     if (!s.goal && !s.goalOffer && s.day >= (s.goalNext || RULES.GOAL_FROM)) s.goalOffer = goalOffer(s);
     projMorning(s, R);
 
@@ -1499,6 +1554,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
       else if (s.cash < 0) stop('Деньги ушли в минус', true);
       else if (short.length) stop('Не хватает детали: ' + lowName(short[0].part) + ' — заказ не успеет к сроку', true);
       else if (R.projEnd) stop(R.projEnd.ok ? 'Большой заказ сдан' : 'Большой заказ сорван', !R.projEnd.ok);
+      else if (R.perk) stop('Мастер дорос до специалиста — выберите специализацию');
       else if (s.goalOffer && !offered) stop('Пора выбрать цель на месяц');
       else if (s.projOffer && !offeredP) stop('Предлагают большой заказ — нужен ваш ответ');
       else if (R.pay) stop('Пятница: неделя закрыта');
@@ -1511,7 +1567,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, ZONES, COURSES, OFFICES, UPGRADES, CONTRACTS, VAN_PRICE,
     newGame, nextDay, assign, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
-    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf,
+    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf,
   };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Game = api;
