@@ -126,7 +126,7 @@
     $('header').innerHTML = '';
     $('.foot').style.display = 'none';
     $('main').innerHTML = `<div class="card" style="max-width:520px;margin:30px auto">
-      <h2>Вызов принят <span class="dim">v${G.VERSION}</span></h2>
+      <img src="img/logo.png" alt="Вызов принят" style="display:block;width:100%;height:auto;image-rendering:pixelated"><p class="dim" style="text-align:center;margin:4px 0">v${G.VERSION}</p>
       <p>Кливленд, Огайо. У вас гараж в Парме, один фургон, один мастер и $14 000. Банкоматы и кассовые терминалы ломаются каждый день — вырастите из этого сервисную фирму, которую знает весь штат.</p>
       <p class="dim">Название фирмы</p><input id="cname" maxlength="40" value="Lake Erie Terminal Service">
       <div class="acts">${btn('start', 'Открыть фирму')}</div></div>`;
