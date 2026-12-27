@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.3';
+  const VERSION = '0.4';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -681,7 +681,13 @@
       if (R.parts > 0) out.push({ k: 'parts', ic: 'box', text: 'Приехали детали: ' + R.parts, tab: 'store' });
     }
     if (s.day % 5 === 0) { const c = cashInfo(s); out.push({ k: 'payday', ic: 'cal', text: 'Пятница: вечером уйдёт $' + c.costs + (c.enough ? '' : ' — не хватает'), tab: 'cash', bad: !c.enough }); }
-    for (const p of problems(s)) out.push(p);
+    // Утром план ещё не роздан, поэтому однотипное сводится в одну строку: сроки, нерозданное, детали.
+    const P = problems(s), hot = s.tickets.filter(t => t.due <= s.day), free = s.tickets.filter(t => !t.tech).length;
+    if (hot.length) { const hf = hot.filter(t => !t.tech).length; out.push({ k: 'due', ic: 'fire', text: 'Срок сегодня: ' + hot.length + (hf ? ', без мастера ' + hf : ', все розданы'), tab: 'tickets', bad: hf > 0 }); }
+    if (free) out.push({ k: 'nobody', ic: 'pin', text: 'Не роздано заявок: ' + free + ' из ' + s.tickets.length, tab: 'tickets' });
+    const parts = P.filter(p => p.k === 'part');
+    if (parts.length) out.push({ k: 'part', ic: 'box', text: 'Не хватает деталей: ' + parts.map(p => PARTS[p.part].name.toLowerCase()).join(', '), tab: 'store', bad: parts.some(p => p.bad) });
+    for (const p of P) if (!['due', 'nobody', 'part', 'idle'].includes(p.k)) out.push(p);
     if (!s.boss) out.push({ k: 'boss', ic: 'rep', text: 'Личное дело начальника не выбрано', tab: 'boss' });
     return out;
   }
