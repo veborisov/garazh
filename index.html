@@ -60,6 +60,13 @@ h2 .grp{vertical-align:middle;margin-left:8px;padding:2px 9px;border:1px solid #
 #groups p span{flex:1}
 #groups p a{margin:0;padding:4px 10px;font-size:14px}
 @media (orientation:landscape) and (max-height:620px){#groups{width:min(96vw,620px)}#groups .list{columns:2;column-gap:20px}#groups p{font-size:14px}}
+.proj .card{background:#222836;border:1px solid #323a4c;border-radius:12px;overflow:hidden;transition:transform .15s,border-color .15s}
+.proj .card:hover,.proj .card:focus-within{transform:translateY(-3px);border-color:#ffd66b}
+.proj .card>a,.proj .card>a:hover,.proj .card>a:focus-visible{border:0;border-radius:0;transform:none}
+.proj .lnk{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;padding:0 4px 1vh}
+.proj .lnk a,.proj .lnk a:hover{padding:3px 7px;border:1px solid #46506a;border-radius:8px;background:none;color:#ffd66b;font-size:13px;transform:none}
+.proj .lnk a:hover,.proj .lnk a:focus-visible{border-color:#ffd66b}
+@media (max-width:600px),(max-height:500px){.proj .lnk{padding-bottom:4px;gap:3px}.proj .lnk a,.proj .lnk a:hover{padding:1px 5px;font-size:11px}}
 </style>
 </head>
 <body>
@@ -72,7 +79,7 @@ h2 .grp{vertical-align:middle;margin-left:8px;padding:2px 9px;border:1px solid #
 <a href="https://iznanka.moyto.ru"><img src="/proj/iznanka.jpg" width="640" height="400" alt="Изнанка"><b>Изнанка</b><span>Браузерная RPG: история одной доставки</span></a>
 <a href="https://zarnica.moyto.ru"><img src="/proj/zarnica.jpg" width="640" height="400" alt="Зарница"><b>Зарница</b><span>Платформер в духе игр из детства</span></a>
 <a href="https://obraz.moyto.ru"><img src="/proj/obraz.jpg" width="640" height="400" alt="Собери образ"><b>Собери образ</b><span>Конструктор одежды по цвету и бюджету</span></a>
-<a href="https://t.me/vrn_game36"><img src="/proj/voronezh.jpg" width="640" height="400" alt="Воронеж"><b>Воронеж</b><span>Игра о городе в разработке: кадры в Telegram</span></a>
+<div class="card"><a href="https://yadi.sk/d/bqjFYPHq58M5_g"><img src="/proj/voronezh.jpg" width="640" height="400" alt="Воронеж"><b>Воронеж</b><span>Игра о городе в разработке, для Windows</span></a><p class="lnk"><a href="https://yadi.sk/d/bqjFYPHq58M5_g" aria-label="Скачать игру «Воронеж»">Скачать</a><a href="https://t.me/vrn_game36" aria-label="Telegram-канал игры «Воронеж»">Telegram</a></p></div>
 <a href="/ezh/"><img src="/proj/ezh.jpg" width="640" height="400" alt="Ёжик Тимоша"><b>Ёжик Тимоша</b><span>Ночной дозор: игра прямо в браузере</span></a>
 <a href="/garazh/"><img src="/proj/garazh.jpg" width="640" height="400" alt="Гараж"><b>Гараж</b><span>Справочник владельца авто: пример для ознакомления</span></a>
 </nav>
