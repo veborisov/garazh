@@ -22,6 +22,20 @@
   .nowrap { white-space:nowrap; }
   .stats { display:flex; flex-wrap:wrap; gap:4px 6px; margin-top:4px; color:var(--dim); font-size:14px; }
   .stat { white-space:nowrap; background:var(--card); border:1px solid var(--line); border-radius:6px; padding:2px 6px; }
+  button.stat { font:inherit; font-size:14px; color:var(--dim); min-height:30px; cursor:pointer; } .stat.warn { border-color:var(--acc); }
+  .helpb { width:30px; height:30px; min-height:0; padding:0; border-radius:50%; font-weight:700; color:var(--acc); margin-left:4px; }
+  .badb { border-color:var(--bad); color:var(--bad); }
+  #tut { position:fixed; left:0; right:0; bottom:74px; z-index:7; display:none; padding:0 8px; pointer-events:none; }
+  #tut.top { bottom:auto; top:6px; }
+  #tut .tb { pointer-events:auto; max-width:520px; margin:0 auto; background:#1d2733; border:2px solid var(--acc); border-radius:12px; padding:8px 12px; box-shadow:0 6px 24px #000c; font-size:14px; }
+  #tut p { margin:4px 0 6px; } #tut .row { justify-content:space-between; align-items:center; }
+  .lnk { background:none; border:0; color:var(--dim); text-decoration:underline; min-height:32px; padding:2px 6px; font-size:13px; }
+  .tut-hl { outline:3px solid var(--acc) !important; outline-offset:2px; animation:tutp .7s ease-in-out infinite alternate; }
+  @keyframes tutp { to { outline-color:#fff; outline-offset:5px; } }
+  @media (prefers-reduced-motion: reduce) { .tut-hl { animation:none; } }
+  .offer { display:flex; gap:10px; align-items:flex-start; border-color:var(--acc); margin-bottom:10px; }
+  .scene { isolation:isolate; } .vanrow .good, .vanrow .acc { display:inline-flex; gap:5px; align-items:center; }
+  .vanrow select { max-width:52%; min-width:0; } #sheet h3 { margin:12px 0 4px; display:flex; gap:6px; align-items:center; font-size:15px; }
   .stat b, .stats b { color:var(--text); } .stats b.good { color:var(--good); } .stats b.bad { color:var(--bad); }
   nav { display:flex; gap:3px; margin-top:6px; }
   main { padding:12px; max-width:1100px; margin:0 auto; }
@@ -114,6 +128,7 @@
 <body>
 <header></header>
 <main></main>
+<div id="tut"></div>
 <div id="toast"></div>
 <div id="sheet"></div>
 <div id="day"></div>
@@ -121,8 +136,8 @@
   <button id="auto" title="Раздать свободные заявки">Раздать заявки</button>
   <button id="next">Рабочий день ▶</button>
 </div>
-<script src="engine.js?v=0.2"></script>
-<script src="gfx.js?v=0.2"></script>
-<script src="ui.js?v=0.2"></script>
+<script src="engine.js?v=0.3"></script>
+<script src="gfx.js?v=0.3"></script>
+<script src="ui.js?v=0.3"></script>
 </body>
 </html>

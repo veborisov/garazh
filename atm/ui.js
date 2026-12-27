@@ -40,14 +40,14 @@
   function header() {
     const tabs = [['map', 'Карта', 'map'], ['tickets', 'Заявки', 'ticket'], ['staff', 'Мастера', 'person'], ['store', 'Склад', 'box'], ['firm', 'Фирма', 'firm'], ['log', 'Журнал', 'log']];
     const hot = s.tickets.filter(t => t.due <= s.day).length;
-    $('header').innerHTML = `<div class="row"><b class="name">${esc(s.company)}</b><span class="dim nowrap">Кливленд · v${G.VERSION}</span></div>
+    $('header').innerHTML = `<div class="row"><b class="name">${esc(s.company)}</b><span class="dim nowrap">v${G.VERSION} <button class="helpb" data-act="help" aria-label="Помощь">?</button></span></div>
       <div class="stats">
-        <span class="stat">${ic('cal', 18)}<b>${WEEKDAYS[(s.day - 1) % 5]}</b>, нед. ${Math.ceil(s.day / 5)}</span>
-        <span class="stat">${ic('money', 18)}<b class="${s.cash < 0 ? 'bad' : 'good'}">${usd(s.cash)}</b></span>
-        <span class="stat">${ic('rep', 18)}<b>${Math.round(s.rep)}</b></span>
-        <span class="stat">${ic('person', 18)}<b>${s.staff.length}</b>/${G.OFFICES[s.office].staff}</span>
-        <span class="stat">${ic('van', 18)}<b>${s.vans}</b></span>
-        ${s.loan ? `<span class="stat">${ic('loan', 18)}<b class="bad">${usd(s.loan)}</b></span>` : ''}
+        <button class="stat" data-act="info" data-id="cash">${ic('cal', 18)}<b>${WEEKDAYS[(s.day - 1) % 5]}</b>, нед. ${Math.ceil(s.day / 5)}</button>
+        <button class="stat" data-act="info" data-id="cash" id="st-cash">${ic('money', 18)}<b class="${s.cash < 0 ? 'bad' : 'good'}">${usd(s.cash)}</b></button>
+        <button class="stat" data-act="info" data-id="rep">${ic('rep', 18)}<b>${Math.round(s.rep)}</b></button>
+        <button class="stat" data-act="tab" data-id="staff">${ic('person', 18)}<b>${s.staff.length}</b>/${G.OFFICES[s.office].staff}</button>
+        <button class="stat${G.vanInfo(s).without.length ? ' warn' : ''}" data-act="info" data-id="vans">${ic('van', 18)}<b>${G.mobile(s)}</b>/${s.vans}</button>
+        ${s.loan ? `<button class="stat" data-act="info" data-id="cash">${ic('loan', 18)}<b class="bad">${usd(s.loan)}</b></button>` : ''}
       </div>
       <nav>${tabs.map(([k, n, i]) => `<button data-act="tab" data-id="${k}" class="${tab === k ? 'on' : ''}">${ic(i)}<span>${n}</span>${k === 'tickets' ? `<em class="${hot ? 'hot' : ''}">${s.tickets.length}</em>` : ''}</button>`).join('')}</nav>`;
   }
@@ -95,7 +95,7 @@
     body += `<div class="skill">${ic('heart', 18)}<span>Настрой</span>${bar(p.morale, p.morale < 40 ? 'var(--bad)' : 'var(--good)')}<b>${Math.round(p.morale)}</b></div>
       <div class="skill">${ic('zz', 18)}<span>Усталость</span>${bar(p.fatigue, p.fatigue >= 70 ? 'var(--bad)' : 'var(--acc)')}<b>${Math.round(p.fatigue)}</b></div>
       <div class="acts"><select data-train="${p.id}"${p.course ? ' disabled' : ''}><option value="">Отправить на курс…</option>${G.COURSES.filter(c => !(c.cert && p.cert)).map(c => `<option value="${c.id}">${c.name} — ${usd(c.cost)}, ${c.days} дн.</option>`).join('')}</select></div>
-      <div class="acts">${btn('raise', 'Зарплата +10%', p.id)}${btn('rest', p.rest ? 'Отменить выходной' : 'Дать выходной', p.id, '', !!p.course)}${btn('fire', 'Уволить', p.id)}</div></div>`;
+      <div class="acts">${btn('info', ic('van', 18) + (p.van ? 'Фургон есть' : 'Без фургона'), 'vans', '', false, p.van ? '' : 'badb')}${btn('raise', 'Зарплата +10%', p.id)}${btn('rest', p.rest ? 'Отменить выходной' : 'Дать выходной', p.id, '', !!p.course)}${btn('fire', 'Уволить', p.id)}</div></div>`;
     return body;
   }
 
@@ -198,15 +198,15 @@
           <div class="line">${ic('money', 18)}${lw ? `Прошлая неделя: доход <b class="good">${usd(lw.income)}</b>, расход <b class="bad">${usd(lw.costs)}</b>` : '<span class="dim">Первая неделя ещё идёт.</span>'}</div>
           <div class="line dim">${ic('cal', 18)}В пятницу уйдёт ${usd(G.weeklyCosts(s))}: зарплаты, аренда, фургоны.</div>
           <div class="line dim">${ic('check', 18)}Выполнено ${s.stats.done} · переделок ${s.stats.failed} · просрочено ${s.stats.late}</div>
-          <div class="line dim">${ic('rep', 18)}Цель: ${usd(150000)} без учёта долга и репутация 80.</div>${chart}
+          <div class="line dim">${ic('rep', 18)}Цель: ${usd(G.RULES.WIN_CASH)} без учёта долга и репутация ${G.RULES.WIN_REP}.</div>${chart}
           <div class="acts">${btn('loan', 'Кредит +$10 000 (1% в неделю)')}${s.loan ? btn('repay', 'Вернуть $10 000') : ''}</div></div>
         <h2>Контракты</h2><div class="grid">${contracts}</div>
         <h2>Расширение</h2><div class="grid">
           <div class="card"><div class="row top">${ic('firm', 36)}<div class="grow"><h3>${G.OFFICES[s.office].name}</h3><div class="dim">Мест: ${G.OFFICES[s.office].staff} · аренда ${usd(G.OFFICES[s.office].rent)} в неделю</div></div></div>
             <div class="acts">${next ? btn('office', `Переехать: ${next.name} (${next.staff} мест) — ${usd(next.cost)}`) : '<span class="good">Самое большое помещение</span>'}</div></div>
-          <div class="card"><div class="row top">${ic('van', 36)}<div class="grow"><h3>Фургоны: ${s.vans}</h3><div class="dim">Каждому выездному мастеру нужен свой. Обслуживание $90 в неделю.</div></div></div>
-            <div class="acts">${btn('van', 'Купить ' + usd(G.VAN_PRICE))}</div></div>${ups}</div>
-        <h2>Партия</h2><div class="acts">${btn('reset', 'Начать заново')}</div>`;
+          <div class="card"><div class="row top">${ic('van', 36)}<div class="grow"><h3>Фургоны: ${s.vans}</h3><div class="dim">Каждому выездному мастеру нужен свой. Обслуживание ${usd(G.RULES.VAN_WEEKLY)} в неделю.</div></div></div>
+            <div class="acts">${btn('van', 'Купить ' + usd(G.VAN_PRICE))}${btn('info', 'Кому какой', 'vans')}</div></div>${ups}</div>
+        <h2>Партия</h2><div class="acts">${btn('tutstart', 'Пройти обучение')}${btn('reset', 'Начать заново')}</div>`;
     },
     log() {
       return `<div class="log">${s.log.map(l => `<div class="${l.kind}">${ic(l.kind === 'good' ? 'check' : l.kind === 'bad' ? 'cross' : 'info', 18)}<span class="dim">н${Math.ceil(l.day / 5)} ${WEEKDAYS[(l.day - 1) % 5]}</span> ${esc(l.text)}</div>`).join('')}</div>`;
@@ -247,7 +247,7 @@
         const no = by('novan');
         return `<h2>${ic('van')} Гараж</h2><p>Фургонов: <b>${s.vans}</b>, мастеров: <b>${s.staff.length}</b>. Без фургона мастер на вызов не уедет.</p>
           ${no.length ? '<p class="bad">Сидят без фургона:</p>' + no.map(person).join('') : ''}${by('idle').length ? '<p class="dim">Свободны, ждут заявок:</p>' + by('idle').map(person).join('') : ''}
-          <div class="acts">${btn('van', 'Купить фургон ' + usd(G.VAN_PRICE))}</div>`;
+          <div class="acts">${btn('info', 'Кому какой фургон', 'vans')}${btn('van', 'Купить фургон ' + usd(G.VAN_PRICE))}</div>`;
       }
       if (k === 'crew') { const r = by('rest'); return `<h2>${ic('rest')} Комната отдыха</h2>${r.length ? r.map(person).join('') : '<p class="dim">Сегодня никто не отдыхает. Выходной снимает усталость: дайте его тому, кто вымотался.</p>'}`; }
       if (k === 'store') return `<h2>${ic('box')} Склад</h2><p class="dim">Деталь едет один день. Красным — не хватает по заявкам.</p><div class="grid">${Object.keys(G.PARTS).map(partCard).join('')}</div>`;
@@ -282,6 +282,61 @@
         ${s.over ? `<p class="bad">Банк закрыл счета. Фирма обанкротилась.</p>` : ''}
         <div class="acts">${btn('close', 'Дальше', '', '', false, 'main')}</div>`;
     },
+    info(o) {
+      const row = (i, text, val, cls) => `<div class="res">${ic(i, 18)}<span class="grow">${text}</span>${val != null ? `<b class="${cls || ''}">${val}</b>` : ''}</div>`;
+      if (o.id === 'cash') {
+        const c = G.cashInfo(s);
+        return `<h2>${ic('money')} Деньги</h2>
+          <p>На счету <b class="${c.cash < 0 ? 'bad' : 'good'}">${usd(c.cash)}</b>. В минус уйти можно, но не глубже <b>${usd(c.limit)}</b>: ниже банк закрывает счета — это банкротство.</p>
+          ${c.cash < 0 ? `<p class="bad">${ic('warn', 18)}До предела осталось ${usd(c.room)}.</p>` : `<p class="dim">Запас до предела: ${usd(c.room)}.</p>`}
+          <h3>${ic('cal', 18)}${c.daysToPay ? 'Пятница через ' + c.daysToPay + ' дн.' : 'Сегодня пятница'}: выплаты</h3>
+          ${row('person', 'Зарплаты', '−' + usd(c.salaries))}${row('firm', 'Аренда', '−' + usd(c.rent))}${row('van', 'Фургоны, ' + s.vans + ' × ' + usd(G.RULES.VAN_WEEKLY), '−' + usd(c.vans))}
+          ${c.upgrades ? row('lab', 'Улучшения', '−' + usd(c.upgrades)) : ''}${c.interest ? row('loan', 'Проценты по кредиту ' + usd(c.loan), '−' + usd(c.interest)) : ''}
+          ${c.contracts ? row('ticket', 'Контракты платят', '+' + usd(c.contracts), 'good') : ''}
+          ${row(c.enough ? 'check' : 'warn', c.enough ? 'После выплат останется' : 'Не хватает: после выплат будет', usd(c.after), c.enough ? 'good' : 'bad')}
+          <p class="dim">Ещё деньги уходят на детали, бензин и штрафы по контрактам (${usd(c.fine)} за просрочку). Цель — ${usd(c.winCash)} без учёта долга, сейчас ${usd(c.worth)}.</p>
+          <div class="acts">${btn('loan', 'Кредит +$10 000')}${s.loan ? btn('repay', 'Вернуть $10 000') : ''}${btn('go', 'Раздел «Фирма»', 'firm')}</div>`;
+      }
+      if (o.id === 'rep') {
+        const r = G.repInfo(s), stars = n => '★'.repeat(n), f = v => String(Math.round(v * 10) / 10).replace('.', ',');
+        const nc = r.nextContract;
+        return `<h2>${ic('rep')} Репутация: ${Math.round(r.rep)} из 100</h2>
+          <p>Чем о вас лучше говорят, тем больше работы и тем она дороже.</p>
+          ${row('ticket', 'Новых заявок в день', 'от ' + r.perDay[0] + ' до ' + r.perDay[1])}
+          ${row('money', 'Надбавка к цене разовой заявки', '+' + r.bonusPct + '%', 'good')}
+          ${row('wrench', 'Вам доверяют поломки', `<span class="acc">до ${stars(r.maxDiff)}</span>`)}
+          ${r.nextDiff ? row('clock', 'С репутации ' + r.nextDiff.rep + ' — сложнее и дороже', `<span class="dim">до ${stars(r.nextDiff.diff)}</span>`) : ''}
+          ${nc ? row('ticket', 'Следующий контракт: ' + nc.name + ', ' + usd(nc.weekly) + ' в неделю', nc.need ? 'ещё ' + nc.need : nc.block ? esc(nc.block) : 'можно подписать', nc.need || nc.block ? 'acc' : 'good') : row('check', 'Все контракты подписаны')}
+          <h3>Что её меняет</h3>
+          ${row('check', 'Заявка сделана (сложные дают больше)', '+' + f(r.gain[0]) + '…' + f(r.gain[1]), 'good')}
+          ${row('cross', 'Не починили, нужен повторный выезд', '−' + f(r.fail), 'bad')}
+          ${row('fire', 'Просрочка разовой заявки', '−' + f(r.late), 'bad')}
+          ${row('fire', 'Просрочка по контракту (и штраф ' + usd(G.RULES.FINE) + ')', '−' + f(r.lateContract), 'bad')}
+          <p class="dim">Для победы нужна репутация ${r.winRep} и ${usd(r.winCash)}.</p>
+          <div class="acts">${btn('go', 'К контрактам', 'firm')}</div>`;
+      }
+      const v = G.vanInfo(s), holders = s.staff.filter(p => p.van);
+      const line = p => {
+        const st = G.techState(s, p).st, idle = p.van && (st === 'course' || st === 'rest');
+        const ctl = p.van ? `<span class="${idle ? 'acc' : 'good'}">${ic('van', 18)}${idle ? 'фургон простаивает' : 'с фургоном'}</span>`
+          : v.free ? btn('givevan', 'Дать фургон', p.id)
+          : `<select data-van="${p.id}"><option value="">Забрать фургон у…</option>${holders.map(h => `<option value="${h.id}">${esc(h.name)}</option>`).join('')}</select>`;
+        return `<div class="res vanrow">${X.portrait(p, 32)}<span class="grow"><b>${esc(p.name)}</b><br><span class="dim">${st === 'course' ? 'на учёбе' : st === 'rest' ? 'выходной' : p.queue.length ? 'заявок: ' + p.queue.length : 'без заявок'}</span></span>${ctl}</div>`;
+      };
+      return `<h2>${ic('van')} Фургоны: ${v.vans}</h2>
+        <p>Фургон — это выезд. Один фургон возит одного мастера; кто без фургона, тот сидит на базе и заявок не берёт. Каждый фургон стоит ${usd(v.weekly)} в неделю.</p>
+        ${v.without.length ? `<p class="bad">${ic('warn', 18)}Без фургона: ${v.without.length}. Купите ещё один или пересадите людей.</p>` : v.free ? `<p class="dim">Свободных фургонов: ${v.free} — пригодятся новым мастерам.</p>` : '<p class="good">У каждого мастера свой фургон.</p>'}
+        ${s.staff.map(line).join('')}
+        <div class="acts">${btn('van', 'Купить фургон ' + usd(v.price))}</div>`;
+    },
+    help() {
+      return `<h2>${ic('help')} Как тут всё устроено</h2>
+        <p>Клиенты присылают заявки, вы решаете, кто из мастеров куда едет, и жмёте «Рабочий день». За готовую работу платят, за просрочки и переделки страдает репутация.</p>
+        <div class="res">${ic('map', 18)}<span class="grow">Карта — заявки по районам и база: кто где и чем занят</span></div>
+        <div class="res">${ic('money', 18)}<span class="grow">Касание денег, репутации и фургонов в шапке объясняет их с цифрами</span></div>
+        <div class="res">${ic('warn', 18)}<span class="grow">Плашки над картой — что требует внимания; касание ведёт к решению</span></div>
+        <div class="acts">${btn('tutstart', 'Пройти обучение', '', '', false, 'main')}</div>`;
+    },
     event() {
       const e = G.eventView(s);
       if (!e) return '';
@@ -302,9 +357,63 @@
   }
   const open = o => { sheet = Object.assign({ fresh: true }, o); };
 
+  // ---------- Обучение: шаги на настоящих экранах; шаг засчитывается за действие игрока ----------
+  const canGo = () => s.staff.some(p => p.van && !p.course && !p.rest);
+  const TUT = [
+    { text: () => `Вы — хозяин сервисной фирмы. Цель — ${usd(G.RULES.WIN_CASH)} и репутация ${G.RULES.WIN_REP}. Коснитесь денег вверху: там видно, сколько уйдёт в пятницу и как глубоко можно уйти в минус.`,
+      hl: '#st-cash', done: (e, id) => e === 'info' && id === 'cash' },
+    { text: () => 'Метки на карте — заявки клиентов. Цифра на метке — сколько дней до срока, красная — срок сегодня. Коснитесь любой метки.',
+      tab: 'map', hl: '.mark', done: e => e === 'mark', skip: () => !s.tickets.length },
+    { text: () => 'Выберите мастера в списке под заявкой. Проценты — шанс починить с первого раза, часы — сколько займёт вместе с дорогой.',
+      sheet: 'tickets', back: '.mark', hl: '#sheet select[data-ticket]', done: e => e === 'assign', skip: () => !s.tickets.length || !canGo() || s.tickets.some(t => t.tech) },
+    { text: () => 'Для части поломок нужна деталь, а едет она один день — держите запас. Откройте «Склад» и закажите любую деталь.',
+      tab: 'store', hl: '[data-act=buy]', done: e => e === 'buy' || e === 'buy3', skip: () => s.cash < Math.min(...Object.keys(G.PARTS).map(k => G.partPrice(s, k))) },
+    { text: () => 'План готов. Жмите «Рабочий день»: фургоны поедут по заявкам, показ можно пропустить касанием.',
+      hl: '#next', done: e => e === 'day', skip: () => !!s.over },
+    { text: () => 'Это итог дня: кто что сделал и почему изменились деньги и репутация. Посмотрите и жмите «Дальше».',
+      sheet: 'summary', hl: '#sheet [data-act=close]', done: (e, id) => e === 'close' && id === 'summary', skip: () => !sheet || sheet.kind !== 'summary' },
+    { text: () => 'Заявок скоро станет больше, чем рук. Во вкладке «Мастера» — найм, курсы, выходные и фургоны. Откройте её.',
+      hl: 'nav [data-id=staff]', done: (e, id) => e === 'tab' && id === 'staff' },
+    { text: () => 'Карта — ещё и схема фирмы: районы города, а внизу база с комнатами и людьми. Коснитесь любой комнаты или человечка.',
+      tab: 'map', hl: '.scene .room, .scene .who', done: e => e === 'room' || e === 'who' },
+    { text: () => 'Плашки над картой — всё, что просит внимания: сроки, детали, уставшие люди. Касание ведёт туда, где это решается. Дальше сами — удачи!', last: true },
+  ];
+  function tutNext() {
+    if (!s || !s.tut) return;
+    do s.tut.i++; while (TUT[s.tut.i] && TUT[s.tut.i].skip && TUT[s.tut.i].skip());
+    if (!TUT[s.tut.i]) { s.tut = null; toast('Обучение пройдено. Повторить — кнопка «?» вверху', 'good'); }
+  }
+  function tutEvent(e, id) {
+    if (!s || !s.tut) return;
+    const st = TUT[s.tut.i];
+    if (st && st.done && st.done(e, id)) tutNext();
+  }
+  function renderTut() {
+    const el = $('#tut');
+    document.querySelectorAll('.tut-hl').forEach(x => x.classList.remove('tut-hl'));
+    if (s && s.tut && TUT[s.tut.i] && TUT[s.tut.i].skip && TUT[s.tut.i].skip()) { tutNext(); save(); }
+    if (!s || !s.tut || anim) { el.style.display = 'none'; return; }
+    const st = TUT[s.tut.i];
+    // Куда показать: сначала убрать мешающую карточку, потом нужная вкладка, потом сама цель.
+    let hl = st.hl, pre = '';
+    if (sheet && sheet.kind === 'event') { hl = null; pre = 'Сначала решите, что делать с событием. '; }
+    else if (sheet && sheet.kind !== st.sheet && !(st.hl && st.hl.indexOf('#sheet') === 0 && $(st.hl))) {
+      if (st.sheet || st.tab || (st.hl && st.hl.indexOf('#sheet') < 0)) { hl = sheet.kind === 'summary' ? '#sheet [data-act=close]' : '#sheet .x'; pre = 'Закройте карточку. '; }
+    } else if (st.tab && tab !== st.tab && !sheet) { hl = `nav [data-id=${st.tab}]`; }
+    else if (st.sheet && !sheet) { hl = st.back || null; }
+    if (hl) document.querySelectorAll(hl).forEach(x => x.classList.add('tut-hl'));
+    const first = hl && $(hl);
+    if (first && !first.closest('header, .foot, #sheet')) { const r = first.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight - 180) first.scrollIntoView({ block: 'center' }); }
+    el.className = sheet ? 'top' : '';
+    el.innerHTML = `<div class="tb"><div class="row"><b class="acc">${ic('help', 18)}Обучение · ${s.tut.i + 1} из ${TUT.length}</b><button data-act="tutoff" class="lnk">Закрыть</button></div>
+      <p>${pre}${st.text()}</p>
+      <div class="row">${st.last ? btn('tutskip', 'Играть', '', '', false, 'main') : '<button data-act="tutskip" class="lnk">Пропустить шаг</button>'}</div></div>`;
+    el.style.display = 'block';
+  }
+
   function start() {
     $('header').innerHTML = '';
-    $('.foot').style.display = 'none';
+    $('.foot').style.display = 'none'; $('#tut').style.display = 'none';
     $('main').innerHTML = `<div class="card startcard">
       <img class="logo" src="img/logo.png" alt="Вызов принят" width="387" height="200">
       <canvas id="demo" class="px"></canvas>
@@ -320,12 +429,15 @@
   function render() {
     renderSheet();
     if (!s) { start(); setTicker(); return; }
+    if (s.over && s.tut) s.tut = null;
     $('.foot').style.display = 'flex';
     header();
     const over = s.over ? `<div class="card"><h2 class="bad">Банкротство</h2><p>Фирма продержалась ${Math.ceil(s.day / 5)} нед., выполнено заявок: ${s.stats.done}.</p>${btn('reset', 'Начать заново')}</div>` : '';
-    $('main').innerHTML = over + views[tab]();
+    const offer = s.tutOffer && !s.tut ? `<div class="card offer">${ic('help', 36)}<div class="grow"><b>Игра обновилась до версии ${G.VERSION}</b><div class="dim">Появились карта, схема фирмы и объяснения. Показать, что где?</div>
+      <div class="acts">${btn('tutstart', 'Пройти обучение')}${btn('tutno', 'Не надо')}</div></div></div>` : '';
+    $('main').innerHTML = over + offer + views[tab]();
     $('#next').disabled = !!s.over;
-    drawMap(); setTicker();
+    drawMap(); setTicker(); renderTut();
   }
 
   // ---------- Рабочий день ----------
@@ -334,7 +446,8 @@
     const snap = JSON.parse(JSON.stringify(s));
     G.nextDay(s); save();
     sheet = null;
-    const done = () => { open({ kind: 'summary', modal: true }); render(); };
+    const done = () => { open({ kind: 'summary', modal: true }); tutEvent('day'); save(); render(); };
+    $('#tut').style.display = 'none';
     const { k, L } = sceneSize();
     const a = X.makeAnim(L, snap, s.report);
     if (calm || !a.vans.length) return done();
@@ -372,13 +485,19 @@
       loan: () => G.takeLoan(s),
       repay: () => G.repayLoan(s),
       choose: () => G.choose(s, n),
+      givevan: () => G.giveVan(s, n),
     };
-    const good = { hire: 'Принят на работу', buy: 'Заказано, приедет завтра', buy3: 'Заказано 3 шт., приедут завтра', sign: 'Контракт подписан', upg: 'Куплено', office: 'Переехали!', van: 'Фургон куплен', raise: 'Зарплата поднята, настрой лучше', loan: 'Кредит получен', repay: 'Часть долга возвращена' };
+    const good = { hire: 'Принят на работу', buy: 'Заказано, приедет завтра', buy3: 'Заказано 3 шт., приедут завтра', sign: 'Контракт подписан', upg: 'Куплено', office: 'Переехали!', van: 'Фургон куплен', givevan: 'Фургон выдан', raise: 'Зарплата поднята, настрой лучше', loan: 'Кредит получен', repay: 'Часть долга возвращена' };
     let after = null;
     if (name === 'tab') { tab = id; zoneFilter = null; sheet = null; scrollTo(0, 0); }
-    else if (name === 'start') { s = G.newGame($('#cname').value.trim()); tab = 'map'; }
+    else if (name === 'start') { s = G.newGame($('#cname').value.trim()); tab = 'map'; s.tut = { i: 0 }; }
+    else if (name === 'info') open({ kind: 'info', id });
+    else if (name === 'help') open({ kind: 'help' });
+    else if (name === 'tutstart') { s.tut = { i: 0 }; s.tutOffer = false; sheet = null; tab = 'map'; scrollTo(0, 0); }
+    else if (name === 'tutskip') tutNext();
+    else if (name === 'tutoff' || name === 'tutno') { const was = s.tut; s.tut = null; s.tutOffer = false; if (was) toast('Обучение можно пройти заново: кнопка «?» вверху', 'good'); }
     else if (name === 'reset') { if (!s.over && !confirm('Стереть эту партию?')) return; s = null; sheet = null; localStorage.removeItem(KEY); }
-    else if (name === 'close') { const was = sheet; sheet = null; if (was && was.kind === 'summary' && s.event) open({ kind: 'event', modal: true }); }
+    else if (name === 'close') { const was = sheet; sheet = null; if (was && was.kind === 'summary') { id = 'summary'; if (s.event) open({ kind: 'event', modal: true }); } }
     else if (name === 'mark') open({ kind: 'tickets', ids: id.split(',').map(Number) });
     else if (name === 'who') open({ kind: 'who', id: n });
     else if (name === 'room') open({ kind: 'room', id });
@@ -392,7 +511,8 @@
       tab = id; sheet = null; zoneFilter = x && x[0] === 'z' ? x.slice(1) : null;
       after = () => { const el = x && x[0] === 'p' && document.getElementById(x); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('flash'); } else scrollTo(0, 0); };
     }
-    else if (actions[name]) { const err = actions[name](); if (err) toast(err); else if (good[name]) toast(good[name], 'good'); }
+    else if (actions[name]) { const err = actions[name](); if (err) { toast(err); name = ''; } else if (good[name]) toast(good[name], 'good'); }
+    if (s && name) tutEvent(name === 'close' ? 'close' : name, id);
     if (s) save();
     render();
     if (after) after();
@@ -407,7 +527,8 @@
   document.addEventListener('change', e => {
     const el = e.target;
     let err = null;
-    if (el.dataset.ticket) err = G.assign(s, Number(el.dataset.ticket), Number(el.value));
+    if (el.dataset.ticket) { err = G.assign(s, Number(el.dataset.ticket), Number(el.value)); if (!err && Number(el.value)) tutEvent('assign'); }
+    else if (el.dataset.van && el.value) { err = G.giveVan(s, Number(el.dataset.van), Number(el.value)); if (!err) toast('Фургон пересел к другому мастеру', 'good'); }
     else if (el.dataset.train && el.value) err = G.train(s, Number(el.dataset.train), el.value);
     else return;
     if (err) toast(err);
@@ -424,7 +545,7 @@
   let rz;
   addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (!anim) render(); }, 200); });
 
-  window.__game = { get state() { return s; }, get anim() { return !!anim; }, get sheet() { return sheet && sheet.kind; }, render, set state(v) { s = v; save(); render(); } };
+  window.__game = { get state() { return s; }, get anim() { return !!anim; }, get sheet() { return sheet && sheet.kind; }, get tut() { return s && s.tut ? s.tut.i : null; }, get tab() { return tab; }, render, set state(v) { s = v; save(); render(); } };
   if (s && s.event) open({ kind: 'event', modal: true });
   render();
 })();
