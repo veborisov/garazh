@@ -339,6 +339,8 @@
     return out;
   }
 
+  // Фоны комнат из набора art/: по файлу на уровень офиса; пока не загрузились — стены рисует код.
+  const roomArt = [0, 1, 2].map(i => { if (typeof Image === 'undefined') return null; const im = new Image(); im.onload = () => { im.ok = true; if (root.Gfx && root.Gfx.onart) root.Gfx.onart(); }; im.src = 'art/rooms' + i + '.png'; return im; });
   function drawBase(ctx, L, s, f, vansOut) {
     const lv = s.office, R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
     const wall = ['#5e3a30', '#3e5468', '#2c4763'][lv], floor = ['#4a4f57', '#6e5236', '#8795a3'][lv];
@@ -349,25 +351,29 @@
     else if (lv === 1) { R(0, y0 + 3, L.W, 6, '#56687a'); R(0, y0 + 2, L.W, 1, PAL.w); R(0, y0 + 8, L.W, 1, '#2b3746'); }
     else { R(0, y0 + 2, L.W, 7, '#3b6ea5'); R(0, y0 + 1, L.W, 1, PAL.c); for (let x = 3; x < L.W; x += 12) R(x, y0 + 4, 8, 3, PAL.c); R(L.W - 9, y0 - 7, 1, 9, PAL.g); R(L.W - 8, y0 - 7, 5, 3, PAL.y); }
     if (s.upgrades.gps) { const gx = L.W - 22; R(gx + 2, y0 - 3, 1, 5, PAL.g); R(gx, y0 - 5, 5, 2, PAL.w); R(gx + 1, y0 - 3, 3, 1, PAL.W); if (f % 4 < 2) R(gx + 2, y0 - 7, 1, 1, PAL.r); }
-    for (const [k] of ROOMS) {
+    const bg = roomArt[lv] && roomArt[lv].ok ? roomArt[lv] : null;
+    ROOMS.forEach(([k], ri) => {
       const r = L.rooms[k], fy = r.y + r.h - 5;
+      if (bg) ctx.drawImage(bg, ri % 3 * 80, (ri / 3 | 0) * 36, r.w, 36, r.x, r.y, r.w, 36);
+      else {
       R(r.x, r.y, r.w, r.h, wall);
       if (lv === 0) for (let yy = r.y + 3; yy < fy; yy += 4) { R(r.x, yy, r.w, 1, '#4a2c25'); for (let x = r.x + ((yy / 4 | 0) % 2) * 4; x < r.x + r.w; x += 8) R(x, yy - 3, 1, 3, '#4a2c25'); }
       else if (lv === 1) R(r.x, r.y, r.w, 2, '#4d667d');
       else for (let x = r.x + 7; x < r.x + r.w; x += 9) R(x, r.y, 1, r.h - 5, '#27405a');
       R(r.x, fy, r.w, 5, floor); R(r.x, fy, r.w, 1, '#00000033');
       if (lv === 2) for (let x = r.x; x < r.x + r.w; x += 6) R(x, fy + 1, 3, 4, '#7a8795');
+      }
       const cx = r.x + (r.w >> 1);
       if (k === 'garage') {
-        R(r.x + 3, r.y + 9, r.w - 7, fy - r.y - 9, '#232c38');
-        for (let yy = r.y + 9; yy < fy; yy += 3) R(r.x + 3, yy, r.w - 7, 1, '#2f3a48');
+        if (!bg) { R(r.x + 3, r.y + 9, r.w - 7, fy - r.y - 9, '#232c38');
+        for (let yy = r.y + 9; yy < fy; yy += 3) R(r.x + 3, yy, r.w - 7, 1, '#2f3a48'); }
         const home = Math.max(0, s.vans - vansOut), fit = Math.max(1, Math.floor((r.w - 14) / 23));
         for (let i = 0; i < Math.min(home, fit); i++) put(ctx, SPR.van, r.x + 2 + i * 23, fy - 12);
         if (s.upgrades.gps) { R(r.x + r.w - 9, r.y + 2, 6, 5, PAL.K); R(r.x + r.w - 8, r.y + 3, 4, 3, PAL.n); R(r.x + r.w - 7 + f % 3, r.y + 4, 1, 1, PAL.r); }
       } else if (k === 'crew') {
         R(r.x + 2, fy - 9, 20, 3, PAL.P); R(r.x + 2, fy - 6, 20, 5, PAL.p); R(r.x + 2, fy - 1, 2, 1, PAL.K); R(r.x + 20, fy - 1, 2, 1, PAL.K);
         R(r.x + r.w - 9, fy - 12, 6, 12, PAL.d); R(r.x + r.w - 8, fy - 10, 4, 3, PAL.K); R(r.x + r.w - 7, fy - 5, 2, 3, PAL.w); R(r.x + r.w - 8, fy - 11, 1, 1, f % 2 ? PAL.r : PAL.R);
-        R(cx - 3, r.y + 5, 9, 7, PAL.e); R(cx - 2, r.y + 6, 3, 2, PAL.r); R(cx - 2, r.y + 9, 7, 1, PAL.G);
+        if (!bg) { R(cx - 3, r.y + 5, 9, 7, PAL.e); R(cx - 2, r.y + 6, 3, 2, PAL.r); R(cx - 2, r.y + 9, 7, 1, PAL.G); }
       } else if (k === 'store') {
         const keys = Object.keys(G.PARTS), cols = [PAL.b, PAL.n, PAL.w, PAL.c, PAL.y], cw = Math.floor((r.w - 4) / keys.length);
         R(r.x + 2, fy - 1, r.w - 4, 1, PAL.T);
@@ -399,7 +405,7 @@
         R(cx - 12, r.y + 4, 24, 12, PAL.T); R(cx - 11, r.y + 5, 22, 10, PAL.M); R(cx - 8, r.y + 7, 9, 1, PAL.w); R(cx - 8, r.y + 10, 14, 1, PAL.W); R(cx - 8, r.y + 12, 6, 1, PAL.W);
       }
       R(r.x + r.w - 1, r.y, 1, r.h, '#0b0f14');
-    }
+    });
     R(0, L.rooms.disp.y, L.W, 1, '#0b0f14'); R(0, L.H - 2, L.W, 2, '#0b0f14');
   }
 

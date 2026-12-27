@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.4';
+  const VERSION = '0.5';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -44,7 +44,7 @@
     { name: 'Sandusky Fun Park',     dev: 'any', miles: 61, zone: 'lake', kind: 'park', slot: 1 },
   ];
 
-  // Районы: где клиент стоит на схеме. На правила влияют только мили.
+  // Районы: где клиент стоит на схеме. Вторая заявка мастера в том же районе — «по пути»: дорога короче (RULES.NEAR).
   const ZONES = {
     center: { name: 'Центр' }, east: { name: 'Ист-Сайд' }, lake: { name: 'Берег Эри' },
     parma: { name: 'Парма' }, akron: { name: 'Акрон' },
@@ -84,7 +84,7 @@
   const LAST = ['Novak', 'Carter', 'Reyes', 'Kowalski', 'Brooks', 'Nguyen', 'Miller', 'Patel', 'Sullivan', 'Jackson', 'Horvat', 'Lee', 'Bennett', 'Diaz'];
 
   // Правила в числах: ими пользуются и расчёт, и объяснения на экране.
-  const RULES = { DEBT_LIMIT: -8000, WIN_CASH: 150000, WIN_REP: 80, REP_FAIL: 1.5, REP_LATE: 0.5, REP_LATE_CONTRACT: 2.5, FINE: 250, VAN_WEEKLY: 90, BOSS_RIDE: 0.15 };
+  const RULES = { DEBT_LIMIT: -8000, WIN_CASH: 150000, WIN_REP: 80, REP_FAIL: 1.5, REP_LATE: 0.5, REP_LATE_CONTRACT: 2.5, FINE: 250, VAN_WEEKLY: 90, BOSS_RIDE: 0.15, NEAR: 0.3, RUSH: 1.6, EVENT_CHANCE: 0.14, EVENT_FROM: 5, EVENT_PAUSE: 40 };
   const repGain = diff => 0.5 + diff * 0.2;
   const demand = s => 1.6 + s.rep / 16;
   const maxDiff = s => s.rep < 20 ? 2 : s.rep < 40 ? 3 : 4;
@@ -121,7 +121,7 @@
       parts: { reader: 1, dispenser: 0, printer: 2, screen: 0, pinpad: 1 }, orders: [],
       staff: [], market: [], tickets: [], log: [], nextId: 0, over: null,
       stats: { done: 0, failed: 0, late: 0, earned: 0 }, week: { income: 0, costs: 0 }, lastWeek: null,
-      history: [], event: null, report: null, tut: null, boss: null, leads: 0,
+      history: [], event: null, report: null, tut: null, boss: null, leads: 0, later: [], evlog: {},
     };
     const first = makePerson(s, 8);
     first.salary = 620;
@@ -167,7 +167,17 @@
     });
   }
 
-  const travelHours = (s, t) => (t.miles / 30) * (s.upgrades.gps ? 0.66 : 1) + 0.25;
+  // near — мастер уже едет в этот район по другой заявке: дорога общая.
+  const travelHours = (s, t, near) => (t.miles / 30) * (s.upgrades.gps ? 0.66 : 1) * (near ? RULES.NEAR : 1) + 0.25;
+  // «По пути»: в очереди мастера раньше этой заявки уже есть заявка того же района.
+  function isNear(s, tech, t) {
+    for (const id of tech.queue) {
+      if (id === t.id) return false;
+      const q = s.tickets.find(x => x.id === id);
+      if (q && q.zone === t.zone) return true;
+    }
+    return false;
+  }
 
   function chance(tech, t) {
     const c = 0.62 + (tech[t.skill] - t.diff * 18) / 80 - tech.fatigue / 400 + (tech.morale - 70) / 500 + (tech.boss ? RULES.BOSS_RIDE : 0);
@@ -175,9 +185,9 @@
   }
 
   // Сколько часов займёт заявка у этого мастера вместе с дорогой.
-  function jobHours(s, tech, t) {
+  function jobHours(s, tech, t, near) {
     const speed = 1.35 - tech[t.skill] / 140;
-    return travelHours(s, t) + t.hours * speed;
+    return travelHours(s, t, near == null ? isNear(s, tech, t) : near) + t.hours * speed;
   }
 
   const queuedHours = (s, tech) => tech.queue.reduce((sum, id) => {
@@ -237,7 +247,7 @@
         if (queuedHours(s, p) + jobHours(s, p, t) > DAY_HOURS + 1) continue;
         const c = chance(p, t);
         if (c < 0.45) continue;
-        const score = c - queuedHours(s, p) / 40;
+        const score = c - queuedHours(s, p) / 40 + (isNear(s, p, t) ? 0.08 : 0);   // по пути — чуть охотнее
         if (score > bestScore) { bestScore = score; best = p; }
       }
       if (best) assign(s, t.id, best.id);
@@ -246,11 +256,13 @@
 
   const partPrice = (s, key) => Math.round(PARTS[key].price * (s.upgrades.lab ? 0.65 : 1));
 
-  function buyPart(s, key) {
-    const price = partPrice(s, key);
+  const rushPrice = (s, key) => Math.round(partPrice(s, key) * RULES.RUSH);
+  // Обычный заказ едет день. rush — курьером сегодня же, но дороже.
+  function buyPart(s, key, rush) {
+    const price = rush ? rushPrice(s, key) : partPrice(s, key);
     if (s.cash < price) return 'Не хватает денег';
     money(s, -price);
-    s.orders.push({ part: key, day: s.day + 1 });
+    if (rush) s.parts[key]++; else s.orders.push({ part: key, day: s.day + 1 });
     return null;
   }
 
@@ -386,6 +398,7 @@
   function work(s, p) {
     let hours = DAY_HOURS;
     let worked = 0;
+    const been = new Set();   // районы, где мастер сегодня уже был
     for (const id of [...p.queue]) {
       if (hours <= 0.01) break;
       const t = s.tickets.find(x => x.id === id);
@@ -398,8 +411,10 @@
           continue;
         }
         if (t.part) s.parts[t.part]--;
-        t.left = jobHours(s, p, t);
+        t.left = jobHours(s, p, t, been.has(t.zone));
+        if (been.has(t.zone)) t.near = true;
       }
+      been.add(t.zone);
       const spent = Math.min(hours, t.left);
       t.left -= spent; hours -= spent; worked += spent;
       const trip = { tech: p.id, tid: t.id, client: t.client, zone: t.zone, miles: t.miles, contract: t.contract, res: 'go', pay: 0 };
@@ -428,7 +443,7 @@
       s.rep = clamp(s.rep - RULES.REP_FAIL, 0, 100); s.report.why.fail += RULES.REP_FAIL;
       p[t.skill] = clamp(p[t.skill] + 0.6, 0, 99);
       p.morale = clamp(p.morale - 3, 0, 100);
-      t.tech = null; t.left = null;
+      t.tech = null; t.left = null; delete t.near;
       note(s, 'Не получилось (' + p.name + '): ' + t.client + ' («' + t.fault + '»). Нужен повторный выезд.', 'bad');
       return false;
     }
@@ -465,7 +480,7 @@
   // События с выбором. def — что случится, если игрок не решил до следующего дня.
   const EVENTS = {
     storm: {
-      ic: 'storm', title: 'Гроза над озером Эри', def: 0,
+      img: 'ev_storm', ic: 'storm', title: 'Гроза над озером Эри', def: 0,
       text: () => 'В городе посыпались терминалы, телефон не умолкает.',
       opts: [
         { label: () => 'Берём всё: +3 заявки', run(s) { for (let i = 0; i < 3; i++) spawnTicket(s); note(s, 'Гроза: взяли три срочные заявки.'); } },
@@ -473,7 +488,7 @@
       ],
     },
     van: {
-      ic: 'van', title: 'Фургон встал на I-90', def: 0,
+      img: 'ev_van', ic: 'van', title: 'Фургон встал на I-90', def: 0,
       text: d => 'Автосервис просит $' + d.bill + ' за ремонт.',
       opts: [
         { label: d => 'Оплатить сервис: $' + d.bill, run(s, d) { money(s, -d.bill); note(s, 'Фургон сломался на I-90: ремонт $' + d.bill + '.', 'bad'); } },
@@ -486,7 +501,7 @@
       ],
     },
     paper: {
-      ic: 'news', title: 'Звонит местная газета', def: 0,
+      img: 'ev_paper', ic: 'news', title: 'Звонит местная газета', def: 0,
       text: () => 'Хотят написать про фирму, которая чинит всё за день.',
       opts: [
         { label: () => 'Дать интервью: репутация +4', run(s) { s.rep = clamp(s.rep + 4, 0, 100); note(s, 'Про вас хорошо написала местная газета: репутация +4.', 'good'); } },
@@ -497,7 +512,7 @@
       ],
     },
     poach: {
-      ic: 'poach', title: 'Конкуренты переманивают', def: 2,
+      img: 'ev_poach', ic: 'poach', title: 'Конкуренты переманивают', def: 2,
       text: (d, s) => { const p = s.staff.find(x => x.id === d.tech); return (p ? p.name : 'Мастер') + ': пришло предложение от другой фирмы.'; },
       opts: [
         { label: () => 'Поднять зарплату на 10%', run(s, d) { if (raise(s, d.tech)) return null; const p = s.staff.find(x => x.id === d.tech); note(s, p.name + ': зарплата выше, остаётся с вами.', 'good'); } },
@@ -514,7 +529,7 @@
       ],
     },
     night: {
-      ic: 'moon', title: 'Ночной вызов', def: 1,
+      img: 'ev_night', ic: 'moon', title: 'Ночной вызов', def: 1,
       text: () => 'В боулинге посреди турнира встала касса. Платят втройне, но ехать надо сейчас.',
       opts: [
         { label: () => 'Отправить мастера: +$420, устанет', run(s, d) {
@@ -525,20 +540,132 @@
         { label: () => 'Отказаться', run(s) { note(s, 'От ночного вызова отказались.'); } },
       ],
     },
+    lock: {
+      img: 'cl_bank', ic: 'bank', title: 'Заперт в тамбуре', def: 0,
+      text: (d, s) => who(s, d) + ': замок сервисной комнаты банка захлопнулся за спиной. Телефон на 4%.',
+      opts: [
+        { label: () => 'Вызвать слесаря: $220', run(s, d) { if (s.cash < 220) return 'Не хватает денег'; money(s, -220); note(s, 'Слесарь открыл сервисную комнату (' + who(s, d) + '): $220.'); } },
+        { label: () => 'Ждать охрану банка: мастер устанет и расстроится', run(s, d) { tweak(s, d, -6, 15); note(s, who(s, d) + ': три часа взаперти до прихода охраны.', 'bad'); } },
+        { label: () => 'Звонить 911: бесплатно, но попадёте в новости (репутация −2)', run(s, d) { addRep(s, -2); note(s, 'Мастера из банка доставали спасатели. В новостях посмеялись: репутация −2.', 'bad'); } },
+      ],
+    },
+    plug: {
+      img: 'cl_shop', ic: 'plug', title: 'Выдернутая вилка', def: 1,
+      text: () => 'Приехали на «мёртвый терминал», а уборщица просто выдернула шнур.',
+      opts: [
+        { label: () => 'Выставить полный вызов: +$120, репутация −2', run(s) { money(s, 120); addRep(s, -2); note(s, 'За воткнутую вилку взяли как за ремонт: +$120, репутация −2.'); } },
+        { label: () => 'Не брать денег: репутация +2', run(s, d) { addRep(s, 2); tweak(s, d, 0, 5); note(s, 'Вилку воткнули бесплатно. Хозяин магазина запомнил: репутация +2.', 'good'); } },
+      ],
+    },
+    latte: {
+      img: 'cl_diner', ic: 'pinpad', title: 'Латте в PIN-паде', def: 2,
+      text: () => 'Бариста пролил на клавиатуру большой латте с сиропом.',
+      opts: [
+        { label: (d, s) => 'Поставить новый со склада: +$320' + (s.parts.pinpad < 1 ? ' (PIN-пада нет)' : ''), run(s) { if (s.parts.pinpad < 1) return 'На складе нет PIN-пада'; s.parts.pinpad--; money(s, 320); note(s, 'Залитый PIN-пад заменили новым: +$320.', 'good'); } },
+        { label: () => 'Отмыть и просушить: +$150, может вернуться', run(s, d) { money(s, 150); tweak(s, d, 0, 8); s.later.push({ day: s.day + 3, p: 0.35, rep: -3, text: 'Отмытый PIN-пад в кафе снова залип: репутация −3' }); note(s, 'PIN-пад отмыли от сиропа: +$150.'); } },
+        { label: () => 'Отказать, пока не купят свой: репутация −1', run(s) { addRep(s, -1); note(s, 'Кафе осталось с залитым PIN-падом: репутация −1.'); } },
+      ],
+    },
+    used: {
+      ic: 'reader', title: 'Детали «с рук»', def: 2,
+      text: () => 'Знакомый предлагает пять картридеров без гарантии по $60.',
+      opts: [
+        { label: () => 'Взять все пять: $300', run(s) { if (s.cash < 300) return 'Не хватает денег'; money(s, -300); s.parts.reader += 5; s.later.push({ day: s.day + 7, p: 0.4, rep: -4, text: 'Картридер «с рук» отказал у клиента: репутация −4' }); note(s, 'Куплено пять картридеров с рук: $300.'); } },
+        { label: () => 'Взять два проверенных: $180', run(s) { if (s.cash < 180) return 'Не хватает денег'; money(s, -180); s.parts.reader += 2; note(s, 'Куплено два проверенных картридера: $180.'); } },
+        { label: () => 'Не связываться', run(s) { note(s, 'От деталей «с рук» отказались.'); } },
+      ],
+    },
+    fine: {
+      ic: 'van', title: 'Штраф на лобовом', def: 0,
+      text: (d, s) => 'Пока ' + who(s, d) + ' в банке, фургон получил квитанцию за пожарный гидрант: $150.',
+      opts: [
+        { label: () => 'Платит фирма: $150, настрой +3', run(s, d) { money(s, -150); tweak(s, d, 3, 0); note(s, 'Штраф за парковку оплатила фирма: $150.'); } },
+        { label: () => 'Пополам: $75, настрой −5', run(s, d) { money(s, -75); tweak(s, d, -5, 0); note(s, 'Штраф за парковку поделили пополам: $75.'); } },
+        { label: () => 'Платит мастер: настрой −14', run(s, d) { tweak(s, d, -14, 0); note(s, who(s, d) + ': штраф за парковку из своего кармана. Обида надолго.', 'bad'); } },
+      ],
+    },
+    bday: {
+      ic: 'heart', title: 'День рождения', def: 2,
+      text: (d, s) => who(s, d) + ': сегодня праздник, а заявок полно.',
+      opts: [
+        { label: () => 'Отпустить: выходной сегодня, настрой +12', run(s, d) { const p = s.staff.find(x => x.id === d.tech); if (p && !p.course) { release(s, p); p.rest = true; } tweak(s, d, 12, 0); note(s, who(s, d) + ': выходной в день рождения.', 'good'); } },
+        { label: () => 'Торт вечером и премия: $120, настрой +7', run(s, d) { if (s.cash < 120) return 'Не хватает денег'; money(s, -120); tweak(s, d, 7, 0); note(s, 'Торт и премия имениннику (' + who(s, d) + '): $120.', 'good'); } },
+        { label: () => 'Обычный день: настрой −8', run(s, d) { tweak(s, d, -8, 0); note(s, who(s, d) + ': про день рождения никто не вспомнил.', 'bad'); } },
+      ],
+    },
+    review: {
+      img: 'cl_bowling', ic: 'rep', title: 'Отзыв в одну звезду', def: 2,
+      text: () => 'Владелец боулинга пишет в сети, что мастер «только перезагрузил и взял деньги».',
+      opts: [
+        { label: () => 'Вернуть деньги: $180, репутация +1', run(s) { if (s.cash < 180) return 'Не хватает денег'; money(s, -180); addRep(s, 1); note(s, 'Боулингу вернули $180, отзыв исправлен: репутация +1.'); } },
+        { label: () => 'Ответить по пунктам (как повезёт: +3 или −4)', run(s) { if (rnd(s) < 0.5) { addRep(s, 3); note(s, 'Ваш спокойный ответ на отзыв понравился людям: репутация +3.', 'good'); } else { addRep(s, -4); note(s, 'Спор под отзывом затянулся и выглядел некрасиво: репутация −4.', 'bad'); } } },
+        { label: () => 'Промолчать: репутация −2', run(s) { addRep(s, -2); note(s, 'Отзыв в одну звезду остался без ответа: репутация −2.', 'bad'); } },
+      ],
+    },
+    defer: {
+      img: 'cl_gas', ic: 'gas', title: 'Клиент платит потом', def: 1,
+      text: () => 'Заправка просит отсрочку по крупному счёту на $650.',
+      opts: [
+        { label: () => 'Дать две недели: $650 потом (могут и не заплатить)', run(s) { s.later.push({ day: s.day + 10, p: 0.8, cash: 650, text: 'Заправка оплатила старый счёт: +$650', miss: 'Заправка так и не оплатила счёт на $650' }); note(s, 'Заправке дали отсрочку на две недели.'); } },
+        { label: () => 'Взять сейчас половину: +$300', run(s) { money(s, 300); note(s, 'Заправка заплатила половину счёта: +$300.'); } },
+        { label: () => 'Требовать всё: +$650, репутация −4', run(s) { money(s, 650); addRep(s, -4); note(s, 'Заправка заплатила всё, но со скандалом: +$650, репутация −4.'); } },
+      ],
+    },
+    update: {
+      img: 'cl_pharmacy', ic: 'moon', title: 'Ночное обновление', def: 1,
+      text: () => 'Сеть аптек просит обновить софт на кассах, пока закрыто.',
+      opts: [
+        { label: () => 'Согласиться: +$500, мастер сильно устанет', run(s, d) { money(s, 500); tweak(s, d, 0, 30); note(s, 'Ночное обновление в аптеках (' + who(s, d) + '): +$500.', 'good'); } },
+        { label: () => 'Днём по обычной цене: заявка, репутация −1', run(s) { addRep(s, -1); spawnTicket(s); note(s, 'Аптекам предложили дневное время: недовольны, но заявку оставили.'); } },
+        { label: () => 'Отдать субподрядчику: +$150', run(s) { money(s, 150); note(s, 'Ночное обновление отдали субподрядчику: +$150.'); } },
+      ],
+    },
+    fair: {
+      img: 'cl_mall', ic: 'news', title: 'Ярмарка бизнеса', def: 2,
+      text: () => 'Стенд на городской выставке, один день.',
+      opts: [
+        { label: () => 'Поставить стенд: $300, репутация +4, завтра +2 заявки', run(s, d) { if (s.cash < 300) return 'Не хватает денег'; money(s, -300); addRep(s, 4); s.leads += 2; tweak(s, d, 0, 10); note(s, 'Стенд на ярмарке бизнеса: $300, репутация +4.', 'good'); } },
+        { label: () => 'Раздать визитки: $100, завтра +1 заявка', run(s) { if (s.cash < 100) return 'Не хватает денег'; money(s, -100); s.leads += 1; note(s, 'На ярмарке раздали визитки: $100.'); } },
+        { label: () => 'Пропустить', run(s) { note(s, 'Ярмарку бизнеса пропустили.'); } },
+      ],
+    },
   };
+  const who = (s, d) => { const p = s.staff.find(x => x.id === d.tech); return p ? p.name : 'Мастер'; };
+  const addRep = (s, v) => { s.rep = clamp(s.rep + v, 0, 100); };
+  function tweak(s, d, morale, fatigue) {
+    const p = s.staff.find(x => x.id === d.tech);
+    if (p) { p.morale = clamp(p.morale + morale, 0, 100); p.fatigue = clamp(p.fatigue + fatigue, 0, 100); }
+  }
 
+  // Событие не чаще раза в два дня; одно и то же — не раньше чем через EVENT_PAUSE дней.
   function randomEvent(s) {
-    if (s.day < 8 || s.event || !s.staff.length || rnd(s) > 0.05) return;
-    const id = pick(s, Object.keys(EVENTS));
-    if (id === 'poach' && s.staff.length < 2) return;
+    if (s.day < RULES.EVENT_FROM || s.event || !s.staff.length || s.evlast === s.day - 1 || rnd(s) > RULES.EVENT_CHANCE) return;
+    const ids = Object.keys(EVENTS).filter(id => !(s.evlog[id] && s.day - s.evlog[id] < RULES.EVENT_PAUSE) && !(id === 'poach' && s.staff.length < 2));
+    if (!ids.length) return;
+    const id = pick(s, ids);
     const p = pick(s, s.staff);
     s.event = { id, d: { bill: rint(s, 300, 1200), tech: p.id } };
+    s.evlog[id] = s.day; s.evlast = s.day;
+  }
+
+  // Отложенные последствия решений: сбываются с шансом p, попадают в итог дня.
+  function runLater(s, R) {
+    const due = s.later.filter(l => l.day <= s.day);
+    s.later = s.later.filter(l => l.day > s.day);
+    for (const l of due) {
+      if (rnd(s) >= l.p) { if (l.miss) { note(s, l.miss + '.', 'bad'); R.notes.push({ ic: 'cross', text: l.miss }); } continue; }
+      if (l.cash) money(s, l.cash);
+      if (l.rep) addRep(s, l.rep);
+      const good = (l.cash || 0) >= 0 && (l.rep || 0) >= 0;
+      note(s, l.text + '.', good ? 'good' : 'bad');
+      R.notes.push({ ic: good ? 'check' : 'warn', text: l.text });
+    }
   }
 
   function eventView(s) {
     if (!s.event) return null;
     const E = EVENTS[s.event.id];
-    return { ic: E.ic, title: E.title, text: E.text(s.event.d, s), opts: E.opts.map(o => o.label(s.event.d, s)) };
+    return { id: s.event.id, img: E.img || null, ic: E.ic, title: E.title, text: E.text(s.event.d, s), opts: E.opts.map(o => o.label(s.event.d, s)) };
   }
 
   function choose(s, i) {
@@ -702,6 +829,8 @@
     for (const p of d.staff.concat(d.market || [])) if (p.rest == null) p.rest = false;
     for (const k of ['event', 'report', 'tut', 'boss']) if (d[k] === undefined) d[k] = null;
     if (d.leads == null) d.leads = 0;
+    if (!Array.isArray(d.later)) d.later = [];
+    if (!d.evlog) d.evlog = {};
     if (d.report && !d.report.why) Object.assign(d.report, { why: { ok: 0, fail: 0, late: 0 }, gas: 0, jobs: 0, fines: 0 });
     if (d.staff.every(p => p.van == null)) d.staff.forEach((p, i) => { p.van = i < d.vans; });
     for (const p of d.staff.concat(d.market || [])) if (p.van == null) p.van = false;
@@ -718,6 +847,7 @@
     if (s.upgrades.dispatcher) autoAssign(s);
     const R = s.report = { wonBefore: !!s.won, day: s.day, cash0: s.cash, rep0: s.rep, trips: [], late: [], notes: [], rest: [], pay: null, why: { ok: 0, fail: 0, late: 0 }, gas: 0, jobs: 0, fines: 0, boss: s.boss };
     fillVans(s);
+    runLater(s, R);
 
     for (const p of s.staff) {
       if (p.course) {
@@ -786,7 +916,7 @@
   const api = {
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, ZONES, COURSES, OFFICES, UPGRADES, CONTRACTS, VAN_PRICE,
     newGame, nextDay, assign, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
-    buyPart, partPrice, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
+    buyPart, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
     spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, weeklyCosts, techState, problems, migrate, zoneOf,
   };
   if (typeof module !== 'undefined') module.exports = api;
