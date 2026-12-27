@@ -22,34 +22,39 @@ body{margin:0;min-height:100vh;min-height:100dvh;display:flex;align-items:center
 main{width:min(96vw,225vh - 440px);padding:.8vh 0}
 .top{display:flex;align-items:center;justify-content:center;gap:16px;text-align:left}
 .hero{width:auto;height:8.5vh}
-h1{font-size:clamp(20px,3.6vh,36px);line-height:1.2;margin:0}
+h1{font-size:clamp(20px,3.6vh,36px);line-height:1.2;margin:0;font-weight:500;color:#cdd3de}
 p{margin:0;color:#aab2c0}
 .top p{font-size:clamp(13px,2vh,18px)}
-h2{font-size:clamp(16px,2.7vh,26px);line-height:1.3;margin:1vh 0 .9vh}
+/* значки «где работает»: на плитках и расшифровка в шапке */
+.on{flex:none;display:flex;gap:5px;color:#8f99ab}
+.on svg,.leg svg{display:block;width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.top .leg{display:flex;gap:14px;margin-left:14px;color:#8f99ab;font-size:clamp(12px,1.8vh,15px);white-space:nowrap}
+.leg span{display:flex;align-items:center;gap:5px}
+h2{font-size:clamp(15px,2.3vh,22px);line-height:1.3;margin:1vh 0 .9vh;font-weight:400;color:#aab2c0}
 h2 .grp{vertical-align:middle;margin-left:8px;padding:2px 9px;font-size:14px}
-button{border:1px solid #46506a;border-radius:8px;background:none;color:#ffd66b;font:14px system-ui,sans-serif;cursor:pointer}
+button{border:1px solid #46506a;border-radius:8px;background:none;color:#d8bf7c;font:14px system-ui,sans-serif;cursor:pointer}
 .groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(18px,3vh,36px)}
 .proj{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:var(--g)}
 .proj>*{position:relative;display:block;background:#222836;border:1px solid #323a4c;border-radius:12px;overflow:hidden;transition:transform .15s,border-color .15s}
 .proj a{color:inherit;text-decoration:none}
-.proj>*:hover,.proj>*:focus-within,.proj>*:focus-visible{transform:translateY(-3px);border-color:#ffd66b}
+.proj>*:hover,.proj>*:focus-within,.proj>*:focus-visible{transform:translateY(-3px);border-color:#d8bf7c}
 .proj img{display:block;width:100%;height:var(--ih,auto);aspect-ratio:16/10;object-fit:cover}
 .proj b,.proj span{display:block;padding:0 10px;text-align:left;white-space:nowrap}
-.proj b{position:relative;height:var(--th);line-height:var(--th);font-size:clamp(13px,2.5vh,22px)}
-.proj span{height:var(--sh);line-height:1.2;color:#aab2c0;font-size:clamp(13px,1.75vh,17px);overflow:hidden;text-overflow:ellipsis}
-.proj .v{position:absolute;bottom:calc(100% + 6px);right:6px;padding:2px 7px;border-radius:7px;background:#12161fd9;color:#ffd66b;font:600 12px/1.3 system-ui,sans-serif}
+.proj b{position:relative;display:flex;align-items:center;justify-content:space-between;gap:6px;height:var(--th);line-height:var(--th);font-size:clamp(13px,2.2vh,20px);font-weight:400;color:#c3cad6}
+.proj span{height:var(--sh);line-height:1.2;color:#8f99ab;font-size:clamp(13px,1.75vh,17px);overflow:hidden;text-overflow:ellipsis}
+.proj .v{position:absolute;bottom:calc(100% + 6px);right:6px;padding:2px 7px;border-radius:7px;background:#12161fd9;color:#aab2c0;font:400 12px/1.3 system-ui,sans-serif}
 .proj .lnk{position:absolute;top:6px;right:6px;display:flex;gap:5px}
-.lnk a{padding:2px 8px;border:1px solid #46506a;background:#12161fd9;border-radius:8px;color:#ffd66b;font-size:13px}
-.lnk a:hover,.lnk a:focus-visible,.ch a:hover,.ch a:focus-visible,button:hover,button:focus-visible{border-color:#ffd66b}
+.lnk a{padding:2px 8px;border:1px solid #46506a;background:#12161fd9;border-radius:8px;color:#d8bf7c;font-size:13px}
+.lnk a:hover,.lnk a:focus-visible,.ch a:hover,.ch a:focus-visible,button:hover,button:focus-visible{border-color:#d8bf7c}
 .ch{display:grid;grid-template-columns:1.75fr 1.1fr 1fr .75fr;gap:var(--g)}
 .ch div{display:flex;align-items:center;justify-content:center;gap:10px;padding:1vh 8px;background:#222836;border:1px solid #323a4c;border-radius:12px;text-align:left}
 .ch img,.ch .ico{flex:none;width:7.5vh;height:7.5vh;border-radius:50%}
 .ch .ico{background:#323a4c;font-size:3.7vh;line-height:7.5vh;text-align:center}
-.ch b{display:block;font-size:clamp(13px,2.1vh,19px);line-height:1.2;color:#eef1f6}
-.ch a,.ch button{display:inline-block;white-space:nowrap;margin:.7vh 5px 0 0;padding:3px 9px;border:1px solid #46506a;border-radius:8px;color:#ffd66b;text-decoration:none;font-size:14px;line-height:1.35}
+.ch b{display:block;font-size:clamp(13px,2.1vh,19px);line-height:1.2;font-weight:400;color:#c3cad6}
+.ch a,.ch button{display:inline-block;white-space:nowrap;margin:.7vh 5px 0 0;padding:3px 9px;border:1px solid #46506a;border-radius:8px;color:#d8bf7c;text-decoration:none;font-size:14px;line-height:1.35}
 .pop{width:min(90vw,340px);background:#222836;color:#eef1f6;border:1px solid #46506a;border-radius:14px;padding:16px;text-align:center}
 .pop::backdrop{background:#000a}
-.pop a{display:block;margin:8px 0 0;padding:10px;border:1px solid #46506a;border-radius:8px;color:#ffd66b;text-decoration:none}
+.pop a{display:block;margin:8px 0 0;padding:10px;border:1px solid #46506a;border-radius:8px;color:#d8bf7c;text-decoration:none}
 .pop button{margin:8px 0 0;padding:5px 9px}
 #groups{width:min(94vw,360px);max-height:96vh;overflow:auto;padding:12px}
 #groups p{display:flex;align-items:center;gap:6px;margin:5px 0 0;text-align:left;font-size:15px;break-inside:avoid}
@@ -66,24 +71,24 @@ main{width:min(96vw,66vh);padding:.5vh 0}
 .groups{display:block}
 .hero{height:5.5vh}
 h1{font-size:clamp(17px,2.6vh,30px)}
-.top{gap:10px}.top p{display:none}
+.top{gap:10px}.top p{display:none}.top .leg{gap:9px;margin-left:4px;font-size:clamp(11.5px,min(1.7vh,3.1vw),16px)}.leg span{gap:3px}.on{gap:4px}
 h2{font-size:clamp(14px,2.2vh,22px);margin:.7vh 0 .5vh}
 h2 .grp{padding:1px 8px;font-size:13px}
-.proj b{font-size:clamp(13px,2vh,20px);padding:0 7px}
+.proj b{font-size:clamp(13px,min(2vh,3.9vw),20px);padding:0 7px}
 .proj .v{right:4px;bottom:calc(100% + 4px);padding:1px 5px;font-size:11px}
 .proj .lnk{top:4px;right:4px;gap:4px}.lnk a{padding:2px 6px;font-size:11px}
-.ch{gap:5px;grid-template-columns:1.6fr 1.05fr 1fr .8fr}
+.ch{gap:5px;grid-template-columns:minmax(0,1.7fr) minmax(0,1.1fr) minmax(0,1fr) minmax(0,.85fr)}
 .ch div{padding:.5vh 2px;gap:2px}
 .ch img,.ch .ico{width:4vh;height:4vh;line-height:4vh;font-size:2vh}
-.ch b{font-size:clamp(10px,1.6vh,17px)}
-.ch a,.ch button{margin:3px 1px 0;padding:2px 5px;font-size:clamp(10.5px,1.5vh,14px)}
+.ch b{font-size:clamp(10px,min(1.6vh,2.9vw),17px)}
+.ch a,.ch button{margin:3px 1px 0;padding:2px 5px;font-size:clamp(10.5px,min(1.5vh,2.9vw),14px)}
 }
 @media (min-width:600px) and (max-aspect-ratio:1/1){.lnk a{padding:2px 8px;font-size:13px}}
 /* телефон лёжа: по четыре в ряд */
 @media (max-height:500px) and (min-aspect-ratio:1/1){
 :root{--n:4;--g:5px;--ih:calc(50vh - 98px);--th:20px}
 main{width:96vw;padding:0}
-.hero,.top p{display:none}
+.hero,.top p{display:none}.top .leg{font-size:12px}
 h1{font-size:17px}h2{font-size:14px;margin:.6vh 0}h2 .grp{padding:0 7px;font-size:12px}
 .groups{display:block}
 .proj b{font-size:13px;padding:0 6px}
@@ -103,31 +108,38 @@ h1{font-size:17px}h2{font-size:14px;margin:.6vh 0}h2 .grp{padding:0 7px;font-siz
 .proj img[src$="/ds.jpg"]{object-fit:contain;background:linear-gradient(#193879,#2b2f7f) left/50% 100% no-repeat,linear-gradient(#332b80,#462285) right/50% 100% no-repeat}
 }
 @media (max-width:380px) and (max-aspect-ratio:1/1){.ch{grid-template-columns:1.8fr 1.25fr 1fr .85fr}.ch div{padding-left:0;padding-right:0}.ch b{letter-spacing:-.3px}.ch a,.ch button{padding:2px 4px}}
-@media (max-width:700px) and (max-height:500px){.ch b{font-size:11px}.ch a,.ch button{padding:0 4px;font-size:11px}}
+@media (max-width:700px) and (max-height:500px){.proj b{font-size:12px;gap:3px;padding:0 5px}.on{gap:3px}.ch b{font-size:11px}.ch a,.ch button{padding:0 4px;font-size:11px}}
 </style>
 </head>
 <body>
 <main>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-pc" viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="11" rx="1.5"/><path d="M10 14v3M6.5 17h7"/></symbol>
+<symbol id="i-web" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/><path d="M2.5 10h15M10 2.5c-5 4.6-5 10.4 0 15M10 2.5c5 4.6 5 10.4 0 15"/></symbol>
+<symbol id="i-ph" viewBox="0 0 20 20"><rect x="5.5" y="2" width="9" height="16" rx="2"/><path d="M9 15.2h2"/></symbol>
+<symbol id="i-ds" viewBox="0 0 20 20"><rect x="4" y="2" width="12" height="7.5" rx="1.3"/><rect x="4" y="10.5" width="12" height="7.5" rx="1.3"/><path d="M8 14.2h4"/></symbol>
+</svg>
 <header class="top"><img class="hero" src="/stub.svg" width="800" height="480" alt="Машина на подъёмнике">
 <div><h1>MOYTO</h1>
-<p>Игры, сервисы и видео</p></div></header>
+<p>Игры, сервисы и видео</p></div>
+<p class="leg" aria-label="Значки на плитках"><span><svg aria-hidden="true"><use href="#i-pc"/></svg>ПК</span><span><svg aria-hidden="true"><use href="#i-web"/></svg>браузер</span><span><svg aria-hidden="true"><use href="#i-ph"/></svg>телефон</span></p></header>
 <div class="groups">
 <section>
 <h2>Игры</h2>
 <nav class="proj" aria-label="Игры">
-<a href="https://iznanka.moyto.ru"><img src="/proj/iznanka.jpg" width="640" height="400" alt="Изнанка"><b>Изнанка<i class="v" data-src="https://iznanka.moyto.ru/js/config.js">v1.19</i></b><span>RPG об одной доставке</span></a>
-<a href="https://zarnica.moyto.ru"><img src="/proj/zarnica.jpg" width="640" height="400" alt="Зарница"><b>Зарница<i class="v" data-src="https://zarnica.moyto.ru/version.json">v2.0</i></b><span>Платформер как в детстве</span></a>
-<div class="card"><a href="https://yadi.sk/d/GizfxNR1Gi8wCg"><img src="/proj/voronezh.jpg" width="640" height="400" alt="Воронеж"><b>Воронеж<i class="v">v0.2</i></b><span>Для Windows, в разработке</span></a><p class="lnk"><a href="https://yadi.sk/d/GizfxNR1Gi8wCg" aria-label="Скачать игру «Воронеж»">Скачать</a><a href="https://t.me/vrn_game36" aria-label="Telegram-канал игры «Воронеж»">Telegram</a></p></div>
-<a href="/ezh/"><img src="/proj/ezh.jpg" width="640" height="400" alt="Ёжик Тимоша"><b>Ёжик Тимоша<i class="v" data-src="/ezh/version.json">v0.10</i></b><span>Ночной дозор, в браузере</span></a>
+<a href="https://iznanka.moyto.ru"><img src="/proj/iznanka.jpg" width="640" height="400" alt="Изнанка"><b>Изнанка<i class="v" data-src="https://iznanka.moyto.ru/js/config.js">v1.19</i><i class="on" role="img" aria-label="Работает в браузере и на телефоне" title="Работает в браузере и на телефоне"><svg aria-hidden="true"><use href="#i-web"/></svg><svg aria-hidden="true"><use href="#i-ph"/></svg></i></b><span>RPG об одной доставке</span></a>
+<a href="https://zarnica.moyto.ru"><img src="/proj/zarnica.jpg" width="640" height="400" alt="Зарница"><b>Зарница<i class="v" data-src="https://zarnica.moyto.ru/version.json">v2.0</i><i class="on" role="img" aria-label="Работает в браузере и на телефоне" title="Работает в браузере и на телефоне"><svg aria-hidden="true"><use href="#i-web"/></svg><svg aria-hidden="true"><use href="#i-ph"/></svg></i></b><span>Платформер как в детстве</span></a>
+<div class="card"><a href="https://yadi.sk/d/GizfxNR1Gi8wCg"><img src="/proj/voronezh.jpg" width="640" height="400" alt="Воронеж"><b>Воронеж<i class="v">v0.2</i><i class="on" role="img" aria-label="Работает на ПК с Windows" title="Работает на ПК с Windows"><svg aria-hidden="true"><use href="#i-pc"/></svg></i></b><span>Для Windows, в разработке</span></a><p class="lnk"><a href="https://yadi.sk/d/GizfxNR1Gi8wCg" aria-label="Скачать игру «Воронеж»">Скачать</a><a href="https://t.me/vrn_game36" aria-label="Telegram-канал игры «Воронеж»">Telegram</a></p></div>
+<a href="/ezh/"><img src="/proj/ezh.jpg" width="640" height="400" alt="Ёжик Тимоша"><b>Ёжик Тимоша<i class="v" data-src="/ezh/version.json">v0.10</i><i class="on" role="img" aria-label="Работает в браузере и на телефоне" title="Работает в браузере и на телефоне"><svg aria-hidden="true"><use href="#i-web"/></svg><svg aria-hidden="true"><use href="#i-ph"/></svg></i></b><span>Ночной дозор, в браузере</span></a>
 </nav>
 </section>
 <section>
 <h2>Сервисы и программы</h2>
 <nav class="proj svc" aria-label="Сервисы и программы">
-<a href="https://obraz.moyto.ru"><img src="/proj/obraz.jpg" width="640" height="400" alt="Собери образ"><b>Собери образ</b><span>Одежда по цвету и бюджету</span></a>
-<a href="/sysmon/"><img src="/proj/sysmon.jpg" width="640" height="400" alt="Монитор системы"><b>Монитор системы<i class="v" data-src="/sysmon/version.json">v2.1</i></b><span>Проверка и чистка Windows</span></a>
-<a href="/ds/"><img src="/proj/ds.jpg" width="640" height="400" alt="Меню для Nintendo DS"><b>Меню для DS<i class="v" data-src="/ds/version.json">v2.0</i></b><span>Для картриджа Nintendo DS</span></a>
-<a href="/garazh/"><img src="/proj/garazh.jpg" width="640" height="400" alt="Гараж"><b>Гараж</b><span>Пример справочника по авто</span></a>
+<a href="https://obraz.moyto.ru"><img src="/proj/obraz.jpg" width="640" height="400" alt="Собери образ"><b>Собери образ<i class="on" role="img" aria-label="Работает в браузере и на телефоне" title="Работает в браузере и на телефоне"><svg aria-hidden="true"><use href="#i-web"/></svg><svg aria-hidden="true"><use href="#i-ph"/></svg></i></b><span>Одежда по цвету и бюджету</span></a>
+<a href="/sysmon/"><img src="/proj/sysmon.jpg" width="640" height="400" alt="Монитор системы"><b>Монитор системы<i class="v" data-src="/sysmon/version.json">v2.1</i><i class="on" role="img" aria-label="Работает на ПК с Windows" title="Работает на ПК с Windows"><svg aria-hidden="true"><use href="#i-pc"/></svg></i></b><span>Проверка и чистка Windows</span></a>
+<a href="/ds/"><img src="/proj/ds.jpg" width="640" height="400" alt="Меню для Nintendo DS"><b>Меню для DS<i class="v" data-src="/ds/version.json">v2.0</i><i class="on" role="img" aria-label="Работает на приставке Nintendo DS" title="Работает на приставке Nintendo DS"><svg aria-hidden="true"><use href="#i-ds"/></svg></i></b><span>Для картриджа Nintendo DS</span></a>
+<a href="/garazh/"><img src="/proj/garazh.jpg" width="640" height="400" alt="Гараж"><b>Гараж<i class="on" role="img" aria-label="Работает в браузере и на телефоне" title="Работает в браузере и на телефоне"><svg aria-hidden="true"><use href="#i-web"/></svg><svg aria-hidden="true"><use href="#i-ph"/></svg></i></b><span>Пример справочника по авто</span></a>
 </nav>
 </section>
 </div>
