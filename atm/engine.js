@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.13';
+  const VERSION = '0.14';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -182,7 +182,7 @@
     const s = {
       v: VERSION, company: company || 'Lake Erie Terminal Service', seed: seed || (Date.now() % 2147483647),
       day: 1, cash: 14000, rep: 20, office: 0, vans: 1, upgrades: {}, contracts: [], loan: 0,
-      parts: { reader: 1, dispenser: 0, printer: 2, screen: 0, pinpad: 1 }, orders: [], min: {},
+      parts: { reader: 2, dispenser: 0, printer: 2, screen: 1, pinpad: 1 }, orders: [], min: {}, calm: {},
       staff: [], market: [], tickets: [], log: [], nextId: 0, over: null,
       stats: { done: 0, failed: 0, late: 0, earned: 0 }, week: { income: 0, costs: 0 }, lastWeek: null,
       clients: {}, history: [], event: null, report: null, tut: null, boss: null, leads: 0, later: [], evlog: {}, wx: 'clear', wxNext: { f: 'clear', real: 'clear' },
@@ -306,7 +306,79 @@
   const queuedHours = (s, tech) => tech.queue.reduce((sum, id) => {
     const t = s.tickets.find(x => x.id === id);
     return sum + (t ? (t.left != null ? t.left : jobHours(s, tech, t)) : 0);
-  }, 0);
+  }, 0) + (tech.pm ? pmHours(s, tech, pmPlace(tech.pm)) : 0);
+
+  // ---------- Профилактика: свободного мастера можно отправить на осмотр техники к клиенту или по контракту ----------
+  // Осмотр идёт после заявок, если остались часы. Клиенту — доверие, по контракту — меньше вызовов на неделю.
+  const PM = { HOURS: 1.5, PAY: 50, TRUST: 5, GAP: 10, CALM: 5, CALM_K: 0.6 };
+  const PM_MILES = { gas: 14, super: 8, bank: 5 };
+  // Куда ехать: id 'c3' — клиент по номеру в CLIENTS, 'kgas' — контракт.
+  function pmPlace(id) {
+    if (!id) return null;
+    if (id[0] === 'c') { const c = CLIENTS[Number(id.slice(1))]; return c ? { id, client: c.name, miles: c.miles, zone: c.zone, kind: c.kind } : null; }
+    const k = CONTRACTS.find(x => x.id === id.slice(1));
+    return k ? { id, client: k.name, miles: PM_MILES[k.id], zone: zoneByMiles(PM_MILES[k.id]), contract: k.id } : null;
+  }
+  function pmHours(s, tech, pl, near) {
+    if (!pl) return 0;
+    if (near == null) near = tech.queue.some(id => { const q = s.tickets.find(x => x.id === id); return q && q.zone === pl.zone; });
+    return travelHours(s, pl, near) * (tr(tech).road || 1) + PM.HOURS * (tr(tech).work || 1);
+  }
+  // Сколько дней ещё нельзя: клиента осматривают не чаще раза в две недели, контракт — пока действует прошлый осмотр.
+  function pmWait(s, pl) {
+    if (pl.contract) { const c = (s.calm || {})[pl.contract]; return c ? Math.max(0, c - PM.CALM + PM.GAP - s.day) : 0; }
+    const c = (s.clients || {})[pl.client];
+    return c && c.pm ? Math.max(0, c.pm + PM.GAP - s.day) : 0;
+  }
+  // Список для выбора: куда этот мастер может поехать на осмотр сегодня.
+  function pmTargets(s, tech) {
+    const ids = CLIENTS.map((c, i) => 'c' + i).concat(s.contracts.map(id => 'k' + id));
+    return ids.map(pmPlace).filter(pl => pl.contract || !((s.clients || {})[pl.client] || {}).away).map(pl => {
+      const c = pl.contract ? null : (s.clients || {})[pl.client] || { t: TRUST.START };
+      const other = s.staff.find(p => p !== tech && p.pm === pl.id);
+      return Object.assign(pl, { hours: pmHours(s, tech, pl), wait: pmWait(s, pl), taken: other ? other.name : null, trust: c ? Math.round(c.t) : null,
+        near: tech.queue.some(id => { const q = s.tickets.find(x => x.id === id); return q && q.zone === pl.zone; }) });
+    }).sort((a, b) => (a.wait ? 1 : 0) - (b.wait ? 1 : 0) || (a.contract ? 0 : 1) - (b.contract ? 0 : 1) || a.trust - b.trust);
+  }
+  function pmSet(s, techId, id) {
+    const p = s.staff.find(x => x.id === techId);
+    if (!p) return 'Нет такого мастера';
+    if (!id) { delete p.pm; return null; }
+    if (!canGo(p)) return p.name + (p.van ? ' сегодня не выезжает' : ': нет фургона');
+    const pl = pmTargets(s, p).find(x => x.id === id);
+    if (!pl) return 'Туда сейчас не поехать';
+    if (pl.wait) return 'Там недавно были: ещё ' + pl.wait + ' дн.';
+    if (pl.taken) return 'Туда уже едет ' + pl.taken;
+    p.pm = id;
+    return null;
+  }
+  // Что осмотр даст: для подписи на экране.
+  function pmView(s, p) {
+    const pl = pmPlace(p.pm);
+    if (!pl) return null;
+    const hours = pmHours(s, p, pl), all = queuedHours(s, p);
+    return Object.assign(pl, { hours, fits: all <= DAY_HOURS + 0.01, pay: PM.PAY });
+  }
+  // Конец рабочего дня мастера: если часы остались — осмотр. Возвращает потраченные часы.
+  function pmWork(s, p, hours, been) {
+    const pl = pmPlace(p.pm);
+    delete p.pm;
+    if (!pl || pmWait(s, pl) || (!pl.contract && ((s.clients || {})[pl.client] || {}).away) || (pl.contract && !s.contracts.includes(pl.contract))) return 0;
+    const need = pmHours(s, p, pl, been.has(pl.zone)), R = s.report;
+    if (hours + 0.01 < need) { R.notes.push({ ic: 'clock', text: p.name + ': на осмотр (' + pl.client + ') не хватило дня' }); return 0; }
+    money(s, PM.PAY); s.stats.earned += PM.PAY; R.jobs += PM.PAY;
+    const trip = { tech: p.id, tid: 'pm' + p.id, client: pl.client, zone: pl.zone, miles: pl.miles, contract: pl.contract || null, res: 'ok', pay: PM.PAY, pm: true };
+    R.trips.push(trip);
+    if (pl.contract) {
+      s.calm = s.calm || {}; s.calm[pl.contract] = s.day + PM.CALM;
+      note(s, 'Осмотр (' + p.name + '): ' + pl.client + '. Техника проверена — неделю вызовов по контракту будет заметно меньше.', 'good');
+    } else {
+      note(s, 'Осмотр (' + p.name + '): ' + pl.client + ', +$' + PM.PAY + '. Клиент доволен.', 'good');
+      trustAdd(s, pl.client, PM.TRUST);
+      const c = clientOf(s, pl.client); if (c) c.pm = s.day;
+    }
+    return need;
+  }
 
   // Один фургон — один выездной мастер. Кому достался фургон, записано у человека (van).
   const hasVan = (s, tech) => !!tech.van;
@@ -392,7 +464,7 @@
 
   // Диспетчер: сначала горящие и дорогие, каждому мастеру не больше рабочего дня.
   // ---------- Большой заказ: партия техники на стенде в мастерской. Мастера на заказе по заявкам не ездят, фургон им не нужен. ----------
-  const PROJ = { FROM: 12, GAP: 16, GAP_RND: 10, WAIT: 3, DAYS: 6, RATE: 85, REP_OK: 3, REP_FAIL: 4, MIN_REP: 28, MIN_STAFF: 2, FAT: 6, TRUST: 12 };
+  const PROJ = { FAIL_TRUST: 30, FROM: 12, GAP: 16, GAP_RND: 10, WAIT: 3, DAYS: 6, RATE: 85, REP_OK: 3, REP_FAIL: 4, MIN_REP: 28, MIN_STAFF: 2, FAT: 6, TRUST: 12 };
   const PROJECTS = [
     { id: 'pos', skill: 'pos', kinds: ['mall', 'shop', 'diner'], title: 'Партия кассовых терминалов', what: 'привозит коробки с терминалами: перепрошить и проверить каждый.' },
     { id: 'atm', skill: 'atm', kinds: ['bank'], title: 'Банкоматы для новых отделений', what: 'привозит банкоматы со склада: собрать, настроить и прогнать тесты.' },
@@ -459,7 +531,7 @@
       const pay = Math.round((pr.hours - pr.left) * PROJ.RATE / 2 / 10) * 10;
       if (pay) { money(s, pay); s.stats.earned += pay; }
       s.rep = clamp(s.rep - PROJ.REP_FAIL, 0, 100);
-      trustAdd(s, pr.client, -PROJ.TRUST);
+      trustAdd(s, pr.client, -PROJ.FAIL_TRUST);
       R.projEnd = { ok: false, rep: -PROJ.REP_FAIL, pay, title: pr.title, client: pr.client };
       R.notes.push({ ic: 'fire', text: 'Большой заказ сорван: срок вышел, не доделано ' + String(pr.left).replace('.', ',') + ' ч. ' + pr.client + (pay ? ' платит за сделанное половину — $' + pay : ' не платит') + ', репутация −' + PROJ.REP_FAIL });
       note(s, 'Большой заказ сорван: ' + pr.client + ' забирает технику.', 'bad');
@@ -559,7 +631,7 @@
       const t = s.tickets.find(x => x.id === id);
       if (t) { t.tech = null; t.left = null; }
     }
-    p.queue = [];
+    p.queue = []; delete p.pm;
   }
 
   function fire(s, id) {
@@ -697,6 +769,7 @@
       if (t.left > 0.01) break;
       if (finish(s, p, t)) { trip.res = 'ok'; trip.pay = t.pay; if (s.report.saved) { trip.saved = s.report.saved; s.report.saved = null; } } else trip.res = 'fail';
     }
+    if (p.pm) { const h = pmWork(s, p, hours, been); hours -= h; worked += h; }
     const gas = Math.round(worked * 4); // бензин и расходники
     money(s, -gas); s.report.gas += gas;
     const tired = (worked - 5.5) * 5;
@@ -1046,6 +1119,7 @@
     if (p.proj && s.project) return { st: 'proj' };
     if (!hasVan(s, p)) return { st: 'novan' };
     const t = p.queue.map(id => s.tickets.find(x => x.id === id)).find(Boolean);
+if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, place: pmPlace(p.pm) };
     return t ? { st: 'job', zone: t.zone, ticket: t.id } : { st: 'idle' };
   }
 
@@ -1223,6 +1297,7 @@
     if (!Array.isArray(d.later)) d.later = [];
     if (!d.evlog) d.evlog = {};
     if (!d.min) d.min = {};
+    if (!d.calm) d.calm = {};
     if (d.wx === undefined) { d.wx = 'clear'; d.wxNext = { f: 'clear', real: 'clear' }; }
     if (d.goal === undefined) Object.assign(d, { goal: null, goalOffer: null, goalNext: Math.max(RULES.GOAL_FROM, d.day + 1), goalsDone: 0 });
     if (d.project === undefined) Object.assign(d, { project: null, projOffer: null, projNext: Math.max(PROJ.FROM, d.day + 3) });
@@ -1303,10 +1378,10 @@
 
     let n = Math.max(0, Math.floor(demand(s) * (0.6 + rnd(s) * 0.8)) + (s.leads || 0));
     s.leads = 0; s.boss = null;
-    for (const p of s.staff) delete p.boss;
+    for (const p of s.staff) { delete p.boss; delete p.pm; }
     while (n-- > 0 && s.tickets.length < 30) spawnTicket(s);
     for (const id of s.contracts) {
-      let k = CONTRACTS.find(c => c.id === id).calls;
+      let k = CONTRACTS.find(c => c.id === id).calls * ((s.calm || {})[id] >= s.day ? PM.CALM_K : 1);
       while (k > 0 && rnd(s) < k) { spawnTicket(s, CONTRACTS.find(c => c.id === id)); k--; }
     }
     randomEvent(s);
@@ -1350,7 +1425,7 @@
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, ZONES, COURSES, OFFICES, UPGRADES, CONTRACTS, VAN_PRICE,
     newGame, nextDay, assign, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
-    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, clientList, clientOf, goalView, goalPick, weeklyCosts, techState, problems, migrate, zoneOf,
+    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, clientList, clientOf, goalView, goalPick, PM, pmTargets, pmSet, pmView, pmPlace, weeklyCosts, techState, problems, migrate, zoneOf,
   };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Game = api;

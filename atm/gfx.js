@@ -342,9 +342,9 @@
       if (st.st === 'course') room('class', p, 'sit', 4, 10);
       else if (st.st === 'rest') room('crew', p, 'sit', 3, 10);
       else if (st.st === 'proj') room('lab', p, 'work', 5, 11);
-      else if (st.st === 'job') {
-        const t = s.tickets.find(x => x.id === st.ticket), q = L.pos(t), key = q.x + ':' + q.y, n = at[key] = (at[key] || 0) + 1;
-        out.push({ p, x: Math.min(L.W - 10, q.x + 7 + (n - 1) * 8), y: q.y - 13, pose: 'work', where: 'map', zone: t.zone });
+      else if (st.st === 'job' || st.st === 'pm') {
+        const t = st.place || s.tickets.find(x => x.id === st.ticket), q = L.pos(t), key = q.x + ':' + q.y, n = at[key] = (at[key] || 0) + 1;
+        out.push({ p, x: st.place ? Math.max(2, q.x - 17 - (n - 1) * 8) : Math.min(L.W - 10, q.x + 7 + (n - 1) * 8), y: q.y - 13, pose: 'work', where: 'map', zone: t.zone });
       } else room(st.st === 'novan' ? 'crew' : 'garage', p, 'stand', st.st === 'novan' ? 22 : L.rooms.garage.w - 12, st.st === 'novan' ? 10 : -10);
     }
     return out;
@@ -396,8 +396,10 @@
           if (need > n && f % 2) R(x + cw - 3, r.y + 9, 1, 3, PAL.r), R(x + cw - 3, r.y + 13, 1, 1, PAL.r);
         });
       } else if (k === 'disp' || k === 'lab') {
-        const have = s.upgrades[k === 'disp' ? 'dispatcher' : 'lab'];
-        if (!have) {
+        const have = s.upgrades[k === 'disp' ? 'dispatcher' : 'lab'], pj = k === 'lab' && s.project;
+        if (!have && pj) {
+          R(r.x + 3, fy - 8, r.w - 8, 2, PAL.t); R(r.x + 4, fy - 6, 1, 6, PAL.T); R(r.x + r.w - 7, fy - 6, 1, 6, PAL.T);
+        } else if (!have) {
           R(r.x, r.y, r.w, r.h, '#131a22');
           for (let x = r.x + 2; x < r.x + r.w - 3; x += 4) { R(x, r.y + 2, 2, 1, PAL.d); R(x, r.y + r.h - 3, 2, 1, PAL.d); }
           for (let yy = r.y + 2; yy < r.y + r.h - 3; yy += 4) { R(r.x + 2, yy, 1, 2, PAL.d); R(r.x + r.w - 4, yy, 1, 2, PAL.d); }
@@ -411,6 +413,12 @@
           put(ctx, ICONS.atm, r.x + 6, fy - 20); R(r.x + 20, fy - 11, 8, 3, PAL.d); R(r.x + 22, fy - 13, 4, 2, PAL.n);
           R(cx + 6, fy - 22, 1, 10, PAL.g); R(cx + 2, fy - 22, 5, 1, PAL.g); R(cx + 1, fy - 21, 3, 2, PAL.y);
           if (f % 3 === 0) { R(r.x + 16, fy - 12, 1, 1, PAL.y); R(r.x + 18, fy - 14, 1, 1, PAL.w); }
+        }
+        if (pj) {   // партия техники: коробки у стены, сделанные — с зелёной меткой
+          const n = 6, done = Math.round((1 - s.project.left / s.project.hours) * n), bx = r.x + r.w - 21;
+          for (let i = 0; i < n; i++) { const x = bx + (i % 3) * 6, y = fy - 5 - (i / 3 | 0) * 5; R(x, y, 5, 4, '#b98a52'); R(x, y, 5, 1, '#d9ad72'); R(x + 2, y, 1, 4, '#8a6238'); if (i < done) R(x + 3, y + 2, 2, 2, PAL.n); }
+          put(ctx, s.project.skill === 'atm' ? ICONS.atm : ICONS.pos, r.x + 6, fy - 20);
+          if (f % 3 === 0) R(r.x + 18, fy - 12, 1, 1, PAL.y);
         }
       } else if (k === 'class') {
         R(cx - 12, r.y + 4, 24, 12, PAL.T); R(cx - 11, r.y + 5, 22, 10, PAL.M); R(cx - 8, r.y + 7, 9, 1, PAL.w); R(cx - 8, r.y + 10, 14, 1, PAL.W); R(cx - 8, r.y + 12, 6, 1, PAL.W);
@@ -486,6 +494,14 @@
     // здания клиентов по контрактам стоят, пока есть заявка
     const extra = (anim ? anim.vans.flatMap(v => v.pts.filter(p => p.stop).map(p => p.stop)) : []).concat(s.tickets);
     for (const t of extra) if (t.contract && !G.CLIENTS.some(c => c.name === t.client)) { const q = L.pos(t); put(ctx, SPR[CONTRACT_KIND[t.contract] || 'factory'], q.x - 6, q.y - 14); }
+    for (const c of G.CLIENTS) {
+      const x = (s.clients || {})[c.name];
+      if (!x || (!x.away && x.t < G.TRUST.LOYAL)) continue;
+      const q = L.pos(c), hx = q.x + 4, hy = q.y - 19 - (x.away ? 0 : (f + c.miles) % 6 === 0 ? 1 : 0);
+      ctx.fillStyle = PAL.K; ctx.fillRect(hx - 1, hy - 1, 7, 7);
+      if (x.away) { ctx.fillStyle = PAL.w; for (let i = 0; i < 5; i++) { ctx.fillRect(hx + i, hy + i, 1, 1); ctx.fillRect(hx + 4 - i, hy + i, 1, 1); } }
+      else { ctx.fillStyle = PAL.r; ctx.fillRect(hx, hy, 2, 3); ctx.fillRect(hx + 3, hy, 2, 3); ctx.fillRect(hx + 1, hy + 1, 3, 3); ctx.fillRect(hx + 2, hy + 4, 1, 1); ctx.fillStyle = PAL.w; ctx.fillRect(hx, hy, 1, 1); }
+    }
     const hq = SPR['hq' + s.office], hw = s.office === 2 ? 18 : 14;
     put(ctx, hq, L.hq.x - (hw >> 1), L.hq.y - 14);
     ctx.fillStyle = PAL.y; ctx.fillRect(L.hq.x - 2, L.hq.y + 1, 5, 1);
