@@ -104,15 +104,17 @@
     if (st.st === 'course') { const c = G.COURSES.find(x => x.id === p.course.id); return `${ic('course', 18)}учится: ${c.name}, ещё ${p.course.left} дн.`; }
     if (st.st === 'rest') return `${ic('rest', 18)}сегодня выходной`;
     if (st.st === 'proj') return `${ic('wrench', 18)}на стенде: большой заказ, ${f1(G.projSpeed(p, s.project))} ч в день`;
+    if (st.st === 'mate') { const m = s.staff.find(x => x.id === st.with); return m && m.mate === p.id ? `${ic('person', 18)}ездит напарником: с ${esc(m.name)}` : `${ic('info', 18)}напарник у ${esc(m ? m.name : '—')}, но сегодня пара не едет`; }
     if (st.st === 'novan') return `<span class="bad">${ic('van', 18)}нет фургона — не выезжает</span>`;
     if (st.st === 'pm') return `${ic('check', 18)}едет на осмотр: ${esc(st.place.client)}`;
-    if (st.st === 'job') { const t = s.tickets.find(x => x.id === st.ticket); return `${ic('wrench', 18)}заявок: ${p.queue.length} (${G.queuedHours(s, p).toFixed(1)} ч), первая — ${esc(t.client)}${p.pm ? ', потом осмотр' : ''}`; }
-    return `${ic('info', 18)}на базе, заявок нет`;
+    if (st.st === 'job') { const t = s.tickets.find(x => x.id === st.ticket); return `${ic('wrench', 18)}заявок: ${p.queue.length} (${G.queuedHours(s, p).toFixed(1)} ч), первая — ${esc(t.client)}${p.pm ? ', потом осмотр' : ''}${mateName(p)}`; }
+    return `${ic('info', 18)}на базе, заявок нет${mateName(p)}`;
   }
+  const mateName = p => { const h = p.mate && s.staff.find(x => x.id === p.mate); return h ? ' · с напарником: ' + esc(h.name) : ''; };
 
   // Осмотр у клиента: чем занять свободные часы мастера.
   function pmHTML(p) {
-    if (!p.van || p.course || p.rest || p.proj) return '';
+    if (!p.van || p.course || p.rest || p.proj || p.with) return '';
     const P = G.PM, list = G.pmTargets(s, p), v = G.pmView(s, p);
     const opt = t => {
       const off = t.wait || (t.taken && p.pm !== t.id);
@@ -124,6 +126,20 @@
     return `<div class="pmbox"><b>${ic('check', 18)}Осмотр у клиента</b><select data-pm="${p.id}"><option value="">— не ехать —</option>${list.map(opt).join('')}</select>${line}</div>`;
   }
 
+  // Напарник: мастер ездит с другим в одном фургоне и учится у него.
+  function mateHTML(p) {
+    if (s.staff.length < 2 || p.course) return '';
+    const P = G.PAIR, head = `<b>${ic('person', 18)}Напарник</b>`;
+    const h = s.staff.find(x => x.with === p.id);
+    if (h) return `<div class="pmbox">${head}<div class="small good">${ic('check', 18)}С этим мастером ездит ${esc(h.name)}: работа на ${Math.round((1 - P.WORK) * 100)}% быстрее, шанс починить +${Math.round(P.C * 100)}%</div></div>`;
+    const list = G.pairTargets(s, p), m = p.with && s.staff.find(x => x.id === p.with);
+    if (!list.length && !m) return '';
+    const learn = m ? G.pairLearn(p, m).map(k => G.SKILLS[k]) : [];
+    const line = m ? `<div class="small ${learn.length ? 'good' : 'acc'}">${ic(learn.length ? 'course' : 'warn', 18)}${learn.length ? 'Учится вдвое быстрее: ' + learn.join(', ') : 'У этого наставника учиться больше нечему — пора на свои заявки'}</div>`
+      : `<div class="dim small">Напарник едет в фургоне наставника и своих заявок не берёт. Наставнику работа на ${Math.round((1 - P.WORK) * 100)}% быстрее и шанс +${Math.round(P.C * 100)}%, напарник учится вдвое быстрее — пока его навык ниже навыка наставника больше чем на ${P.GAP}.</div>`;
+    return `<div class="pmbox">${head}<select data-mate="${p.id}"><option value="">— без пары, свои заявки —</option>${list.map(t => `<option value="${t.id}"${p.with === t.id ? ' selected' : ''}>с: ${esc(t.name)} · навык до ${t.top}</option>`).join('')}</select>${line}</div>`;
+  }
+
   function personCard(p, hired) {
     const skills = Object.entries(G.SKILLS).map(([k, n]) => `<div class="skill">${ic(k, 18)}<span>${n}</span>${bar(p[k])}<b>${Math.round(p[k])}</b></div>`).join('');
     let body = `<div class="card" id="p${p.id}"><div class="row top">${X.portrait(p, 64)}
@@ -132,7 +148,7 @@
     if (!hired) return body + `<div class="acts">${btn('hire', 'Нанять ($400)', p.id)}</div></div>`;
     body += `<div class="skill">${ic('heart', 18)}<span>Настрой</span>${bar(p.morale, p.morale < 40 ? 'var(--bad)' : 'var(--good)')}<b>${Math.round(p.morale)}</b></div>
       <div class="skill">${ic('zz', 18)}<span>Усталость</span>${bar(p.fatigue, p.fatigue >= 70 ? 'var(--bad)' : 'var(--acc)')}<b>${Math.round(p.fatigue)}</b></div>
-      <div class="acts"><select data-train="${p.id}"${p.course ? ' disabled' : ''}><option value="">Отправить на курс…</option>${G.COURSES.filter(c => !(c.cert && p.cert)).map(c => `<option value="${c.id}">${c.name} — ${usd(c.cost)}, ${c.days} дн.</option>`).join('')}</select></div>${pmHTML(p)}
+      <div class="acts"><select data-train="${p.id}"${p.course ? ' disabled' : ''}><option value="">Отправить на курс…</option>${G.COURSES.filter(c => !(c.cert && p.cert)).map(c => `<option value="${c.id}">${c.name} — ${usd(c.cost)}, ${c.days} дн.</option>`).join('')}</select></div>${pmHTML(p)}${hired ? mateHTML(p) : ''}
       <div class="acts">${btn('info', ic('van', 18) + (p.van ? 'Фургон есть' : 'Без фургона'), 'vans', '', false, p.van ? '' : 'badb')}${btn('raise', 'Зарплата +10%', p.id)}${btn('rest', p.rest ? 'Отменить выходной' : 'Дать выходной', p.id, '', !!p.course)}${btn('fire', 'Уволить', p.id)}</div></div>`;
     return body;
   }
@@ -295,7 +311,7 @@
         ${Object.entries(G.SKILLS).map(([k, n]) => `<div class="skill">${ic(k, 18)}<span>${n}</span>${bar(p[k])}<b>${Math.round(p[k])}</b></div>`).join('')}
         <div class="skill">${ic('heart', 18)}<span>Настрой</span>${bar(p.morale, p.morale < 40 ? 'var(--bad)' : 'var(--good)')}<b>${Math.round(p.morale)}</b></div>
         <div class="skill">${ic('zz', 18)}<span>Усталость</span>${bar(p.fatigue, p.fatigue >= 70 ? 'var(--bad)' : 'var(--acc)')}<b>${Math.round(p.fatigue)}</b></div>
-        ${pmHTML(p)}<div class="acts">${btn('go', 'К мастеру', 'staff', 'p' + p.id)}${btn('rest', p.rest ? 'Отменить выходной' : 'Дать выходной', p.id, '', !!p.course)}</div>`;
+        ${pmHTML(p)}${mateHTML(p)}<div class="acts">${btn('go', 'К мастеру', 'staff', 'p' + p.id)}${btn('rest', p.rest ? 'Отменить выходной' : 'Дать выходной', p.id, '', !!p.course)}</div>`;
     },
     room(o) {
       const k = o.id, by = st => s.staff.filter(p => G.techState(s, p).st === st);
@@ -314,7 +330,7 @@
     prob(o) {
       const p = o.p, where = { tickets: 'К заявкам', staff: 'К мастеру', store: 'На склад', firm: 'В раздел «Фирма»' }[p.tab];
       return `<h2 class="${p.bad ? 'bad' : 'acc'}">${ic(p.ic)} ${p.bad ? 'Проблема' : 'Стоит заметить'}</h2><p>${esc(p.text)}</p>
-        <div class="acts">${btn('go', where, p.tab, p.tech ? 'p' + p.tech : p.zone ? 'z' + p.zone : '')}${p.k === 'idle' ? btn('who', 'Отправить на осмотр', p.tech) : ''}</div>`;
+        <div class="acts">${btn('go', where, p.tab, p.tech ? 'p' + p.tech : p.zone ? 'z' + p.zone : '')}${p.k === 'idle' ? btn('who', 'Отправить на осмотр', p.tech) : ''}${p.k === 'novan' && s.staff.length > 1 ? btn('who', 'Сделать напарником', p.tech) : ''}</div>`;
     },
     summary() {
       const r = s.report, techName = id => { const p = s.staff.find(x => x.id === id); return p ? p : null; };
@@ -499,7 +515,7 @@
         const ctl = p.van ? `<span class="${idle ? 'acc' : 'good'}">${ic('van', 18)}${idle ? 'фургон простаивает' : 'с фургоном'}</span>`
           : v.free ? btn('givevan', 'Дать фургон', p.id)
           : `<select data-van="${p.id}"><option value="">Забрать фургон у…</option>${holders.map(h => `<option value="${h.id}">${esc(h.name)}</option>`).join('')}</select>`;
-        return `<div class="res vanrow">${X.portrait(p, 32)}<span class="grow"><b>${esc(p.name)}</b><br><span class="dim">${st === 'course' ? 'на учёбе' : st === 'rest' ? 'выходной' : st === 'proj' ? 'на большом заказе' : st === 'pm' ? 'едет на осмотр' : p.queue.length ? 'заявок: ' + p.queue.length : 'без заявок'}</span></span>${ctl}</div>`;
+        return `<div class="res vanrow">${X.portrait(p, 32)}<span class="grow"><b>${esc(p.name)}</b><br><span class="dim">${st === 'course' ? 'на учёбе' : st === 'rest' ? 'выходной' : st === 'proj' ? 'на большом заказе' : st === 'pm' ? 'едет на осмотр' : st === 'mate' ? 'ездит напарником' : p.queue.length ? 'заявок: ' + p.queue.length : 'без заявок'}</span></span>${ctl}</div>`;
       };
       return `<h2>${ic('van')} Фургоны: ${v.vans}</h2>
         <p>Фургон — это выезд. Один фургон возит одного мастера; кто без фургона, тот сидит на базе и заявок не берёт. Каждый фургон стоит ${usd(v.weekly)} в неделю.</p>
@@ -530,6 +546,7 @@
         <div class="res">${ic('box', 18)}<span class="grow">Нет детали — закажите прямо в заявке: обычная приедет завтра, курьер везёт сегодня, но дороже</span></div>
         <div class="res">${ic('person', 18)}<span class="grow">У мастеров бывает характер: у каждого свой плюс и свой минус. Он написан в карточке — смотрите до найма</span></div>
         <div class="res">${ic('heart', 18)}<span class="grow">У каждого клиента своё доверие к фирме (раздел «Фирма»). Постоянные платят больше и ждут дольше, обиженные уходят на две недели</span></div>
+        <div class="res">${ic('person', 18)}<span class="grow">Новичка можно приставить напарником к опытному (в карточке мастера): едут в одном фургоне, наставник работает быстрее и надёжнее, новичок учится вдвое быстрее, но своих заявок не берёт</span></div>
         <div class="res">${ic('check', 18)}<span class="grow">Свободного мастера можно отправить на осмотр к клиенту (в его карточке): небольшая плата и доверие клиента. Осмотр по контракту на неделю убавляет вызовы. К одному клиенту — не чаще раза в ${G.PM.GAP} рабочих дней</span></div>
         <div class="res">${ic('rain', 18)}<span class="grow">В ливень и снегопад дорога дольше. Прогноз на завтра виден над картой и в утренней сводке — дальние заявки закрывайте заранее</span></div>
         <div class="res">${ic('medal', 18)}<span class="grow">С третьей недели раз в месяц выбираете цель из трёх: за выполненную — награда, провал ничего не стоит</span></div>
@@ -771,6 +788,7 @@
     else if (el.dataset.boss && el.value) { err = G.bossDo(s, el.dataset.boss, Number(el.value)); if (!err) { toast('Решено: ' + s.boss.title.toLowerCase(), 'good'); sheet = null; tutEvent('bossdo'); } }
     else if (el.dataset.van && el.value) { err = G.giveVan(s, Number(el.dataset.van), Number(el.value)); if (!err) toast('Фургон пересел к другому мастеру', 'good'); }
     else if (el.dataset.train && el.value) err = G.train(s, Number(el.dataset.train), el.value);
+    else if (el.dataset.mate) { err = G.pairSet(s, Number(el.dataset.mate), Number(el.value)); if (!err && el.value) toast('Пара собрана: едут в одном фургоне', 'good'); }
     else if (el.dataset.pm) { err = G.pmSet(s, Number(el.dataset.pm), el.value); if (!err && el.value) toast('Осмотр назначен: мастер заедет после заявок', 'good'); }
     else return;
     if (err) toast(err);

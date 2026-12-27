@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.14';
+  const VERSION = '0.15';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -293,20 +293,49 @@
   }
 
   function chance(tech, t) {
-    const c = 0.62 + (tech[t.skill] - t.diff * 18) / 80 - tech.fatigue / 400 + (tech.morale - 70) / 500 + (tech.boss ? RULES.BOSS_RIDE : 0) + (tr(tech).c || 0) + md(t).c;
+    const c = 0.62 + (tech[t.skill] - t.diff * 18) / 80 - tech.fatigue / 400 + (tech.morale - 70) / 500 + (tech.boss ? RULES.BOSS_RIDE : 0) + (tr(tech).c || 0) + md(t).c + (tech.mate ? PAIR.C : 0);
     return clamp(c, 0.08, 0.98);
   }
 
   // Сколько часов займёт заявка у этого мастера вместе с дорогой.
   function jobHours(s, tech, t, near) {
     const speed = 1.35 - tech[t.skill] / 140;
-    return travelHours(s, t, near == null ? isNear(s, tech, t) : near) * (tr(tech).road || 1) + t.hours * speed * (tr(tech).work || 1) * md(t).work;
+    return travelHours(s, t, near == null ? isNear(s, tech, t) : near) * (tr(tech).road || 1) + t.hours * speed * (tr(tech).work || 1) * md(t).work * (tech.mate ? PAIR.WORK : 1);
   }
 
   const queuedHours = (s, tech) => tech.queue.reduce((sum, id) => {
     const t = s.tickets.find(x => x.id === id);
     return sum + (t ? (t.left != null ? t.left : jobHours(s, tech, t)) : 0);
   }, 0) + (tech.pm ? pmHours(s, tech, pmPlace(tech.pm)) : 0);
+
+  // ---------- Напарник: мастер ездит с другим в одном фургоне ----------
+  // Наставник работает быстрее и надёжнее, напарник учится вдвое быстрее (до навыка наставника − GAP), но своих заявок не берёт.
+  const PAIR = { C: 0.08, WORK: 0.8, LEARN: 2, GAP: 10 };
+  const busy = p => !!(p.course || p.rest || p.proj);
+  // p.with — у напарника (к кому приставлен), p.mate — у наставника (кто с ним едет сегодня). mate пересчитывается.
+  function pairSync(s) {
+    for (const p of s.staff) delete p.mate;
+    for (const h of s.staff) {
+      if (!h.with) continue;
+      const m = s.staff.find(x => x.id === h.with);
+      if (!m || m.with) { delete h.with; continue; }
+      if (!busy(h) && !busy(m) && m.van && !m.mate) m.mate = h.id;
+    }
+  }
+  const pairTargets = (s, h) => s.staff.filter(m => m !== h && !m.with && m.van && !s.staff.some(x => x !== h && x.with === m.id))
+    .map(m => ({ id: m.id, name: m.name, top: Math.round(Math.max(...Object.keys(SKILLS).map(k => m[k]))) }));
+  function pairSet(s, helperId, mentorId) {
+    const h = s.staff.find(x => x.id === helperId);
+    if (!h) return 'Нет такого мастера';
+    if (!mentorId) { delete h.with; pairSync(s); return null; }
+    if (s.staff.some(x => x.with === h.id)) return h.name + ': с этим мастером уже ездит напарник';
+    const m = pairTargets(s, h).find(x => x.id === mentorId);
+    if (!m) return 'С этим мастером поехать нельзя';
+    release(s, h); h.with = m.id; pairSync(s);
+    return null;
+  }
+  // Чему напарник ещё может научиться у наставника: навыки, где запас больше GAP.
+  const pairLearn = (h, m) => Object.keys(SKILLS).filter(k => h[k] < m[k] - PAIR.GAP);
 
   // ---------- Профилактика: свободного мастера можно отправить на осмотр техники к клиенту или по контракту ----------
   // Осмотр идёт после заявок, если остались часы. Клиенту — доверие, по контракту — меньше вызовов на неделю.
@@ -415,6 +444,7 @@
     if (tech.course) return tech.name + ' на учёбе';
     if (tech.rest) return tech.name + ': выходной';
     if (tech.proj) return tech.name + ' на большом заказе';
+    if (tech.with) return tech.name + ' ездит напарником и своих заявок не берёт';
     if (!hasVan(s, tech)) return 'У мастера нет фургона';
     if (t.cert && !tech.cert) return 'Нужен сертификат по защите карт';
     t.tech = tech.id;
@@ -501,6 +531,7 @@
     if (p.course) return p.name + ' на учёбе';
     p.proj = !p.proj;
     if (p.proj) { release(s, p); p.rest = false; }
+    pairSync(s);
     return null;
   }
   function projWork(s, p, R) {
@@ -568,7 +599,7 @@
       if (t.part && s.parts[t.part] < 1) continue;
       let best = null, bestScore = 0;
       for (const p of s.staff) {
-        if (p.course || p.rest || p.proj || !hasVan(s, p) || (t.cert && !p.cert)) continue;
+        if (p.course || p.rest || p.proj || p.with || !hasVan(s, p) || (t.cert && !p.cert)) continue;
         if (queuedHours(s, p) + jobHours(s, p, t) > DAY_HOURS + 1) continue;
         const c = chance(p, t);
         if (c < 0.45) continue;
@@ -639,6 +670,7 @@
     if (!p) return 'Нет такого мастера';
     release(s, p);
     s.staff = s.staff.filter(x => x !== p);
+    pairSync(s);
     fillVans(s);
     money(s, -p.salary);
     for (const x of s.staff) x.morale = clamp(x.morale - 6, 0, 100);
@@ -664,7 +696,7 @@
     if (s.cash < c.cost) return 'Не хватает денег';
     money(s, -c.cost);
     release(s, p);
-    p.course = { id: c.id, left: c.days }; p.rest = false; p.proj = false;
+    p.course = { id: c.id, left: c.days }; p.rest = false; p.proj = false; pairSync(s);
     note(s, p.name + ' — на курсе «' + c.name + '» (' + c.days + ' дн.).');
     return null;
   }
@@ -676,6 +708,7 @@
     if (p.course) return p.name + ' на учёбе';
     p.rest = !p.rest;
     if (p.rest) { release(s, p); p.proj = false; }
+    pairSync(s);
     return null;
   }
 
@@ -774,6 +807,13 @@
     money(s, -gas); s.report.gas += gas;
     const tired = (worked - 5.5) * 5;
     p.fatigue = clamp(p.fatigue + (tired > 0 ? tired * (tr(p).fat || 1) : tired), 0, 100);
+    const h = p.mate && s.staff.find(x => x.id === p.mate);
+    if (h) {
+      h.fatigue = clamp(h.fatigue + (tired > 0 ? tired * (tr(h).fat || 1) : tired), 0, 100);
+      const g = (s.report.learn || {})[h.id];
+      if (g) s.report.notes.push({ ic: 'course', text: h.name + ' учится у ' + p.name + ': навыки +' + (Math.round(g * 10) / 10).toString().replace('.', ',') });
+      else if (worked > 0 && !pairLearn(h, p).length) s.report.notes.push({ ic: 'info', text: h.name + ': у ' + p.name + ' учиться больше нечему — пора на свои заявки' });
+    }
   }
 
   function finish(s, p, t) {
@@ -784,6 +824,11 @@
       const T = tr(p), M = md(t), up = repGain(t.diff) + (T.rep || 0) + (M.rep || 0);
       s.rep = clamp(s.rep + up, 0, 100); s.report.why.ok += up; s.report.jobs += t.pay;
       p[t.skill] = clamp(p[t.skill] + (0.4 + t.diff * 0.35 * (1 - p[t.skill] / 100)) * (T.learn || 1), 0, 99);
+      const h = p.mate && s.staff.find(x => x.id === p.mate);
+      if (h && h[t.skill] < p[t.skill] - PAIR.GAP) {
+        const g = Math.min(p[t.skill] - PAIR.GAP - h[t.skill], (0.4 + t.diff * 0.35 * (1 - h[t.skill] / 100)) * (tr(h).learn || 1) * PAIR.LEARN);
+        h[t.skill] += g; const L = s.report.learn = s.report.learn || {}; L[h.id] = (L[h.id] || 0) + g;
+      }
       if (T.save && t.part && rnd(s) < T.save) { s.parts[t.part]++; s.report.saved = t.part; note(s, p.name + ': починено без новой детали, ' + lowName(t.part) + ' — обратно на склад.', 'good'); }
       p.morale = clamp(p.morale + 1, 0, 100);
       s.tickets = s.tickets.filter(x => x !== t);
@@ -1117,6 +1162,7 @@
     if (p.course) return { st: 'course' };
     if (p.rest) return { st: 'rest' };
     if (p.proj && s.project) return { st: 'proj' };
+    if (p.with) return { st: 'mate', with: p.with };
     if (!hasVan(s, p)) return { st: 'novan' };
     const t = p.queue.map(id => s.tickets.find(x => x.id === id)).find(Boolean);
 if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, place: pmPlace(p.pm) };
@@ -1183,7 +1229,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
   }
 
   // ---------- Личное дело начальника: одно в день, у каждого своя цена ----------
-  const canGo = p => p.van && !p.course && !p.rest && !p.proj;
+  const canGo = p => p.van && !p.course && !p.rest && !p.proj && !p.with;
   const BOSS = [
     { id: 'ride', ic: 'van', title: 'Поехать с мастером',
       text: 'Вдвоём надёжнее: +' + Math.round(RULES.BOSS_RIDE * 100) + '% к успеху всех его заявок сегодня. Но работать под присмотром начальника никто не любит: настрой −3.',
@@ -1314,6 +1360,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
   function nextDay(s) {
     if (s.over) return;
     if (s.event) choose(s);
+    pairSync(s);
     if (s.upgrades.dispatcher) autoAssign(s);
     const R = s.report = { wonBefore: !!s.won, day: s.day, cash0: s.cash, rep0: s.rep, trips: [], late: [], notes: [], rest: [], pay: null, why: { ok: 0, fail: 0, late: 0 }, gas: 0, jobs: 0, fines: 0, boss: s.boss, wx: s.wx || 'clear' };
     fillVans(s);
@@ -1340,7 +1387,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
         continue;
       }
       if (p.proj && s.project) { projWork(s, p, R); continue; }
-      if (hasVan(s, p)) work(s, p);
+      if (hasVan(s, p) && !s.staff.some(m => m.mate === p.id)) work(s, p);   // напарник едет в чужом фургоне: его день считает work() наставника
     }
 
     for (const t of [...s.tickets]) {
@@ -1379,6 +1426,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     let n = Math.max(0, Math.floor(demand(s) * (0.6 + rnd(s) * 0.8)) + (s.leads || 0));
     s.leads = 0; s.boss = null;
     for (const p of s.staff) { delete p.boss; delete p.pm; }
+    pairSync(s);
     while (n-- > 0 && s.tickets.length < 30) spawnTicket(s);
     for (const id of s.contracts) {
       let k = CONTRACTS.find(c => c.id === id).calls * ((s.calm || {})[id] >= s.day ? PM.CALM_K : 1);
@@ -1425,7 +1473,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, ZONES, COURSES, OFFICES, UPGRADES, CONTRACTS, VAN_PRICE,
     newGame, nextDay, assign, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
-    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, clientList, clientOf, goalView, goalPick, PM, pmTargets, pmSet, pmView, pmPlace, weeklyCosts, techState, problems, migrate, zoneOf,
+    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, weeklyCosts, techState, problems, migrate, zoneOf,
   };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Game = api;

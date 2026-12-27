@@ -338,7 +338,8 @@
       out.push({ p, x, y: r.y + r.h - 5 - (pose === 'sit' ? 13 : 14), pose, where: k });
     };
     for (const p of s.staff) {
-      const st = G.techState(s, p);
+      let st = G.techState(s, p);
+      if (st.st === 'mate') { const m = s.staff.find(x => x.id === st.with), ms = m && m.mate === p.id ? G.techState(s, m) : null; st = ms && (ms.st === 'job' || ms.st === 'pm') ? ms : { st: m && m.mate === p.id ? 'idle' : p.van ? 'idle' : 'novan' }; }
       if (st.st === 'course') room('class', p, 'sit', 4, 10);
       else if (st.st === 'rest') room('crew', p, 'sit', 3, 10);
       else if (st.st === 'proj') room('lab', p, 'work', 5, 11);
