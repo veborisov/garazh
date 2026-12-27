@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.5';
+  const VERSION = '0.6';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -84,8 +84,10 @@
   const LAST = ['Novak', 'Carter', 'Reyes', 'Kowalski', 'Brooks', 'Nguyen', 'Miller', 'Patel', 'Sullivan', 'Jackson', 'Horvat', 'Lee', 'Bennett', 'Diaz'];
 
   // Правила в числах: ими пользуются и расчёт, и объяснения на экране.
-  const RULES = { DEBT_LIMIT: -8000, WIN_CASH: 150000, WIN_REP: 80, REP_FAIL: 1.5, REP_LATE: 0.5, REP_LATE_CONTRACT: 2.5, FINE: 250, VAN_WEEKLY: 90, BOSS_RIDE: 0.15, NEAR: 0.3, RUSH: 1.6, EVENT_CHANCE: 0.14, EVENT_FROM: 5, EVENT_PAUSE: 40 };
+  const RULES = { DEBT_LIMIT: -8000, WIN_CASH: 150000, WIN_REP: 80, REP_FAIL: 1.5, REP_LATE: 0.5, REP_LATE_CONTRACT: 2.5, FINE: 250, VAN_WEEKLY: 90, BOSS_RIDE: 0.15, NEAR: 0.3, RUSH: 1.6, EVENT_CHANCE: 0.14, EVENT_FROM: 5, EVENT_PAUSE: 40, EARLY_DAYS: 10, EARLY_FAIL: 0.5 };
   const repGain = diff => 0.5 + diff * 0.2;
+  // Новой фирме первые две недели переделки прощают легче.
+  const repFail = s => s.day <= RULES.EARLY_DAYS ? RULES.EARLY_FAIL : RULES.REP_FAIL;
   const demand = s => 1.6 + s.rep / 16;
   const maxDiff = s => s.rep < 20 ? 2 : s.rep < 40 ? 3 : 4;
 
@@ -124,6 +126,7 @@
       history: [], event: null, report: null, tut: null, boss: null, leads: 0, later: [], evlog: {},
     };
     const first = makePerson(s, 8);
+    for (const k in SKILLS) first[k] = Math.max(first[k], 32);   // первый мастер — опытный: простые заявки ему по силам
     first.salary = 620;
     s.staff.push(first);
     fillVans(s);
@@ -440,7 +443,7 @@
       return true;
     } else {
       s.stats.failed++;
-      s.rep = clamp(s.rep - RULES.REP_FAIL, 0, 100); s.report.why.fail += RULES.REP_FAIL;
+      const drop = repFail(s); s.rep = clamp(s.rep - drop, 0, 100); s.report.why.fail += drop;
       p[t.skill] = clamp(p[t.skill] + 0.6, 0, 99);
       p.morale = clamp(p.morale - 3, 0, 100);
       t.tech = null; t.left = null; delete t.near;
@@ -730,7 +733,7 @@
       rep: s.rep, perDay: [Math.floor(d * 0.6), Math.floor(d * 1.4)], bonusPct: Math.round(s.rep / 4), maxDiff: maxDiff(s),
       nextDiff: step ? { rep: step, diff: maxDiff({ rep: step }) } : null,
       nextContract: next ? { name: next.name, rep: next.rep, need: Math.max(0, Math.ceil(next.rep - s.rep)), weekly: next.weekly, block: contractBlock(s, next) } : null,
-      gain: [repGain(1), repGain(4)], fail: RULES.REP_FAIL, late: RULES.REP_LATE, lateContract: RULES.REP_LATE_CONTRACT,
+      gain: [repGain(1), repGain(4)], fail: repFail(s), failLater: RULES.REP_FAIL, earlyLeft: Math.max(0, RULES.EARLY_DAYS - s.day + 1), late: RULES.REP_LATE, lateContract: RULES.REP_LATE_CONTRACT,
       winRep: RULES.WIN_REP, winCash: RULES.WIN_CASH,
     };
   }
@@ -817,6 +820,20 @@
     for (const p of P) if (!['due', 'nobody', 'part', 'idle'].includes(p.k)) out.push(p);
     if (!s.boss) out.push({ k: 'boss', ic: 'rep', text: 'Личное дело начальника не выбрано', tab: 'boss' });
     return out;
+  }
+
+  // Тихий день: всё, что поехало, сделано; ни просрочек, ни пятницы, ни новостей. Такой итог не стоит отдельного окна.
+  function quietDay(s) {
+    const R = s.report;
+    if (!R || R.day !== s.day - 1 || s.over || s.event || R.won || R.pay) return false;
+    return !R.late.length && !R.notes.length && R.trips.length > 0 && R.trips.every(t => t.res === 'ok' || t.res === 'go');
+  }
+
+  // Контракт в числах: сколько вызовов добавит и потянет ли их нынешняя команда.
+  function contractInfo(s, c) {
+    const calls = Math.round(c.calls * 5), now = demand(s) + s.contracts.reduce((a, id) => a + CONTRACTS.find(x => x.id === id).calls, 0);
+    const crew = s.staff.filter(p => p.van).length, can = crew * 3;   // мастер закрывает около трёх заявок в день
+    return { calls, share: 35, fine: RULES.FINE, rep: RULES.REP_LATE_CONTRACT, perDay: Math.round((now + c.calls) * 10) / 10, crew, can, tight: now + c.calls > can };
   }
 
   // Перенос сохранений любой прошлой версии: недостающие поля получают значения по умолчанию. Незнакомое — null.
@@ -917,7 +934,7 @@
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, ZONES, COURSES, OFFICES, UPGRADES, CONTRACTS, VAN_PRICE,
     newGame, nextDay, assign, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
-    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, weeklyCosts, techState, problems, migrate, zoneOf,
+    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, weeklyCosts, techState, problems, migrate, zoneOf,
   };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Game = api;

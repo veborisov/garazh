@@ -198,8 +198,9 @@
       const next = G.OFFICES[s.office + 1];
       const cic = { gas: 'gas', super: 'cart', bank: 'bank' }, uic = { dispatcher: 'dispatcher', lab: 'lab', gps: 'gps' };
       const contracts = G.CONTRACTS.map(c => {
-        const on = s.contracts.includes(c.id), why = G.contractBlock(s, c);
-        return `<div class="card"><div class="row top">${ic(cic[c.id], 36)}<div class="grow"><h3>${c.name}</h3><div class="dim">Постоянные вызовы, за просрочку штраф.</div></div><b class="good pay">${usd(c.weekly)}<br><span class="dim">в неделю</span></b></div>
+        const on = s.contracts.includes(c.id), why = G.contractBlock(s, c), ci = G.contractInfo(s, c), f1 = v => String(v).replace('.', ',');
+        return `<div class="card"><div class="row top">${ic(cic[c.id], 36)}<div class="grow"><h3>${c.name}</h3><div class="dim">Около ${ci.calls} вызовов в неделю сверх обычных; за сам вызов платят ${ci.share}% цены. Просрочка: штраф ${usd(ci.fine)} и репутация −${f1(ci.rep)}.</div></div><b class="good pay">${usd(c.weekly)}<br><span class="dim">в неделю</span></b></div>
+          ${!on && !why && ci.tight ? `<div class="line acc ctight">${ic('warn', 18)}С ним выйдет около ${f1(ci.perDay)} заявок в день, а ${ci.crew === 1 ? 'ваш один выездной мастер закрывает' : 'ваши выездные мастера (' + ci.crew + ') закрывают'} примерно ${ci.can}. Сначала наймите людей, иначе штрафы съедят доход.</div>` : ''}
           <div class="acts">${on ? `<span class="good">${ic('check', 18)}Подписан</span>` : btn('sign', why ? 'Закрыто: ' + why : 'Подписать', c.id, '', !!why)}</div></div>`;
       }).join('');
       const ups = Object.entries(G.UPGRADES).map(([k, u]) => `<div class="card"><div class="row top">${ic(uic[k], 36)}<div class="grow"><h3>${u.name}</h3><div class="dim">${u.desc}</div></div></div>
@@ -306,7 +307,10 @@
     },
     morning() {
       const lines = G.morning(s), calm = !lines.some(l => l.k !== 'fresh' && l.k !== 'parts' && l.k !== 'boss');
-      return `<h2>${ic('sun')} Утро: ${dayName(s.day)}</h2>
+      const r = s.report, y = r && r.day === s.day - 1 ? r : null, dRep = y ? Math.round((y.rep1 - y.rep0) * 10) / 10 : 0;
+      const okN = y ? y.trips.filter(t => t.res === 'ok').length : 0, badN = y ? y.trips.filter(t => t.res === 'fail' || t.res === 'part').length + y.late.length : 0;
+      const yest = y ? `<button class="mline yest" data-act="summary">${ic('moon', 18)}<span class="grow">Вчера: <b class="${y.cash1 - y.cash0 >= 0 ? 'good' : 'bad'}">${signed(y.cash1 - y.cash0)}</b> · репутация <b class="${dRep >= 0 ? 'good' : 'bad'}">${dRep >= 0 ? '+' : '−'}${String(Math.abs(dRep)).replace('.', ',')}</b><br><span class="dim">${okN ? 'сделано заявок: ' + okN : 'ничего не сделано'}${badN ? ', не вышло: ' + badN : okN ? ', без сбоев' : ''}</span></span><span class="dim">итог ›</span></button>` : '';
+      return `<h2>${ic('sun')} Утро: ${dayName(s.day)}</h2>${yest}
         ${calm ? `<p class="good">${ic('check', 18)}Спокойное утро: ничего не горит.</p>` : '<p class="dim">Что просит внимания — касание ведёт туда, где это решается.</p>'}
         ${lines.map((l, i) => `<button class="mline${l.bad ? ' bad' : ''}" data-act="mline" data-id="${i}" data-k="${l.k || 'prob'}">${ic(l.ic, 18)}<span class="grow">${esc(l.k === 'boss' ? 'Ваше личное дело на сегодня: выбрать' : l.text)}</span><span class="dim">›</span></button>`).join('')}
         ${s.boss ? `<div class="res">${ic('check', 18)}<span class="grow">Личное дело: ${esc(s.boss.title.toLowerCase())}</span></div>` : ''}
@@ -355,7 +359,7 @@
           ${nc ? row('ticket', 'Следующий контракт: ' + nc.name + ', ' + usd(nc.weekly) + ' в неделю', nc.need ? 'ещё ' + nc.need : nc.block ? esc(nc.block) : 'можно подписать', nc.need || nc.block ? 'acc' : 'good') : row('check', 'Все контракты подписаны')}
           <h3>Что её меняет</h3>
           ${row('check', 'Заявка сделана (сложные дают больше)', '+' + f(r.gain[0]) + '…' + f(r.gain[1]), 'good')}
-          ${row('cross', 'Не починили, нужен повторный выезд', '−' + f(r.fail), 'bad')}
+          ${row('cross', 'Не починили, нужен повторный выезд' + (r.earlyLeft ? ' — новой фирме прощают, ещё ' + r.earlyLeft + ' дн.; потом −' + f(r.failLater) : ''), '−' + f(r.fail), 'bad')}
           ${row('fire', 'Просрочка разовой заявки', '−' + f(r.late), 'bad')}
           ${row('fire', 'Просрочка по контракту (и штраф ' + usd(G.RULES.FINE) + ')', '−' + f(r.lateContract), 'bad')}
           <p class="dim">Для победы нужна репутация ${r.winRep} и ${usd(r.winCash)}.</p>
@@ -497,7 +501,11 @@
     const snap = JSON.parse(JSON.stringify(s));
     G.nextDay(s); save();
     sheet = null;
-    const done = () => { open({ kind: 'summary', modal: true }); tutEvent('day'); save(); render(); };
+    const done = () => {
+      // Тихий день обходится без окна итога: он одной строкой стоит в утренней сводке.
+      if (G.quietDay(s) && !s.tut) { tab = 'map'; open({ kind: 'morning' }); } else open({ kind: 'summary', modal: true });
+      tutEvent('day'); save(); render();
+    };
     $('#tut').style.display = 'none';
     const { k, L } = sceneSize();
     const a = X.makeAnim(L, snap, s.report);
@@ -545,6 +553,7 @@
     else if (name === 'info') open({ kind: 'info', id });
     else if (name === 'boss') open({ kind: 'boss' });
     else if (name === 'morning') open({ kind: 'morning' });
+    else if (name === 'summary') open({ kind: 'summary', modal: true });
     else if (name === 'mline') {
       const l = G.morning(s)[n];
       if (!l) sheet = null; else if (l.k === 'boss') open({ kind: 'boss' }); else if (l.tab === 'cash') open({ kind: 'info', id: 'cash' });
