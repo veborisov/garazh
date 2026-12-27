@@ -65,7 +65,7 @@
     const options = s.staff.map(p => {
       const no = p.course ? 'на учёбе' : p.rest ? 'выходной' : !G.hasVan(s, p) ? 'без фургона' : t.cert && !p.cert ? 'нет сертификата' : '';
       const near = t.tech !== p.id && p.queue.some(q => { const x = s.tickets.find(y => y.id === q); return x && x.zone === t.zone; });
-      const info = no || `${Math.round(G.chance(p, t) * 100)}% · ${G.jobHours(s, p, t, t.tech === p.id ? null : near).toFixed(1)} ч${near || (t.tech === p.id && G.isNear(s, p, t)) ? ' · по пути' : ''} · занят ${G.queuedHours(s, p).toFixed(1)} ч`;
+      const info = no || `${Math.round(G.chance(p, t) * 100)}% · ${f1(G.jobHours(s, p, t, t.tech === p.id ? null : near))} ч${near || (t.tech === p.id && G.isNear(s, p, t)) ? ' · по пути' : ''} · занят ${f1(G.queuedHours(s, p))} ч`;
       return `<option value="${p.id}"${t.tech === p.id ? ' selected' : ''}${no ? ' disabled' : ''}>${esc(p.name)} — ${info}</option>`;
     }).join('');
     let part = '';
@@ -85,7 +85,7 @@
       <div class="meta">${dueHTML(t)}<span class="nowrap">${ic('pin', 18)}${G.ZONES[t.zone].name}, ${t.miles} миль</span>
         <span class="nowrap">${ic(t.skill, 18)}<span class="acc">${'★'.repeat(t.diff)}</span><span class="dim">${'★'.repeat(4 - t.diff)}</span></span></div>
       ${part}${near}${loyal}${t.contract ? `<div class="line dim">${ic('ticket', 18)}по контракту, за просрочку штраф $250</div>` : ''}${t.cert ? `<div class="line dim">${ic('cert', 18)}нужен сертификат</div>` : ''}
-      ${t.left != null && tech ? `<div class="line dim">${ic('wrench', 18)}в работе, осталось ${t.left.toFixed(1)} ч</div>` : ''}
+      ${t.left != null && tech ? `<div class="line dim">${ic('wrench', 18)}в работе, осталось ${f1(t.left)} ч</div>` : ''}
       <div class="assign">${tech ? X.portrait(tech, 32) : `<span class="noface">${ic('person')}</span>`}<select data-ticket="${t.id}"><option value="0">— мастер не назначен —</option>${options}</select></div>
       ${modesHTML(t)}
     </div>`;
@@ -107,10 +107,21 @@
     if (st.st === 'mate') { const m = s.staff.find(x => x.id === st.with); return m && m.mate === p.id ? `${ic('person', 18)}ездит напарником: с ${esc(m.name)}` : `${ic('info', 18)}напарник у ${esc(m ? m.name : '—')}, но сегодня пара не едет`; }
     if (st.st === 'novan') return `<span class="bad">${ic('van', 18)}нет фургона — не выезжает</span>`;
     if (st.st === 'pm') return `${ic('check', 18)}едет на осмотр: ${esc(st.place.client)}`;
-    if (st.st === 'job') { const t = s.tickets.find(x => x.id === st.ticket); return `${ic('wrench', 18)}заявок: ${p.queue.length} (${G.queuedHours(s, p).toFixed(1)} ч), первая — ${esc(t.client)}${p.pm ? ', потом осмотр' : ''}${mateName(p)}`; }
+    if (st.st === 'job') { const t = s.tickets.find(x => x.id === st.ticket); return `${ic('wrench', 18)}заявок: ${p.queue.length} (${f1(G.queuedHours(s, p))} ч), первая — ${esc(t.client)}${p.pm ? ', потом осмотр' : ''}${mateName(p)}`; }
     return `${ic('info', 18)}на базе, заявок нет${mateName(p)}`;
   }
   const mateName = p => { const h = p.mate && s.staff.find(x => x.id === p.mate); return h ? ' · с напарником: ' + esc(h.name) : ''; };
+
+  // Приказ диспетчеру: что для него главное и занимать ли свободные часы осмотрами.
+  function ordersHTML() {
+    const v = G.orderView(s), on = v.list.find(o => o.on);
+    return `<h2>${ic('dispatcher')} Диспетчер</h2><p class="dim">Каждое утро раздаёт заявки сам. Скажите, что для него главное:</p>
+      <div class="modes orders" role="group" aria-label="Приказ диспетчеру">${v.list.map(o => `<button data-act="order" data-id="${o.id}" class="${o.on ? 'on' : ''}">${ic(o.ic, 18)}${o.name}</button>`).join('')}</div>
+      <p class="ordtext">${ic(on.ic, 18)}<b>${on.name}.</b> ${on.text}</p>
+      <button class="tog${v.pm ? ' on' : ''}" data-act="autopm">${ic(v.pm ? 'check' : 'cross', 18)}<span class="grow"><b>Осмотры в свободные часы: ${v.pm ? 'да' : 'нет'}</b><small>Кому заявок не хватило на день, едет на осмотр: сперва по контрактам, потом к клиентам, где доверие ниже.</small></span></button>
+      <p class="dim small">Заявки, которые вы раздали сами, диспетчер не трогает. Режим «быстро / на совесть», напарников и большой заказ решаете вы.</p>
+      <div class="acts">${btn('go', 'К заявкам', 'tickets')}</div>`;
+  }
 
   // Осмотр у клиента: чем занять свободные часы мастера.
   function pmHTML(p) {
@@ -258,7 +269,7 @@
           <div class="acts">${on ? `<span class="good">${ic('check', 18)}Подписан</span>` : btn('sign', why ? 'Закрыто: ' + why : 'Подписать', c.id, '', !!why)}</div></div>`;
       }).join('');
       const ups = Object.entries(G.UPGRADES).map(([k, u]) => `<div class="card"><div class="row top">${ic(uic[k], 36)}<div class="grow"><h3>${u.name}</h3><div class="dim">${u.desc}</div></div></div>
-        <div class="acts">${s.upgrades[k] ? `<span class="good">${ic('check', 18)}Есть</span>` : btn('upg', 'Купить ' + usd(u.cost), k)}</div></div>`).join('');
+        <div class="acts">${s.upgrades[k] ? `<span class="good">${ic('check', 18)}Есть</span>` + (k === 'dispatcher' ? btn('room', 'Приказ: ' + G.ORDERS[G.orderView(s).order].name.toLowerCase(), 'disp') : '') : btn('upg', 'Купить ' + usd(u.cost), k)}</div></div>`).join('');
       const T = G.TRUST, clients = G.clientList(s).map(c => `<div class="cl"><div class="row"><span class="grow">${esc(c.name)}</span>${c.away ? `<span class="small bad nowrap">ушёл на ${c.away} дн.</span>` : c.loyal ? `<span class="small good">${ic('heart', 18)}постоянный</span>` : c.low ? '<span class="small bad">на грани</span>' : ''}<b>${c.away ? '—' : c.t}</b></div>${bar(c.away ? 0 : c.t, c.loyal ? 'var(--good)' : c.low ? 'var(--bad)' : '')}</div>`).join('');
       const lw = s.lastWeek, max = Math.max(1, ...s.history.map(Math.abs));
       const chart = s.history.length ? `<div class="chart">${s.history.map(v => `<div title="${usd(v)}" style="height:${Math.max(3, Math.abs(v) / max * 100)}%;background:var(--${v < 0 ? 'bad' : 'good'})"></div>`).join('')}</div>` : '';
@@ -325,6 +336,7 @@
       if (k === 'store') return `<h2>${ic('box')} Склад</h2><p class="dim">Деталь едет один день. Красным — не хватает по заявкам.</p><div class="grid">${Object.keys(G.PARTS).map(partCard).join('')}</div>`;
       if (k === 'class') { const c = by('course'); return `<h2>${ic('course')} Учёба</h2>${c.length ? c.map(person).join('') : '<p class="dim">Никто не учится. Курсы поднимают навык и дают сертификат.</p>'}<div class="acts">${btn('go', 'К мастерам', 'staff')}</div>`; }
       const uk = k === 'disp' ? 'dispatcher' : 'lab', u = G.UPGRADES[uk], pj = k === 'lab' && (s.project || s.projOffer) ? `<p>${s.project ? 'На стенде идёт большой заказ.' : 'Вам предлагают большой заказ.'}</p>${by('proj').map(person).join('')}<div class="acts">${btn('proj', 'Большой заказ', '', '', false, 'main')}</div>` : '';
+      if (k === 'disp' && s.upgrades.dispatcher) return ordersHTML();
       return `<h2>${ic(uk)} ${u.name}</h2>${pj}<p>${u.desc}</p><div class="acts">${s.upgrades[uk] ? `<span class="good">${ic('check', 18)}Уже работает</span>` : btn('upg', 'Купить ' + usd(u.cost), uk)}</div>`;
     },
     prob(o) {
@@ -745,6 +757,8 @@
     }
     else if (name === 'bossdo') { const err = G.bossDo(s, id); if (err) toast(err); else { toast('Решено: ' + s.boss.title.toLowerCase(), 'good'); sheet = null; } }
     else if (name === 'forceday' || name === 'autorun') { if (name === 'autorun') G.autoAssign(s); sheet = null; save(); render(); return runDay(true); }
+    else if (name === 'order') { const err = G.setOrder(s, id); if (err) toast(err); else { G.dispatch(s); toast('Приказ принят: ' + G.ORDERS[id].name.toLowerCase(), 'good'); } }
+    else if (name === 'autopm') { s.autoPm = !s.autoPm; if (s.autoPm) { G.dispatch(s); const n = s.staff.filter(p => p.pm).length; toast(n ? 'На осмотр сегодня едут: ' + n : 'Сегодня свободных часов на осмотр нет', 'good'); } else toast('Осмотры назначаете сами'); }
     else if (name === 'mode') { const err = G.setMode(s, n, x); if (err) toast(err); }
     else if (name === 'rushrun' || name === 'partgo') { if (name === 'rushrun') { const err = G.rushMissing(s); if (err) { toast(err); return render(); } } sheet = null; save(); render(); return runDay('part'); }
     else if (name === 'help') open({ kind: 'help' });
@@ -768,7 +782,7 @@
       tab = id; sheet = null; zoneFilter = x && x[0] === 'z' ? x.slice(1) : null;
       after = () => { const el = x && x[0] === 'p' && document.getElementById(x); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('flash'); } else scrollTo(0, 0); };
     }
-    else if (actions[name]) { const err = actions[name](); if (err) { toast(err); name = ''; } else { if (good[name]) toast(good[name], 'good'); if (name === 'office') sheet = null; } }
+    else if (actions[name]) { const err = actions[name](); if (err) { toast(err); name = ''; } else { if (good[name]) toast(good[name], 'good'); if (name === 'office') sheet = null; if (name === 'upg' && id === 'dispatcher') open({ kind: 'room', id: 'disp' }); } }
     if (s && name) tutEvent(name === 'close' ? 'close' : name, id);
     if (s) save();
     render();

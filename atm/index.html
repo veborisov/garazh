@@ -97,6 +97,8 @@
   #toast { position:fixed; left:50%; transform:translateX(-50%); bottom:90px; background:#3a2226; border:1px solid var(--bad); border-radius:8px; padding:8px 14px; display:none; z-index:9; max-width:90vw; text-align:center; }
   #toast.good { background:#16301f; border-color:var(--good); }
   body.sheeted #toast { bottom:auto; top:10px; }
+  .modes.orders { flex-wrap:wrap; } .modes.orders button { flex:1 1 40%; font-size:14px; } .ordtext { margin:8px 0; }
+  .tog { display:flex; gap:8px; align-items:center; width:100%; text-align:left; padding:8px 10px; min-height:48px; } .tog small { display:block; color:var(--dim); font-size:13px; line-height:1.3; margin-top:2px; } .tog.on { border-color:var(--good); background:#2f4a3a; } .tog.on small { color:var(--text); }
   .pmbox { margin-top:8px; padding-top:8px; border-top:1px solid var(--line); display:grid; gap:6px; font-size:14px; } .pmbox select { width:100%; }
   .minrow { display:flex; align-items:center; gap:8px; margin-top:8px; padding-top:8px; border-top:1px solid var(--line); font-size:14px; } .minrow button { min-width:40px; padding:6px 0; } .minrow b { min-width:18px; text-align:center; }
   .chip.wx { border-color:var(--blue); } .art.wxart { object-position:50% 100%; aspect-ratio:160/64; }
@@ -160,8 +162,8 @@
   <button id="auto" title="Раздать свободные заявки">Раздать заявки</button>
   <button id="next">Рабочий день ▶</button>
 </div>
-<script src="engine.js?v=0.15"></script>
-<script src="gfx.js?v=0.15"></script>
-<script src="ui.js?v=0.15"></script>
+<script src="engine.js?v=0.16"></script>
+<script src="gfx.js?v=0.16"></script>
+<script src="ui.js?v=0.16"></script>
 </body>
 </html>

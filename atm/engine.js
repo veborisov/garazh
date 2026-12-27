@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.15';
+  const VERSION = '0.16';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -69,7 +69,7 @@
   ];
 
   const UPGRADES = {
-    dispatcher: { name: 'Диспетчер', desc: 'Сам раздаёт заявки по мастерам. Зарплата $650 в неделю.', cost: 1500, weekly: 650 },
+    dispatcher: { name: 'Диспетчер', desc: 'Каждое утро сам раздаёт заявки по вашему приказу, шлёт мастеров на осмотры в свободные часы и ведёт дни до пятницы. Зарплата $650 в неделю.', cost: 1500, weekly: 650 },
     lab:        { name: 'Ремонтный стенд', desc: 'Чинит снятые узлы: запчасти дешевле на 35%.', cost: 7000, weekly: 0 },
     gps:        { name: 'GPS и маршруты', desc: 'Дорога занимает на треть меньше времени.', cost: 3500, weekly: 0 },
   };
@@ -593,21 +593,59 @@
     return { project: pr, staff, crew: staff.filter(p => p.on).length, perDay, daysLeft, eta, ok: eta != null && eta <= daysLeft, left: pr.left, done: Math.round((pr.hours - pr.left) * 10) / 10, pct: Math.round((1 - pr.left / pr.hours) * 100), needPerDay: Math.round(pr.left / daysLeft * 10) / 10 };
   }
 
-  function autoAssign(s) {
-    const open = s.tickets.filter(t => !t.tech).sort((a, b) => a.due - b.due || b.pay - a.pay);
+  // Приказ диспетчеру: что для него главное, когда он раздаёт заявки. Без приказа (кнопка «Раздать заявки») — по срокам.
+  const ORDERS = {
+    due: { name: 'Сроки', ic: 'clock', text: 'Сначала то, что горит. Каждой заявке — тот, у кого выше шанс починить.' },
+    money: { name: 'Деньги', ic: 'money', text: 'Сначала горящие, потом самые дорогие. Дешёвые заявки ждут до последнего дня.' },
+    care: { name: 'Беречь людей', ic: 'heart', hours: 6, tired: 50, text: 'Не больше 6 часов на мастера; уставшим — только то, что горит. Заявок закроете меньше, зато люди не выматываются.' },
+    teach: { name: 'Учить', ic: 'course', min: 0.55, text: 'Несрочное достаётся самому неопытному, кто справится: навыки растут у всей команды, но переделок больше.' },
+  };
+  const orderOf = s => ORDERS[s.order] ? s.order : 'due';
+  function setOrder(s, id) {
+    if (!ORDERS[id]) return 'Нет такого приказа';
+    s.order = id;
+    return null;
+  }
+  function autoAssign(s, order) {
+    const O = ORDERS[order] || {}, hot = t => t.due <= s.day ? 0 : 1;
+    const open = s.tickets.filter(t => !t.tech).sort(order === 'money' ? (a, b) => hot(a) - hot(b) || b.pay - a.pay || a.due - b.due : (a, b) => a.due - b.due || b.pay - a.pay);
+    const cap = O.hours || DAY_HOURS + 1;
     for (const t of open) {
       if (t.part && s.parts[t.part] < 1) continue;
-      let best = null, bestScore = 0;
+      let best = null, bestScore = -9;
       for (const p of s.staff) {
         if (p.course || p.rest || p.proj || p.with || !hasVan(s, p) || (t.cert && !p.cert)) continue;
-        if (queuedHours(s, p) + jobHours(s, p, t) > DAY_HOURS + 1) continue;
+        if (queuedHours(s, p) + jobHours(s, p, t) > (hot(t) ? cap : DAY_HOURS + 1)) continue;
+        if (O.tired && hot(t) && p.fatigue >= O.tired) continue;
         const c = chance(p, t);
         if (c < 0.45) continue;
-        const score = c - queuedHours(s, p) / 40 + (isNear(s, p, t) ? 0.08 : 0);   // по пути — чуть охотнее
+        let score = c - queuedHours(s, p) / 40 + (isNear(s, p, t) ? 0.08 : 0);   // по пути — чуть охотнее
+        if (O.min && hot(t) && c >= O.min) score = 2 - p[t.skill] / 100 - queuedHours(s, p) / 40;   // учим: несрочное — тому, у кого навык ниже
         if (score > bestScore) { bestScore = score; best = p; }
       }
       if (best) assign(s, t.id, best.id);
     }
+  }
+  // Купленный диспетчер: раздаёт по приказу и, если велено, занимает свободные часы осмотрами.
+  function autoPm(s) {
+    let n = 0;
+    for (const p of s.staff) {
+      if (!canGo(p) || p.pm) continue;
+      const q = queuedHours(s, p);
+      const t = pmTargets(s, p).find(x => !x.wait && !x.taken && q + x.hours <= DAY_HOURS - 0.5);
+      if (t && !pmSet(s, p.id, t.id)) n++;
+    }
+    return n;
+  }
+  function dispatch(s) {
+    autoAssign(s, orderOf(s));
+    if (!s.autoPm) return;
+    for (const p of s.staff) if (p.pm && queuedHours(s, p) > DAY_HOURS) delete p.pm;   // заявок прибавилось — осмотр подождёт
+    autoPm(s);
+  }
+  // Для экрана: приказы и что диспетчер сделал бы прямо сейчас.
+  function orderView(s) {
+    return { has: !!s.upgrades.dispatcher, order: orderOf(s), pm: !!s.autoPm, list: Object.keys(ORDERS).map(id => ({ id, name: ORDERS[id].name, ic: ORDERS[id].ic, text: ORDERS[id].text, on: orderOf(s) === id })) };
   }
 
   const partPrice = (s, key) => Math.round(PARTS[key].price * (s.upgrades.lab ? 0.65 : 1));
@@ -1361,7 +1399,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     if (s.over) return;
     if (s.event) choose(s);
     pairSync(s);
-    if (s.upgrades.dispatcher) autoAssign(s);
+    if (s.upgrades.dispatcher) dispatch(s);
     const R = s.report = { wonBefore: !!s.won, day: s.day, cash0: s.cash, rep0: s.rep, trips: [], late: [], notes: [], rest: [], pay: null, why: { ok: 0, fail: 0, late: 0 }, gas: 0, jobs: 0, fines: 0, boss: s.boss, wx: s.wx || 'clear' };
     fillVans(s);
     runLater(s, R);
@@ -1438,7 +1476,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
 
     if (s.cash < RULES.DEBT_LIMIT) { s.over = 'lose'; note(s, 'Банк закрыл счета. Фирма обанкротилась.', 'bad'); }
     else if (!s.won && s.cash - s.loan >= RULES.WIN_CASH && s.rep >= RULES.WIN_REP) { s.won = true; note(s, 'Вы — главная сервисная фирма Огайо! Цель достигнута, играть можно дальше.', 'good'); }
-    if (s.upgrades.dispatcher) autoAssign(s);
+    if (s.upgrades.dispatcher) dispatch(s);
     R.fresh = s.tickets.length - had; R.cash1 = s.cash; R.rep1 = s.rep; R.won = !!s.won && !R.wonBefore;
   }
 
@@ -1473,7 +1511,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, ZONES, COURSES, OFFICES, UPGRADES, CONTRACTS, VAN_PRICE,
     newGame, nextDay, assign, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
-    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, weeklyCosts, techState, problems, migrate, zoneOf,
+    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf,
   };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Game = api;
