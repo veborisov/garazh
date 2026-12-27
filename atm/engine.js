@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.1';
+  const VERSION = '0.2';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -17,32 +17,43 @@
 
   // dev: ATM или POS; skill: какой навык нужен; part: запчасть или null
   const FAULTS = [
-    { dev: 'ATM', name: 'Замятие в картридере',     skill: 'atm', diff: 1, hours: 1,   pay: 160, part: null },
-    { dev: 'ATM', name: 'Картридер не читает карты', skill: 'atm', diff: 2, hours: 1.5, pay: 340, part: 'reader' },
-    { dev: 'ATM', name: 'Не выдаёт купюры',         skill: 'atm', diff: 3, hours: 2.5, pay: 1050, part: 'dispenser' },
-    { dev: 'ATM', name: 'Не печатает чек',          skill: 'atm', diff: 1, hours: 1,   pay: 230, part: 'printer' },
-    { dev: 'ATM', name: 'Разбит экран',             skill: 'atm', diff: 2, hours: 2,   pay: 420, part: 'screen' },
-    { dev: 'ATM', name: 'Завис, ошибка софта',      skill: 'net', diff: 3, hours: 2,   pay: 390, part: null },
-    { dev: 'ATM', name: 'Подозрение на скиммер',    skill: 'net', diff: 4, hours: 1.5, pay: 520, part: null, cert: true },
-    { dev: 'POS', name: 'Терминал не включается',   skill: 'pos', diff: 2, hours: 1,   pay: 180, part: null },
-    { dev: 'POS', name: 'Не печатает чек',          skill: 'pos', diff: 1, hours: 0.5, pay: 190, part: 'printer' },
-    { dev: 'POS', name: 'Не принимает PIN',         skill: 'pos', diff: 2, hours: 1,   pay: 320, part: 'pinpad' },
-    { dev: 'POS', name: 'Нет связи с банком',       skill: 'net', diff: 2, hours: 1,   pay: 210, part: null },
-    { dev: 'POS', name: 'Настроить новую кассу',    skill: 'net', diff: 3, hours: 3,   pay: 460, part: null },
+    { ic: 'jam', dev: 'ATM', name: 'Замятие в картридере',     skill: 'atm', diff: 1, hours: 1,   pay: 160, part: null },
+    { ic: 'reader', dev: 'ATM', name: 'Картридер не читает карты', skill: 'atm', diff: 2, hours: 1.5, pay: 340, part: 'reader' },
+    { ic: 'dispenser', dev: 'ATM', name: 'Не выдаёт купюры',         skill: 'atm', diff: 3, hours: 2.5, pay: 1050, part: 'dispenser' },
+    { ic: 'printer', dev: 'ATM', name: 'Не печатает чек',          skill: 'atm', diff: 1, hours: 1,   pay: 230, part: 'printer' },
+    { ic: 'crack', dev: 'ATM', name: 'Разбит экран',             skill: 'atm', diff: 2, hours: 2,   pay: 420, part: 'screen' },
+    { ic: 'bug', dev: 'ATM', name: 'Завис, ошибка софта',      skill: 'net', diff: 3, hours: 2,   pay: 390, part: null },
+    { ic: 'skimmer', dev: 'ATM', name: 'Подозрение на скиммер',    skill: 'net', diff: 4, hours: 1.5, pay: 520, part: null, cert: true },
+    { ic: 'plug', dev: 'POS', name: 'Терминал не включается',   skill: 'pos', diff: 2, hours: 1,   pay: 180, part: null },
+    { ic: 'printer', dev: 'POS', name: 'Не печатает чек',          skill: 'pos', diff: 1, hours: 0.5, pay: 190, part: 'printer' },
+    { ic: 'pinpad', dev: 'POS', name: 'Не принимает PIN',         skill: 'pos', diff: 2, hours: 1,   pay: 320, part: 'pinpad' },
+    { ic: 'signal', dev: 'POS', name: 'Нет связи с банком',       skill: 'net', diff: 2, hours: 1,   pay: 210, part: null },
+    { ic: 'gear', dev: 'POS', name: 'Настроить новую кассу',    skill: 'net', diff: 3, hours: 3,   pay: 460, part: null },
   ];
 
   const CLIENTS = [
-    { name: 'Lakeside Diner',        dev: 'POS', miles: 6 },
-    { name: 'Buckeye Gas & Go',      dev: 'any', miles: 11 },
-    { name: 'Maple Street Market',   dev: 'any', miles: 4 },
-    { name: 'Cuyahoga Credit Union', dev: 'ATM', miles: 9 },
-    { name: 'Erie Pharmacy',         dev: 'POS', miles: 15 },
-    { name: 'Parma Bowling Lanes',   dev: 'any', miles: 13 },
-    { name: 'Akron Truck Stop',      dev: 'any', miles: 39 },
-    { name: 'Lorain Savings Bank',   dev: 'ATM', miles: 30 },
-    { name: 'Tower City Food Court', dev: 'POS', miles: 2 },
-    { name: 'Sandusky Fun Park',     dev: 'any', miles: 61 },
+    { name: 'Lakeside Diner',        dev: 'POS', miles: 6, zone: 'east', kind: 'diner', slot: 0 },
+    { name: 'Buckeye Gas & Go',      dev: 'any', miles: 11, zone: 'parma', kind: 'gas', slot: 0 },
+    { name: 'Maple Street Market',   dev: 'any', miles: 4, zone: 'center', kind: 'shop', slot: 1 },
+    { name: 'Cuyahoga Credit Union', dev: 'ATM', miles: 9, zone: 'east', kind: 'bank', slot: 1 },
+    { name: 'Erie Pharmacy',         dev: 'POS', miles: 15, zone: 'east', kind: 'pharmacy', slot: 2 },
+    { name: 'Parma Bowling Lanes',   dev: 'any', miles: 13, zone: 'parma', kind: 'bowling', slot: 1 },
+    { name: 'Akron Truck Stop',      dev: 'any', miles: 39, zone: 'akron', kind: 'truck', slot: 0 },
+    { name: 'Lorain Savings Bank',   dev: 'ATM', miles: 30, zone: 'lake', kind: 'bank', slot: 0 },
+    { name: 'Tower City Food Court', dev: 'POS', miles: 2, zone: 'center', kind: 'mall', slot: 0 },
+    { name: 'Sandusky Fun Park',     dev: 'any', miles: 61, zone: 'lake', kind: 'park', slot: 1 },
   ];
+
+  // Районы: где клиент стоит на схеме. На правила влияют только мили.
+  const ZONES = {
+    center: { name: 'Центр' }, east: { name: 'Ист-Сайд' }, lake: { name: 'Берег Эри' },
+    parma: { name: 'Парма' }, akron: { name: 'Акрон' },
+  };
+  const zoneByMiles = m => m <= 5 ? 'center' : m <= 10 ? 'east' : m <= 16 ? 'parma' : m <= 34 ? 'lake' : 'akron';
+  function zoneOf(t) {
+    const c = CLIENTS.find(x => x.name === t.client);
+    return c ? c.zone : zoneByMiles(t.miles);
+  }
 
   const COURSES = [
     { id: 'atm',  name: 'Железо банкоматов',      cost: 900,  days: 3, gain: { atm: 14 } },
@@ -89,7 +100,7 @@
       id: ++s.nextId,
       name: pick(s, FIRST) + ' ' + pick(s, LAST),
       atm: base(), pos: base(), net: base(),
-      cert: false, morale: 75, fatigue: 0, busy: 0, queue: [], done: 0, course: null,
+      cert: false, morale: 75, fatigue: 0, busy: 0, queue: [], done: 0, course: null, rest: false,
     };
     const main = pick(s, ['atm', 'pos', 'net']);
     p[main] = clamp(p[main] + rint(s, 12, 26), 5, 95);
@@ -104,7 +115,7 @@
       parts: { reader: 1, dispenser: 0, printer: 2, screen: 0, pinpad: 1 }, orders: [],
       staff: [], market: [], tickets: [], log: [], nextId: 0, over: null,
       stats: { done: 0, failed: 0, late: 0, earned: 0 }, week: { income: 0, costs: 0 }, lastWeek: null,
-      history: [],
+      history: [], event: null, report: null, tut: null,
     };
     const first = makePerson(s, 8);
     first.salary = 620;
@@ -145,6 +156,7 @@
       id: ++s.nextId, client: client.name, miles: client.miles, dev: f.dev, fault: f.name,
       skill: f.skill, diff: f.diff, hours: f.hours, left: null, pay, part: f.part, cert: !!f.cert,
       due: s.day + sla - 1, tech: null, contract: contract ? contract.id : null,
+      zone: client.zone || zoneByMiles(client.miles),
     });
   }
 
@@ -179,6 +191,7 @@
     const tech = s.staff.find(p => p.id === techId);
     if (!tech) return 'Нет такого мастера';
     if (tech.course) return tech.name + ' на учёбе';
+    if (tech.rest) return tech.name + ': выходной';
     if (!hasVan(s, tech)) return 'У мастера нет фургона';
     if (t.cert && !tech.cert) return 'Нужен сертификат по защите карт';
     t.tech = tech.id;
@@ -193,7 +206,7 @@
       if (t.part && s.parts[t.part] < 1) continue;
       let best = null, bestScore = 0;
       for (const p of s.staff) {
-        if (p.course || !hasVan(s, p) || (t.cert && !p.cert)) continue;
+        if (p.course || p.rest || !hasVan(s, p) || (t.cert && !p.cert)) continue;
         if (queuedHours(s, p) + jobHours(s, p, t) > DAY_HOURS + 1) continue;
         const c = chance(p, t);
         if (c < 0.45) continue;
@@ -264,8 +277,18 @@
     if (s.cash < c.cost) return 'Не хватает денег';
     money(s, -c.cost);
     release(s, p);
-    p.course = { id: c.id, left: c.days };
+    p.course = { id: c.id, left: c.days }; p.rest = false;
     note(s, p.name + ' — на курсе «' + c.name + '» (' + c.days + ' дн.).');
+    return null;
+  }
+
+  // Выходной на завтра: мастер не выезжает, зато отдыхает.
+  function rest(s, id) {
+    const p = s.staff.find(x => x.id === id);
+    if (!p) return 'Нет такого мастера';
+    if (p.course) return p.name + ' на учёбе';
+    p.rest = !p.rest;
+    if (p.rest) release(s, p);
     return null;
   }
 
@@ -339,14 +362,20 @@
       if (!t) { p.queue = p.queue.filter(x => x !== id); continue; }
       if (t.left == null) {
         // Без запчасти мастер не выезжает.
-        if (t.part && s.parts[t.part] < 1) { note(s, p.name + ': нет детали «' + PARTS[t.part].name + '» для ' + t.client + '.', 'bad'); continue; }
+        if (t.part && s.parts[t.part] < 1) {
+          note(s, p.name + ': нет детали «' + PARTS[t.part].name + '» для ' + t.client + '.', 'bad');
+          s.report.trips.push({ tech: p.id, tid: t.id, client: t.client, zone: t.zone, miles: t.miles, contract: t.contract, res: 'part', part: t.part });
+          continue;
+        }
         if (t.part) s.parts[t.part]--;
         t.left = jobHours(s, p, t);
       }
       const spent = Math.min(hours, t.left);
       t.left -= spent; hours -= spent; worked += spent;
+      const trip = { tech: p.id, tid: t.id, client: t.client, zone: t.zone, miles: t.miles, contract: t.contract, res: 'go', pay: 0 };
+      s.report.trips.push(trip);
       if (t.left > 0.01) break;
-      finish(s, p, t);
+      if (finish(s, p, t)) { trip.res = 'ok'; trip.pay = t.pay; } else trip.res = 'fail';
     }
     money(s, -Math.round(worked * 4)); // бензин и расходники
     p.fatigue = clamp(p.fatigue + (worked - 5.5) * 5, 0, 100);
@@ -362,6 +391,7 @@
       p.morale = clamp(p.morale + 1, 0, 100);
       s.tickets = s.tickets.filter(x => x !== t);
       note(s, 'Готово (' + p.name + '): ' + t.client + ', +$' + t.pay + '.', 'good');
+      return true;
     } else {
       s.stats.failed++;
       s.rep = clamp(s.rep - 1.5, 0, 100);
@@ -369,17 +399,20 @@
       p.morale = clamp(p.morale - 3, 0, 100);
       t.tech = null; t.left = null;
       note(s, 'Не получилось (' + p.name + '): ' + t.client + ' («' + t.fault + '»). Нужен повторный выезд.', 'bad');
+      return false;
     }
   }
 
   function payday(s) {
-    for (const id of s.contracts) money(s, CONTRACTS.find(c => c.id === id).weekly);
+    let income = 0;
+    for (const id of s.contracts) { const w = CONTRACTS.find(c => c.id === id).weekly; income += w; money(s, w); }
     const salaries = s.staff.reduce((a, p) => a + p.salary, 0);
     let fixed = OFFICES[s.office].rent + s.vans * 90;
     for (const k in s.upgrades) fixed += UPGRADES[k].weekly;
     const interest = Math.round(s.loan * 0.01);
     money(s, -(salaries + fixed + interest));
     note(s, 'Пятница: зарплата $' + salaries + ', аренда и прочее $' + (fixed + interest) + '.');
+    s.report.pay = { salaries, fixed: fixed + interest, contracts: income, quit: [] };
     for (const p of [...s.staff]) {
       const fair = 420 + (p.atm + p.pos + p.net) * 3.6;
       if (p.salary < fair * 0.85) p.morale = clamp(p.morale - 8, 0, 100);
@@ -387,6 +420,7 @@
         release(s, p);
         s.staff = s.staff.filter(x => x !== p);
         note(s, p.name + ': заявление на стол. Следите за зарплатой и настроем.', 'bad');
+        s.report.pay.quit.push(p.name);
       }
     }
     s.lastWeek = s.week;
@@ -396,30 +430,160 @@
     refreshMarket(s);
   }
 
+  // События с выбором. def — что случится, если игрок не решил до следующего дня.
+  const EVENTS = {
+    storm: {
+      ic: 'storm', title: 'Гроза над озером Эри', def: 0,
+      text: () => 'В городе посыпались терминалы, телефон не умолкает.',
+      opts: [
+        { label: () => 'Берём всё: +3 заявки', run(s) { for (let i = 0; i < 3; i++) spawnTicket(s); note(s, 'Гроза: взяли три срочные заявки.'); } },
+        { label: () => 'Только одну, остальным отказать', run(s) { spawnTicket(s); note(s, 'Гроза: взяли одну заявку, остальным отказали.'); } },
+      ],
+    },
+    van: {
+      ic: 'van', title: 'Фургон встал на I-90', def: 0,
+      text: d => 'Автосервис просит $' + d.bill + ' за ремонт.',
+      opts: [
+        { label: d => 'Оплатить сервис: $' + d.bill, run(s, d) { money(s, -d.bill); note(s, 'Фургон сломался на I-90: ремонт $' + d.bill + '.', 'bad'); } },
+        { label: d => 'Чинить самим: $' + Math.round(d.bill * 0.3) + ', мастер устанет', run(s, d) {
+          const p = s.staff.find(x => x.id === d.tech) || s.staff[0];
+          money(s, -Math.round(d.bill * 0.3));
+          if (p) p.fatigue = clamp(p.fatigue + 30, 0, 100);
+          note(s, 'Фургон починили своими руками' + (p ? ' (' + p.name + ')' : '') + ': $' + Math.round(d.bill * 0.3) + '.');
+        } },
+      ],
+    },
+    paper: {
+      ic: 'news', title: 'Звонит местная газета', def: 0,
+      text: () => 'Хотят написать про фирму, которая чинит всё за день.',
+      opts: [
+        { label: () => 'Дать интервью: репутация +4', run(s) { s.rep = clamp(s.rep + 4, 0, 100); note(s, 'Про вас хорошо написала местная газета: репутация +4.', 'good'); } },
+        { label: () => 'Заодно купить рекламу за $600: репутация +8', run(s) {
+          if (s.cash < 600) return 'Не хватает денег';
+          money(s, -600); s.rep = clamp(s.rep + 8, 0, 100); note(s, 'Статья и реклама в газете: репутация +8.', 'good');
+        } },
+      ],
+    },
+    poach: {
+      ic: 'poach', title: 'Конкуренты переманивают', def: 2,
+      text: (d, s) => { const p = s.staff.find(x => x.id === d.tech); return (p ? p.name : 'Мастер') + ': пришло предложение от другой фирмы.'; },
+      opts: [
+        { label: () => 'Поднять зарплату на 10%', run(s, d) { if (raise(s, d.tech)) return null; const p = s.staff.find(x => x.id === d.tech); note(s, p.name + ': зарплата выше, остаётся с вами.', 'good'); } },
+        { label: () => 'Поговорить по душам (как повезёт)', run(s, d) {
+          const p = s.staff.find(x => x.id === d.tech); if (!p) return null;
+          if (rnd(s) < 0.5) { p.morale = clamp(p.morale + 6, 0, 100); note(s, p.name + ': разговор помог, остаётся.', 'good'); }
+          else { p.morale = clamp(p.morale - 20, 0, 100); note(s, p.name + ': разговор не помог, настрой упал.', 'bad'); }
+        } },
+        { label: () => 'Пусть решает сам', run(s, d) {
+          const p = s.staff.find(x => x.id === d.tech); if (!p) return null;
+          p.morale = clamp(p.morale - 20, 0, 100);
+          note(s, 'Конкуренты переманивают: ' + p.name + ' подумывает уйти. Можно поднять зарплату.', 'bad');
+        } },
+      ],
+    },
+    night: {
+      ic: 'moon', title: 'Ночной вызов', def: 1,
+      text: () => 'В боулинге посреди турнира встала касса. Платят втройне, но ехать надо сейчас.',
+      opts: [
+        { label: () => 'Отправить мастера: +$420, устанет', run(s, d) {
+          const p = s.staff.find(x => x.id === d.tech) || s.staff[0]; if (!p) return null;
+          money(s, 420); p.fatigue = clamp(p.fatigue + 25, 0, 100); s.rep = clamp(s.rep + 0.5, 0, 100);
+          note(s, 'Ночной вызов закрыт (' + p.name + '): +$420.', 'good');
+        } },
+        { label: () => 'Отказаться', run(s) { note(s, 'От ночного вызова отказались.'); } },
+      ],
+    },
+  };
+
   function randomEvent(s) {
-    if (s.day < 8 || rnd(s) > 0.05) return;
-    const e = rint(s, 1, 4);
-    if (e === 1) {
-      for (let i = 0; i < 3; i++) spawnTicket(s);
-      note(s, 'Гроза над озером Эри: в городе посыпались терминалы, заявок прибавилось.');
-    } else if (e === 2) {
-      const bill = rint(s, 300, 1200);
-      money(s, -bill);
-      note(s, 'Фургон сломался на I-90: ремонт $' + bill + '.', 'bad');
-    } else if (e === 3) {
-      s.rep = clamp(s.rep + 4, 0, 100);
-      note(s, 'Про вас хорошо написала местная газета: репутация +4.', 'good');
-    } else if (s.staff.length > 1) {
-      const p = pick(s, s.staff);
-      p.morale = clamp(p.morale - 20, 0, 100);
-      note(s, 'Конкуренты переманивают: ' + p.name + ' подумывает уйти. Можно поднять зарплату.', 'bad');
+    if (s.day < 8 || s.event || !s.staff.length || rnd(s) > 0.05) return;
+    const id = pick(s, Object.keys(EVENTS));
+    if (id === 'poach' && s.staff.length < 2) return;
+    const p = pick(s, s.staff);
+    s.event = { id, d: { bill: rint(s, 300, 1200), tech: p.id } };
+  }
+
+  function eventView(s) {
+    if (!s.event) return null;
+    const E = EVENTS[s.event.id];
+    return { ic: E.ic, title: E.title, text: E.text(s.event.d, s), opts: E.opts.map(o => o.label(s.event.d, s)) };
+  }
+
+  function choose(s, i) {
+    if (!s.event) return 'Решать нечего';
+    const E = EVENTS[s.event.id];
+    const o = E.opts[i == null ? E.def : i];
+    if (!o) return 'Нет такого варианта';
+    const err = o.run(s, s.event.d);
+    if (err) return err;
+    s.event = null;
+    return null;
+  }
+
+  const weeklyCosts = s => s.staff.reduce((a, p) => a + p.salary, 0) + OFFICES[s.office].rent + s.vans * 90 +
+    Object.keys(s.upgrades).reduce((a, k) => a + UPGRADES[k].weekly, 0) + Math.round(s.loan * 0.01);
+
+  // Где мастер и чем занят: для схемы.
+  function techState(s, p) {
+    if (p.course) return { st: 'course' };
+    if (p.rest) return { st: 'rest' };
+    if (!hasVan(s, p)) return { st: 'novan' };
+    const t = p.queue.map(id => s.tickets.find(x => x.id === id)).find(Boolean);
+    return t ? { st: 'job', zone: t.zone, ticket: t.id } : { st: 'idle' };
+  }
+
+  // Что сейчас не так. bad — срочно, иначе просто стоит заметить.
+  function problems(s) {
+    const out = [];
+    const add = (k, ic, text, tab, bad, extra) => out.push(Object.assign({ k, ic, text, tab, bad }, extra));
+    const costs = weeklyCosts(s);
+    if (s.cash < costs) add('cash', 'money', 'Денег меньше, чем уйдёт в пятницу ($' + costs + ')', 'firm', true);
+    for (const z in ZONES) {
+      const list = s.tickets.filter(t => t.zone === z);
+      if (!list.length) continue;
+      const hot = list.filter(t => t.due <= s.day);
+      const hotFree = hot.filter(t => !t.tech).length;
+      if (hot.length) add('due', 'fire', ZONES[z].name + ': срок сегодня — ' + hot.length + (hotFree ? ', без мастера ' + hotFree : ''), 'tickets', true, { zone: z });
+      if (!list.some(t => t.tech)) add('nobody', 'pin', ZONES[z].name + ': заявок ' + list.length + ', никто не едет', 'tickets', false, { zone: z });
     }
+    for (const k in PARTS) {
+      const need = s.tickets.filter(t => t.part === k && t.left == null).length;
+      if (need <= s.parts[k]) continue;
+      const coming = s.orders.filter(o => o.part === k).length;
+      add('part', k, 'Не хватает: ' + PARTS[k].name + ' (нужно ' + need + ', есть ' + s.parts[k] + (coming ? ', едет ' + coming : '') + ')', 'store', need > s.parts[k] + coming, { part: k });
+    }
+    const free = s.tickets.some(t => !t.tech);
+    for (const p of s.staff) {
+      const st = techState(s, p).st;
+      if (p.fatigue >= 70) add('tired', 'zz', p.name + ': сильная усталость', 'staff', true, { tech: p.id });
+      if (p.morale < 40) add('sad', 'heart', p.name + ': плохой настрой', 'staff', true, { tech: p.id });
+      if (st === 'novan') add('novan', 'van', p.name + ': нет фургона', 'firm', false, { tech: p.id });
+      if (st === 'idle' && free) add('idle', 'person', p.name + ': без заявок', 'tickets', false, { tech: p.id });
+    }
+    return out;
+  }
+
+  // Перенос сохранений любой прошлой версии: недостающие поля получают значения по умолчанию. Незнакомое — null.
+  function migrate(d) {
+    if (!d || typeof d !== 'object' || !Array.isArray(d.staff) || !Array.isArray(d.tickets)) return null;
+    if (d.v === VERSION) return d;
+    if (!/^0\.\d+$/.test(d.v) || Number(d.v.slice(2)) > Number(VERSION.slice(2))) return null;
+    const from = d.v;
+    for (const t of d.tickets) if (!t.zone) t.zone = zoneOf(t);
+    for (const p of d.staff.concat(d.market || [])) if (p.rest == null) p.rest = false;
+    for (const k of ['event', 'report', 'tut']) if (d[k] === undefined) d[k] = null;
+    if (from === '0.1') d.tutOffer = true;
+    d.v = VERSION;
+    note(d, 'Партия перенесена из версии ' + from + ' в ' + VERSION + '.');
+    return d;
   }
 
   // Один рабочий день; суббота и воскресенье проскакиваются.
   function nextDay(s) {
     if (s.over) return;
+    if (s.event) choose(s);
     if (s.upgrades.dispatcher) autoAssign(s);
+    const R = s.report = { wonBefore: !!s.won, day: s.day, cash0: s.cash, rep0: s.rep, trips: [], late: [], notes: [], rest: [], pay: null };
 
     for (const p of s.staff) {
       if (p.course) {
@@ -430,7 +594,15 @@
           p.morale = clamp(p.morale + 8, 0, 100);
           p.course = null;
           note(s, p.name + ': курс «' + c.name + '» пройден.', 'good');
+          R.notes.push({ ic: 'course', text: p.name + ': курс «' + c.name + '» пройден' });
         }
+        continue;
+      }
+      if (p.rest) {
+        p.rest = false;
+        p.fatigue = clamp(p.fatigue - 45, 0, 100);
+        p.morale = clamp(p.morale + 3, 0, 100);
+        R.rest.push(p.id);
         continue;
       }
       if (hasVan(s, p)) work(s, p);
@@ -445,6 +617,7 @@
       if (fine) money(s, -fine);
       s.stats.late++;
       s.rep = clamp(s.rep - (t.contract ? 2.5 : 0.5), 0, 100);
+      R.late.push({ client: t.client, zone: t.zone, fine });
       note(s, 'Просрочено: ' + t.client + (fine ? ', штраф $' + fine : ', клиент ушёл') + '.', 'bad');
     }
 
@@ -454,7 +627,9 @@
     }
 
     s.day++;
+    R.parts = s.orders.filter(o => o.day <= s.day).length;
     for (const o of s.orders.filter(o => o.day <= s.day)) s.parts[o.part]++;
+    const had = s.tickets.length;
     s.orders = s.orders.filter(o => o.day > s.day);
 
     const demand = 1.6 + s.rep / 16;
@@ -469,12 +644,14 @@
     if (s.cash < -8000) { s.over = 'lose'; note(s, 'Банк закрыл счета. Фирма обанкротилась.', 'bad'); }
     else if (!s.won && s.cash - s.loan >= 150000 && s.rep >= 80) { s.won = true; note(s, 'Вы — главная сервисная фирма Огайо! Цель достигнута, играть можно дальше.', 'good'); }
     if (s.upgrades.dispatcher) autoAssign(s);
+    R.fresh = s.tickets.length - had; R.cash1 = s.cash; R.rep1 = s.rep; R.won = !!s.won && !R.wonBefore;
   }
 
   const api = {
-    VERSION, DAY_HOURS, SKILLS, PARTS, COURSES, OFFICES, UPGRADES, CONTRACTS, VAN_PRICE,
+    VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, ZONES, COURSES, OFFICES, UPGRADES, CONTRACTS, VAN_PRICE,
     newGame, nextDay, assign, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partPrice, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
+    spawnTicket, rest, choose, eventView, weeklyCosts, techState, problems, migrate, zoneOf,
   };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Game = api;

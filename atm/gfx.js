@@ -1,0 +1,471 @@
+// Пиксельная графика: всё рисуется кодом в одной палитре. Спрайты — строки «цвет x y w h» (цифры в base36).
+(function (root) {
+  'use strict';
+  const G = root.Game;
+
+  const PAL = {
+    k: '#10151c', K: '#0b0f14', d: '#2b3746', D: '#1a222d', g: '#8b9bab', G: '#5c6b7a',
+    w: '#e6edf3', W: '#b9c6d2', y: '#f2b134', Y: '#c9861f', o: '#e8823a', r: '#e5696b', R: '#a83e48',
+    n: '#4cc38a', N: '#2e8c62', b: '#5aa9e6', B: '#2f6fb0', c: '#7fd6e0', p: '#b78ae6', P: '#7a56b0',
+    t: '#8a5a3c', T: '#5c3b28', s: '#f0c9a0', e: '#d9c9a3', m: '#3f7d4e', M: '#2f5f3c',
+  };
+
+  const parsed = {};
+  function ops(str) {
+    return parsed[str] || (parsed[str] = str.split(' ').filter(Boolean).map(t => {
+      const n = [...t.slice(1)].map(ch => parseInt(ch, 36));
+      return [PAL[t[0]], n[0], n[1], n[2] || 1, n[3] || 1];
+    }));
+  }
+  // flipW — ширина спрайта, если его надо отразить по горизонтали.
+  function put(ctx, str, x, y, flipW) {
+    for (const o of ops(str)) {
+      ctx.fillStyle = o[0];
+      ctx.fillRect(flipW ? x + flipW - o[1] - o[3] : x + o[1], y + o[2], o[3], o[4]);
+    }
+  }
+
+  const ICONS = {
+    atm: 'g208c B2082 c3363 d3733 k772 k792 n7a2',
+    pos: 'G317b w5032 c4253 w46 w66 w86 w48 w68 w88 n4a y6a r8a',
+    reader: 'd16a5 b3166 K3261 w463 k278',
+    dispenser: 'd09c3 k1aa n12a6 N1212 Na212 N1712 Na712 w5422',
+    printer: 'w3066 G414 G433 g15a6 k268 n99',
+    screen: 'd11a8 c2286 w332 w34 d592 d3a6',
+    crack: 'd11a8 c2286 d592 d3a6 k42 k53 k54 k65 k45 k76 k67 k36',
+    pinpad: 'd207c n3152 w34 w54 w74 w36 w56 w76 w38 w58 w78 r3a y5a n7a',
+    net: 'b5a22 b484 b39 b89 b356 b26 b96 b17 ba7 b228 b13 ba3 b04 bb4',
+    wrench: 'g7023 g9332 g6333 g5522 g4622 g3722 g2822 g1922 g0a22 w7112 w5611 w3811 w1a11',
+    gear: 'g404c g04c4 g2288 D4444',
+    bug: 'g4142 r3367 R5327 g142 g942 g162 g962 g182 g982 w43 w73',
+    skimmer: 'r11a6 r2782 r396 r4a4 r5b2 w5324 w582',
+    cert: 'b11a6 b2782 b396 b4a4 b5b2 w45 w56 w65 w74 w83',
+    plug: 'g3023 g7023 y2384 y3762 d5923',
+    signal: 'G0824 G3626 G6428 r80 r91 ra2 rb3 rb0 ra1 r92 r83',
+    jam: 'y3165 Y326 d05c3 k16a r39 r4a r59 r6a r79 r8a',
+    money: 'y316a y13a6 y2288 Y434 Y44 Y454 Y76 Y474 w322',
+    rep: 'y502 y512 y424 y434 y04c y15a y268 y376 y288 y293 y793 y1a3 y8a3 y1b2 y9b2',
+    clock: 'w316a w13a6 w2288 k5314 k663',
+    fire: 'r5022 r4242 r3463 r2684 r3a62 y5522 y4743 y5a2',
+    van: 'w0386 w8544 c9522 o068 G2922 G8922',
+    person: 'y4042 y322 s4234 s552 b2682 b18a4',
+    medal: 'r3025 b7025 y3664 y4548 w5722',
+    heart: 'r212 r812 r124 r724 r13a3 r268 r376 r484 r592 w23',
+    zz: 'c115 c42 c33 c24 c155 c764 c97 c88 c794',
+    map: 'm11aa b1142 e16a e611a r8322 r85',
+    ticket: 't218b w3269 g4042 G444 G464 G483',
+    box: 't13a8 e13a2 y5328',
+    firm: 'g218b c3222 c7222 c3522 c7522 t5824',
+    log: 'B11aa w2288 G346 G366 G384',
+    gas: 'r225a w3332 k73 k8316 k892 d1b7',
+    cart: 'w0231 w2395 g3418 g3618 w3917 g3a22 g8a22 n4132 r7132',
+    bank: 'g502 g414 g228 g13a w2426 w5426 w8426 g1aa2',
+    storm: 'g2173 g12a3 y652 y562 y474 y682 y592 y4a',
+    news: 'w11aa k2282 G2544 G753 G773 G793',
+    poach: 't14a7 T424 T43 T73 y5622',
+    moon: 'y514 y423 y333 y3424 y383 y493 y5a4 w94 wa7',
+    check: 'n162 n272 n382 n492 n582 n672 n762 n852 n942 na32',
+    cross: 'r222 r332 r442 r552 r662 r772 r882 r822 r732 r642 r462 r372 r282',
+    warn: 'y5122 y4342 y3562 y2782 y19a2 k5424 k592',
+    bang: 'r316a r13a6 r2288 w5225 w582',
+    course: 'P3763 p434 p248 p05c p268 p474 ya614 y9a3',
+    rest: 'w2466 w852 w9612 w882 t354 g3112 g6112 g1b8',
+    lab: 't08c t1913 ta913 g2355 c3432 o863 y83 ya2 yb4',
+    dispatcher: 'g218 g1214 ga214 w0534 w9534 g2912 g3a3 r6a',
+    gps: 'r3066 r2184 r4642 r5822 w5222 G3b6',
+    pin: 'b3066 b2184 b4642 b5822 w5222 G3b6',
+    loan: 'n03c6 N03c N08c w5522 N24 N94 N27 N97',
+    cal: 'w12a9 r12a2 k3112 k8112 G362 G762 G382 G782',
+    info: 'b316a b13a6 b2288 w532 w5524',
+    plus: 'n5228 n2582',
+    help: 'y316a y13a6 y2288 k434 k7412 k562 k582',
+    list: 'w112 g417 w152 g457 w192 g497',
+    star0: 'G502 G512 G424 G434 G04c G15a G268 G376 G288 G293 G793 G1a3 G8a3 G1b2 G9b2',
+    sun: 'y4444 y3562 y5326 y502 y5a2 y052 ya52 y22 y92 y29 y99',
+  };
+
+  const urls = {};
+  function iconURL(name) {
+    if (urls[name]) return urls[name];
+    const c = document.createElement('canvas');
+    c.width = c.height = 12;
+    put(c.getContext('2d'), ICONS[name] || ICONS.info, 0, 0);
+    return (urls[name] = c.toDataURL());
+  }
+  // Пиктограмма как <i>: картинки подключаются один раз стилями.
+  function icon(name, size) {
+    return `<i class="ic ic-${ICONS[name] ? name : 'info'}${size ? ' s' + size : ''}"></i>`;
+  }
+  function installCSS() {
+    const st = document.createElement('style');
+    st.textContent = Object.keys(ICONS).map(k => `.ic-${k}{background-image:url(${iconURL(k)})}`).join('');
+    document.head.appendChild(st);
+  }
+
+  // ---------- Люди ----------
+  const SKINS = [['#f6d3b0', '#d9a37c', '#7a2e2e'], ['#eab98f', '#c58c60', '#7a2e2e'], ['#c98d5e', '#a2683e', '#5e2020'], ['#96613c', '#744627', '#3a1512'], ['#6b4226', '#4d2d17', '#2b0f0d']];
+  const HAIRS = ['#2a2018', '#5a3a22', '#a8742c', '#d9b65a', '#b5482a', '#9aa3ad'];
+  const SHIRTS = [['#3b6ea5', '#2a5180'], ['#3f8a68', '#2c664c'], ['#b5653a', '#8a4a28'], ['#6a5fa8', '#4c4480']];
+  const FEM = ['Sarah', 'Maria', 'Priya', 'Hannah', 'Olga', 'Rachel', 'Dolores'];
+  const NEU = ['Sam', 'Wei', 'Devon'];
+  const STYLES = { f: ['long', 'pony', 'bob', 'bun', 'long', 'curly'], n: ['short', 'part', 'bob', 'curly'], m: ['short', 'buzz', 'bald', 'part', 'curly', 'short'] };
+
+  function hash(n) {
+    let x = Math.imul(n | 0, 0x9E3779B1) >>> 0;
+    x ^= x >>> 15; x = Math.imul(x, 0x2C1B3C6D) >>> 0; x ^= x >>> 12; x = Math.imul(x, 0x297A2D39) >>> 0; x ^= x >>> 15;
+    return x >>> 0;
+  }
+  const strHash = str => { let h = 7; for (const ch of String(str)) h = (Math.imul(h, 31) + ch.charCodeAt(0)) | 0; return hash(h); };
+
+  // Внешность по id (стабильна), набор причёсок — по имени, чтобы не спорить с ним.
+  function look(p) {
+    const h = hash(p.id * 7 + 3), first = String(p.name).split(' ')[0];
+    const g = FEM.includes(first) ? 'f' : NEU.includes(first) ? 'n' : 'm';
+    const hatRoll = (h >>> 10) % 10;
+    return {
+      skin: SKINS[h % 5], hair: HAIRS[(h >>> 3) % 6], style: STYLES[g][(h >>> 6) % STYLES[g].length],
+      hat: hatRoll < 3 ? 'cap' : hatRoll === 3 ? 'beanie' : null,
+      glasses: (h >>> 14) % 5 === 0,
+      beard: g === 'm' && (h >>> 17) % 3 === 0 ? ((h >>> 19) % 2 ? 'beard' : 'stache') : null,
+      shirt: SHIRTS[(h >>> 21) % 4],
+    };
+  }
+  const mood = p => ({ sad: p.morale < 40, happy: p.morale >= 65, tired: p.fatigue >= 70 ? 2 : p.fatigue >= 45 ? 1 : 0 });
+
+  function drawPortrait(ctx, L, m) {
+    const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+    const [skin, shade, lip] = L.skin, H = L.hair, dark = '#1b1b22';
+    R(0, 0, 16, 16, '#243141');
+    R(2, 13, 12, 3, L.shirt[0]); R(3, 12, 10, 1, L.shirt[0]); R(2, 15, 12, 1, L.shirt[1]);
+    R(6, 12, 4, 1, shade); R(6, 13, 1, 1, PAL.y); R(9, 13, 1, 1, PAL.y);
+    R(4, 3, 8, 8, skin); R(5, 11, 6, 1, skin); R(5, 2, 6, 1, skin);
+    R(3, 7, 1, 2, shade); R(12, 7, 1, 2, shade);
+    const hair = (x, y, w, h) => { if (L.hat) { const cut = Math.max(0, 5 - y); y += cut; h -= cut; } if (h > 0) R(x, y, w, h, H); };
+    const top = () => { hair(5, 1, 6, 1); hair(4, 2, 8, 2); hair(4, 4, 1, 1); hair(11, 4, 1, 1); };
+    switch (L.style) {
+      case 'short': top(); break;
+      case 'buzz': hair(5, 2, 6, 1); hair(4, 3, 8, 1); break;
+      case 'bald': R(6, 3, 2, 1, '#ffffff55'); break;
+      case 'part': top(); hair(4, 4, 5, 1); break;
+      case 'curly': hair(5, 0, 6, 1); hair(3, 1, 10, 3); hair(3, 4, 2, 2); hair(11, 4, 2, 2); break;
+      case 'long': top(); hair(3, 3, 2, 10); hair(11, 3, 2, 10); break;
+      case 'pony': top(); hair(12, 3, 2, 2); hair(13, 5, 2, 5); break;
+      case 'bob': hair(5, 1, 6, 1); hair(3, 2, 10, 2); hair(3, 4, 2, 6); hair(11, 4, 2, 6); hair(5, 4, 6, 1); break;
+      case 'bun': top(); hair(6, 0, 4, 1); hair(7, -1, 2, 1); break;
+    }
+    if (L.hat === 'cap') { R(5, 0, 6, 1, L.shirt[0]); R(4, 1, 8, 3, L.shirt[0]); R(3, 4, 10, 1, L.shirt[1]); R(7, 2, 2, 1, PAL.y); }
+    if (L.hat === 'beanie') { R(5, 0, 6, 1, PAL.o); R(4, 1, 8, 3, PAL.o); R(3, 4, 10, 1, '#b55f24'); }
+    // глаза
+    if (m.tired === 2) { R(5, 7, 2, 1, dark); R(9, 7, 2, 1, dark); R(5, 8, 2, 1, shade); R(9, 8, 2, 1, shade); R(1, 5, 1, 2, PAL.c); }
+    else if (m.tired === 1) { R(6, 6, 1, 1, shade); R(9, 6, 1, 1, shade); R(6, 7, 1, 1, dark); R(9, 7, 1, 1, dark); R(6, 8, 1, 1, shade); R(9, 8, 1, 1, shade); }
+    else { R(6, 6, 1, 2, dark); R(9, 6, 1, 2, dark); }
+    if (L.glasses) for (const x of [5, 7, 8, 10]) R(x, 6, 1, 2, '#d7e3ee');
+    if (m.tired < 2) R(8, 8, 1, 1, shade);
+    if (L.beard === 'beard') { R(4, 9, 1, 2, H); R(11, 9, 1, 2, H); R(5, 10, 6, 2, H); R(5, 9, 1, 1, H); R(10, 9, 1, 1, H); }
+    if (L.beard === 'stache') R(6, 9, 4, 1, H);
+    const lipC = L.beard === 'beard' ? skin : lip;
+    if (m.sad) { R(6, 10, 4, 1, lipC); R(5, 11, 1, 1, lipC); R(10, 11, 1, 1, lipC); if (L.beard !== 'beard') { R(5, 5, 2, 1, shade); R(9, 5, 2, 1, shade); } }
+    else if (m.happy) { R(6, 10, 4, 1, lipC); R(5, 9, 1, 1, lipC); R(10, 9, 1, 1, lipC); }
+    else R(7, 10, 2, 1, lipC);
+  }
+
+  const faces = {};
+  function portraitURL(p) {
+    const m = mood(p), key = p.id + '|' + p.name + '|' + (m.sad ? 's' : m.happy ? 'h' : 'n') + m.tired;
+    if (faces[key]) return faces[key];
+    const c = document.createElement('canvas');
+    c.width = c.height = 16;
+    drawPortrait(c.getContext('2d'), look(p), m);
+    return (faces[key] = c.toDataURL());
+  }
+  function portrait(p, px) {
+    const m = mood(p);
+    return `<img class="face${m.sad ? ' sad' : ''}${m.tired === 2 ? ' tired' : ''}" alt="" src="${portraitURL(p)}" width="${px || 48}" height="${px || 48}">`;
+  }
+
+  // Фигурка 9×14. o: { f: кадр, pose: 'stand'|'sit'|'work', npc: гарнитура }
+  function drawFigure(ctx, p, x, y, o) {
+    o = o || {};
+    const L = o.look || look(p), m = p ? mood(p) : { tired: 0 };
+    const R = (a, b, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x + a, y + b, w, h); };
+    const [skin, shade] = L.skin, H = L.hair;
+    if (o.pose === 'work' && o.f % 2) y += 1;
+    R(2, 2, 5, 4, skin);
+    if (L.hat) { R(2, 0, 5, 2, L.hat === 'cap' ? L.shirt[0] : PAL.o); R(2, 2, 6, 1, L.hat === 'cap' ? L.shirt[1] : '#b55f24'); }
+    else if (L.style === 'bald') { R(3, 1, 3, 1, skin); }
+    else if (L.style === 'curly') { R(1, 0, 7, 2, H); R(1, 2, 1, 1, H); R(7, 2, 1, 1, H); }
+    else R(2, 0, 5, 2, H);
+    if (L.style === 'long' || L.style === 'bob') { R(1, 1, 1, L.style === 'long' ? 6 : 4, H); R(7, 1, 1, L.style === 'long' ? 6 : 4, H); }
+    if (L.style === 'pony') R(7, 1, 1, 4, H);
+    if (L.style === 'bun' && !L.hat) R(3, -1, 3, 1, H);
+    const blink = o.f % 9 === 4;
+    R(3, 3, 1, 1, m.tired || blink ? shade : '#1b1b22'); R(5, 3, 1, 1, m.tired || blink ? shade : '#1b1b22');
+    if (L.beard) R(2, 5, 5, 1, H);
+    else if (m.sad) R(4, 5, 1, 1, '#3a1512');
+    if (o.npc) { R(1, 2, 1, 2, PAL.w); R(1, 4, 2, 1, PAL.w); }
+    R(2, 6, 5, 5, L.shirt[0]); R(1, 6, 1, 4, L.shirt[0]); R(7, 6, 1, 4, L.shirt[0]);
+    R(1, 10, 1, 1, skin); R(7, 10, 1, 1, skin); R(4, 6, 1, 1, PAL.y); R(2, 10, 5, 1, L.shirt[1]);
+    if (o.pose === 'sit') { R(2, 11, 6, 1, '#3a4658'); R(7, 12, 1, 1, '#0b0f14'); }
+    else { R(2, 11, 2, 3, '#3a4658'); R(5, 11, 2, 3, '#3a4658'); R(2, 13, 2, 1, '#0b0f14'); R(5, 13, 2, 1, '#0b0f14'); }
+    // значок над головой: устал — «z», недоволен — тучка
+    if (m.tired === 2) { const zy = -5 - (o.f % 2); R(6, zy, 3, 1, PAL.c); R(7, zy + 1, 1, 1, PAL.c); R(6, zy + 2, 3, 1, PAL.c); }
+    else if (m.sad) { R(5, -5, 4, 2, PAL.g); R(6, -6, 2, 1, PAL.g); R(6 + (o.f % 2), -2, 1, 1, PAL.b); }
+  }
+
+  // ---------- Мелкие спрайты ----------
+  const SPR = {
+    shop: 'e05c9 r03c2 n05c2 w2522 w6522 wa522 t5a24 c1933 c8933',
+    diner: 'w06c8 r04c2 r3063 y414 c1843 c7843 r0cc',
+    bank: 'W522 W336 W14a w15a9 G2617 G9617 k5a24 W0dc',
+    gas: 'r03c2 w04c g1519 ga519 y4925 y7925 k4a2 k7a2',
+    pharmacy: 'w05c9 N04c n5024 n4142 c4a44 c1822 c9822',
+    bowling: 'p05c9 P04c w5025 r522 k8322 k5a24 y1722 y9722',
+    truck: 'g07c7 o05c2 g1114 y0033 k3935 k7935',
+    mall: 'B208e c3122 c7122 c3422 c7422 c3722 c7722 k5b23 W20 W90',
+    park: 'w306 w396 w1216 wa216 w21 w91 w28 w98 G5128 G248 g3a14 g8a14 r502 y142 nb42 p592',
+    factory: 't06c8 g9026 d0442 d5432 y1822 y5822 k8a34',
+    hq0: 'g03e2 G05e t06e8 W2757 G285 G2a5 G2c5 y9142 kb925',
+    hq1: 'd02e2 e04ea c1622 c5622 c9622 c1a22 c9a22 t5a34 y3083 k41 k61 k81',
+    hq2: 'B03ib c1522 c4522 c7522 ca522 cd522 c1922 c4922 cd922 k7a44 y2093 W03i',
+    van: 'w01f8 wf366 cg443 o05l d09l k3933 kg933 g4a gha y3232',
+    car: 'w0075 w7243 c822 o03b k1522 k7522',
+    ok7: 'n0312 n1412 n2512 n3412 n4312 n5212 n6112',
+    fail7: 'r00 r11 r22 r33 r44 r55 r66 r60 r51 r42 r24 r15 r06',
+    go7: 'y03 y33 y63',
+  };
+  const FONT = { 0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3: '111001111001111', 4: '101101111001001', 5: '111100111001111', 6: '111100111101111', 7: '111001001001001', 8: '111101111101111', 9: '111101111001111', '+': '000010111010000', '-': '000000111000000' };
+  function text(ctx, str, x, y, color) {
+    ctx.fillStyle = color;
+    for (const ch of String(str)) {
+      const g = FONT[ch];
+      if (g) for (let i = 0; i < 15; i++) if (g[i] === '1') ctx.fillRect(x + i % 3, y + Math.floor(i / 3), 1, 1);
+      x += 4;
+    }
+  }
+
+  // ---------- Карта и база ----------
+  const ANGLE = { 'Tower City Food Court': 75, 'Maple Street Market': 125, 'Lakeside Diner': 30, 'Cuyahoga Credit Union': 5, 'Erie Pharmacy': 38, 'Buckeye Gas & Go': 195, 'Parma Bowling Lanes': 245, 'Lorain Savings Bank': 163, 'Sandusky Fun Park': 157, 'Akron Truck Stop': 318 };
+  const SECTOR = { center: [60, 130], east: [0, 50], parma: [190, 260], lake: [150, 172], akron: [300, 335] };
+  const ZCOL = { center: [58, 66, 80], east: [50, 80, 62], parma: [60, 92, 58], lake: [54, 92, 90], akron: [94, 78, 58] };
+  const ZANCHOR = { center: [86, 44], east: [120, 56], parma: [68, 88], lake: [28, 50], akron: [130, 104] };
+  const ZLABEL = { center: [84, 27], east: [141, 78], parma: [34, 97], lake: [26, 68], akron: [146, 93] };
+  const CONTRACT_KIND = { gas: 'gas', super: 'shop', bank: 'bank' };
+  const ROOMS = [['garage', 'Гараж'], ['crew', 'Комната мастеров'], ['store', 'Склад'], ['disp', 'Диспетчер'], ['lab', 'Стенд'], ['class', 'Учёба']];
+
+  function layout(W) {
+    const u = W / 168, mapH = Math.round(120 * u), roof = 9, rh = 36;
+    const hq = { x: Math.round(84 * u), y: Math.round(68 * u) };
+    const rw = Math.floor(W / 3), rooms = {};
+    ROOMS.forEach(([k], i) => { rooms[k] = { x: (i % 3) * rw, y: mapH + roof + Math.floor(i / 3) * rh, w: i % 3 === 2 ? W - 2 * rw : rw, h: rh }; });
+    const L = { W, u, mapH, roof, hq, rooms, H: mapH + roof + 2 * rh + 2 };
+    // Место клиента: расстояние от базы растёт с милями (по корню, иначе Сандаски не влезет), угол постоянный.
+    L.pos = t => {
+      let a = ANGLE[t.client];
+      if (a == null) { const sec = SECTOR[t.zone] || SECTOR.center; a = sec[0] + strHash(t.client + '#' + (t.id || t.tid)) % (sec[1] - sec[0] + 1); }
+      const r = 10.5 * Math.sqrt(t.miles) * u, rad = a * Math.PI / 180;
+      return {
+        x: Math.max(7, Math.min(W - 8, Math.round(hq.x + r * Math.cos(rad)))),
+        y: Math.max(Math.round(34 * u), Math.min(mapH - 3, Math.round(hq.y - r * Math.sin(rad)))),
+      };
+    };
+    L.zlabel = z => ({ x: Math.round(ZLABEL[z][0] * u), y: Math.round(ZLABEL[z][1] * u) });
+    return L;
+  }
+
+  const grounds = {};
+  function ground(L) {
+    const key = L.W;
+    if (grounds[key]) return grounds[key];
+    const c = document.createElement('canvas');
+    c.width = L.W; c.height = L.mapH;
+    const ctx = c.getContext('2d'), img = ctx.createImageData(L.W, L.mapH), u = L.u;
+    const zoneAt = (x, y) => { let best = null, bd = 1e9; for (const z in ZANCHOR) { const dx = x - ZANCHOR[z][0] * u, dy = y - ZANCHOR[z][1] * u, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = z; } } return best; };
+    const shore = x => Math.round((19 + 4 * Math.sin(x / (21 * u)) + 2 * Math.sin(x / (7 * u))) * u);
+    for (let y = 0; y < L.mapH; y++) for (let x = 0; x < L.W; x++) {
+      let col;
+      const sh = shore(x);
+      if (y < sh) col = (x + y * 3) % 11 === 0 ? [58, 124, 182] : [40, 98, 152];
+      else if (y < sh + 2) col = [206, 186, 132];
+      else {
+        const z = zoneAt(x, y);
+        col = ZCOL[z];
+        if (zoneAt(x + 1, y) !== z || zoneAt(x, y + 1) !== z) col = col.map(v => v * 0.6);
+        else if (hash(x * 131 + y * 7919) % 9 === 0) col = col.map(v => v * 0.88);
+      }
+      const i = (y * L.W + x) * 4;
+      img.data[i] = col[0]; img.data[i + 1] = col[1]; img.data[i + 2] = col[2]; img.data[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    // дороги от базы к клиентам
+    ctx.fillStyle = '#28313d';
+    for (const cl of G.CLIENTS) {
+      const p = L.pos({ client: cl.name, miles: cl.miles, zone: cl.zone });
+      const n = Math.max(Math.abs(p.x - L.hq.x), Math.abs(p.y - L.hq.y));
+      for (let i = 0; i <= n; i++) ctx.fillRect(Math.round(L.hq.x + (p.x - L.hq.x) * i / n), Math.round(L.hq.y + (p.y - L.hq.y) * i / n), 2, 2);
+    }
+    // деревья
+    for (let i = 0; i < 46 * u * u; i++) {
+      const x = hash(i * 3 + 1) % (L.W - 4), y = hash(i * 3 + 2) % (L.mapH - 6);
+      if (y < shore(x) + 6) continue;
+      const z = zoneAt(x, y);
+      if (z === 'center' || (z === 'akron' && i % 2)) continue;
+      ctx.fillStyle = PAL.M; ctx.fillRect(x, y, 3, 3); ctx.fillStyle = PAL.m; ctx.fillRect(x, y, 2, 2); ctx.fillStyle = PAL.T; ctx.fillRect(x + 1, y + 3, 1, 1);
+    }
+    for (const cl of G.CLIENTS) {
+      const p = L.pos({ client: cl.name, miles: cl.miles, zone: cl.zone });
+      put(ctx, SPR[cl.kind], p.x - 6, p.y - 14);
+    }
+    return (grounds[key] = c);
+  }
+
+  // Кто где стоит. Возвращает список { p, x, y, pose, where } — нужен и рисованию, и странице (зоны касания).
+  function place(L, s) {
+    const out = [], seat = {}, at = {};
+    const room = (k, p, pose, x0, step) => {
+      const r = L.rooms[k], n = seat[k] = (seat[k] || 0) + 1;
+      const x = r.x + x0 + (n - 1) * step;
+      if (x + 9 > r.x + r.w - 1) return;
+      out.push({ p, x, y: r.y + r.h - 5 - (pose === 'sit' ? 13 : 14), pose, where: k });
+    };
+    for (const p of s.staff) {
+      const st = G.techState(s, p);
+      if (st.st === 'course') room('class', p, 'sit', 4, 10);
+      else if (st.st === 'rest') room('crew', p, 'sit', 3, 10);
+      else if (st.st === 'job') {
+        const t = s.tickets.find(x => x.id === st.ticket), q = L.pos(t), key = q.x + ':' + q.y, n = at[key] = (at[key] || 0) + 1;
+        out.push({ p, x: Math.min(L.W - 10, q.x + 7 + (n - 1) * 8), y: q.y - 13, pose: 'work', where: 'map', zone: t.zone });
+      } else room(st.st === 'novan' ? 'crew' : 'garage', p, 'stand', st.st === 'novan' ? 22 : L.rooms.garage.w - 12, st.st === 'novan' ? 10 : -10);
+    }
+    return out;
+  }
+
+  function drawBase(ctx, L, s, f, vansOut) {
+    const lv = s.office, R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+    const wall = ['#5e3a30', '#3e5468', '#2c4763'][lv], floor = ['#4a4f57', '#6e5236', '#8795a3'][lv];
+    const y0 = L.mapH;
+    // крыша
+    R(0, y0, L.W, L.roof, '#0b0f14');
+    if (lv === 0) { R(0, y0 + 4, L.W, 5, '#6c7683'); for (let x = 0; x < L.W; x += 4) R(x, y0 + 4, 1, 5, '#515a66'); R(0, y0 + 3, L.W, 1, '#8b9bab'); }
+    else if (lv === 1) { R(0, y0 + 3, L.W, 6, '#56687a'); R(0, y0 + 2, L.W, 1, PAL.w); R(0, y0 + 8, L.W, 1, '#2b3746'); }
+    else { R(0, y0 + 2, L.W, 7, '#3b6ea5'); R(0, y0 + 1, L.W, 1, PAL.c); for (let x = 3; x < L.W; x += 12) R(x, y0 + 4, 8, 3, PAL.c); R(L.W - 9, y0 - 7, 1, 9, PAL.g); R(L.W - 8, y0 - 7, 5, 3, PAL.y); }
+    if (s.upgrades.gps) { const gx = L.W - 22; R(gx + 2, y0 - 3, 1, 5, PAL.g); R(gx, y0 - 5, 5, 2, PAL.w); R(gx + 1, y0 - 3, 3, 1, PAL.W); if (f % 4 < 2) R(gx + 2, y0 - 7, 1, 1, PAL.r); }
+    for (const [k] of ROOMS) {
+      const r = L.rooms[k], fy = r.y + r.h - 5;
+      R(r.x, r.y, r.w, r.h, wall);
+      if (lv === 0) for (let yy = r.y + 3; yy < fy; yy += 4) { R(r.x, yy, r.w, 1, '#4a2c25'); for (let x = r.x + ((yy / 4 | 0) % 2) * 4; x < r.x + r.w; x += 8) R(x, yy - 3, 1, 3, '#4a2c25'); }
+      else if (lv === 1) R(r.x, r.y, r.w, 2, '#4d667d');
+      else for (let x = r.x + 7; x < r.x + r.w; x += 9) R(x, r.y, 1, r.h - 5, '#27405a');
+      R(r.x, fy, r.w, 5, floor); R(r.x, fy, r.w, 1, '#00000033');
+      if (lv === 2) for (let x = r.x; x < r.x + r.w; x += 6) R(x, fy + 1, 3, 4, '#7a8795');
+      const cx = r.x + (r.w >> 1);
+      if (k === 'garage') {
+        R(r.x + 3, r.y + 9, r.w - 7, fy - r.y - 9, '#232c38');
+        for (let yy = r.y + 9; yy < fy; yy += 3) R(r.x + 3, yy, r.w - 7, 1, '#2f3a48');
+        const home = Math.max(0, s.vans - vansOut), fit = Math.max(1, Math.floor((r.w - 14) / 23));
+        for (let i = 0; i < Math.min(home, fit); i++) put(ctx, SPR.van, r.x + 2 + i * 23, fy - 12);
+        if (s.upgrades.gps) { R(r.x + r.w - 9, r.y + 2, 6, 5, PAL.K); R(r.x + r.w - 8, r.y + 3, 4, 3, PAL.n); R(r.x + r.w - 7 + f % 3, r.y + 4, 1, 1, PAL.r); }
+      } else if (k === 'crew') {
+        R(r.x + 2, fy - 9, 20, 3, PAL.P); R(r.x + 2, fy - 6, 20, 5, PAL.p); R(r.x + 2, fy - 1, 2, 1, PAL.K); R(r.x + 20, fy - 1, 2, 1, PAL.K);
+        R(r.x + r.w - 9, fy - 12, 6, 12, PAL.d); R(r.x + r.w - 8, fy - 10, 4, 3, PAL.K); R(r.x + r.w - 7, fy - 5, 2, 3, PAL.w); R(r.x + r.w - 8, fy - 11, 1, 1, f % 2 ? PAL.r : PAL.R);
+        R(cx - 3, r.y + 5, 9, 7, PAL.e); R(cx - 2, r.y + 6, 3, 2, PAL.r); R(cx - 2, r.y + 9, 7, 1, PAL.G);
+      } else if (k === 'store') {
+        const keys = Object.keys(G.PARTS), cols = [PAL.b, PAL.n, PAL.w, PAL.c, PAL.y], cw = Math.floor((r.w - 4) / keys.length);
+        R(r.x + 2, fy - 1, r.w - 4, 1, PAL.T);
+        keys.forEach((pk, i) => {
+          const x = r.x + 3 + i * cw, n = s.parts[pk];
+          for (let j = 0; j < Math.min(n, 3); j++) { R(x, fy - 5 - j * 5, cw - 3, 4, cols[i]); R(x, fy - 2 - j * 5, cw - 3, 1, '#00000044'); }
+          const need = s.tickets.filter(t => t.part === pk && t.left == null).length;
+          text(ctx, Math.min(n, 99), x + (n > 9 ? -1 : 1), r.y + 9, need > n ? PAL.r : PAL.w);
+          if (need > n && f % 2) R(x + cw - 3, r.y + 9, 1, 3, PAL.r), R(x + cw - 3, r.y + 13, 1, 1, PAL.r);
+        });
+      } else if (k === 'disp' || k === 'lab') {
+        const have = s.upgrades[k === 'disp' ? 'dispatcher' : 'lab'];
+        if (!have) {
+          R(r.x, r.y, r.w, r.h, '#131a22');
+          for (let x = r.x + 2; x < r.x + r.w - 3; x += 4) { R(x, r.y + 2, 2, 1, PAL.d); R(x, r.y + r.h - 3, 2, 1, PAL.d); }
+          for (let yy = r.y + 2; yy < r.y + r.h - 3; yy += 4) { R(r.x + 2, yy, 1, 2, PAL.d); R(r.x + r.w - 4, yy, 1, 2, PAL.d); }
+          R(cx - 1, r.y + 14, 2, 8, PAL.G); R(cx - 4, r.y + 17, 8, 2, PAL.G);
+        } else if (k === 'disp') {
+          drawFigure(ctx, null, cx - 12, fy - 14, { f, npc: true, look: { skin: SKINS[1], hair: HAIRS[1], style: 'short', shirt: ['#c9861f', '#8f5f14'] } });
+          R(cx - 4, fy - 7, 20, 2, PAL.t); R(cx - 3, fy - 5, 1, 5, PAL.T); R(cx + 14, fy - 5, 1, 5, PAL.T);
+          R(cx - 1, fy - 15, 8, 7, PAL.K); R(cx, fy - 14, 6, 5, f % 3 ? PAL.c : PAL.b); R(cx + 8, fy - 14, 7, 6, PAL.K); R(cx + 9, fy - 13, 5, 4, PAL.n); R(cx + 9 + f % 4, fy - 12, 1, 1, PAL.w);
+        } else {
+          R(r.x + 3, fy - 8, r.w - 8, 2, PAL.t); R(r.x + 4, fy - 6, 1, 6, PAL.T); R(r.x + r.w - 7, fy - 6, 1, 6, PAL.T);
+          put(ctx, ICONS.atm, r.x + 6, fy - 20); R(r.x + 20, fy - 11, 8, 3, PAL.d); R(r.x + 22, fy - 13, 4, 2, PAL.n);
+          R(cx + 6, fy - 22, 1, 10, PAL.g); R(cx + 2, fy - 22, 5, 1, PAL.g); R(cx + 1, fy - 21, 3, 2, PAL.y);
+          if (f % 3 === 0) { R(r.x + 16, fy - 12, 1, 1, PAL.y); R(r.x + 18, fy - 14, 1, 1, PAL.w); }
+        }
+      } else if (k === 'class') {
+        R(cx - 12, r.y + 4, 24, 12, PAL.T); R(cx - 11, r.y + 5, 22, 10, PAL.M); R(cx - 8, r.y + 7, 9, 1, PAL.w); R(cx - 8, r.y + 10, 14, 1, PAL.W); R(cx - 8, r.y + 12, 6, 1, PAL.W);
+      }
+      R(r.x + r.w - 1, r.y, 1, r.h, '#0b0f14');
+    }
+    R(0, L.rooms.disp.y, L.W, 1, '#0b0f14'); R(0, L.H - 2, L.W, 2, '#0b0f14');
+  }
+
+  // Маршруты фургонов по отчёту дня. snap — состояние до расчёта (люди, фургоны), rep — s.report.
+  function makeAnim(L, snap, rep) {
+    const vans = [];
+    for (const p of snap.staff) {
+      const trips = rep.trips.filter(t => t.tech === p.id && t.res !== 'part');
+      if (!trips.length) continue;
+      const pts = [{ x: L.hq.x, y: L.hq.y }];
+      for (const t of trips) { const q = L.pos(t); pts.push({ x: q.x, y: q.y, stop: t }); }
+      pts.push({ x: L.hq.x, y: L.hq.y });
+      const cum = [0];
+      for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y) + (pts[i].stop ? 14 : 0));
+      vans.push({ p, pts, cum, total: cum[cum.length - 1] });
+    }
+    return { vans, u: 0 };
+  }
+
+  function drawAnim(ctx, L, anim) {
+    for (const v of anim.vans) {
+      const d = anim.u * v.total;
+      let x = L.hq.x, y = L.hq.y, dir = 1;
+      for (let i = 1; i < v.pts.length; i++) {
+        const a = v.pts[i - 1], b = v.pts[i], wait = b.stop ? 14 : 0, seg = v.cum[i] - v.cum[i - 1] - wait;
+        if (d >= v.cum[i]) { x = b.x; y = b.y; continue; }
+        const k = Math.min(1, (d - v.cum[i - 1]) / Math.max(1, seg));
+        x = a.x + (b.x - a.x) * k; y = a.y + (b.y - a.y) * k; dir = b.x >= a.x ? 1 : -1;
+        break;
+      }
+      for (let i = 1; i < v.pts.length - 1; i++) {
+        const b = v.pts[i], arrive = v.cum[i] - 14;
+        if (d < arrive) continue;
+        const t = b.stop, sx = b.x - 4, sy = b.y - 25;
+        ctx.fillStyle = PAL.K; ctx.fillRect(sx - 1, sy - 1, 9, 9);
+        put(ctx, t.res === 'ok' ? SPR.ok7 : t.res === 'fail' ? SPR.fail7 : SPR.go7, sx, sy);
+        const age = d - arrive;
+        if (t.res === 'ok' && age < 30) { const str = '+' + t.pay, tx = Math.max(1, Math.min(L.W - str.length * 4 - 1, b.x - str.length * 2)), ty = sy - 8 - Math.round(age / 4); ctx.fillStyle = PAL.K; ctx.fillRect(tx - 1, ty - 1, str.length * 4 + 1, 7); text(ctx, str, tx, ty, PAL.n); }
+      }
+      if (anim.u < 1) {
+        const vx = Math.round(x) - 5, vy = Math.round(y) - 6;
+        put(ctx, SPR.car, vx, vy, dir < 0 ? 11 : 0);
+        ctx.fillStyle = look(v.p).shirt[0]; ctx.fillRect(vx + (dir < 0 ? 5 : 2), vy - 1, 4, 1);
+      }
+    }
+  }
+
+  function drawScene(ctx, L, s, f, anim) {
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(ground(L), 0, 0);
+    // блики на озере
+    ctx.fillStyle = '#8cc4ee';
+    for (let i = 0; i < 7; i++) { const x = (i * 41 + f * 2) % L.W, y = 2 + (i * 5) % Math.max(3, Math.round(12 * L.u)); ctx.fillRect(x, y, 3, 1); }
+    // здания клиентов по контрактам стоят, пока есть заявка
+    const extra = (anim ? anim.vans.flatMap(v => v.pts.filter(p => p.stop).map(p => p.stop)) : []).concat(s.tickets);
+    for (const t of extra) if (t.contract && !G.CLIENTS.some(c => c.name === t.client)) { const q = L.pos(t); put(ctx, SPR[CONTRACT_KIND[t.contract] || 'factory'], q.x - 6, q.y - 14); }
+    const hq = SPR['hq' + s.office], hw = s.office === 2 ? 18 : 14;
+    put(ctx, hq, L.hq.x - (hw >> 1), L.hq.y - 14);
+    ctx.fillStyle = PAL.y; ctx.fillRect(L.hq.x - 2, L.hq.y + 1, 5, 1);
+    const busy = anim ? anim.vans.map(v => v.p.id) : [];
+    const ppl = place(L, s).filter(w => !busy.includes(w.p.id)), fig = w => drawFigure(ctx, w.p, w.x, w.y, { f: f + w.p.id, pose: w.pose });
+    ppl.filter(w => w.where === 'map').forEach(fig);
+    if (anim) drawAnim(ctx, L, anim);
+    drawBase(ctx, L, s, f, anim && anim.u < 1 ? anim.vans.length : 0);
+    ppl.filter(w => w.where !== 'map').forEach(fig);
+  }
+
+  root.Gfx = { PAL, ICONS, SPR, ROOMS, icon, iconURL, installCSS, look, mood, portrait, portraitURL, drawFigure, layout, place, drawScene, makeAnim, put, text };
+})(this);
