@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.7';
+  const VERSION = '0.8';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -84,10 +84,41 @@
   const LAST = ['Novak', 'Carter', 'Reyes', 'Kowalski', 'Brooks', 'Nguyen', 'Miller', 'Patel', 'Sullivan', 'Jackson', 'Horvat', 'Lee', 'Bennett', 'Diaz'];
 
   // Правила в числах: ими пользуются и расчёт, и объяснения на экране.
-  const RULES = { DEBT_LIMIT: -8000, WIN_CASH: 150000, WIN_REP: 80, REP_FAIL: 1.5, REP_LATE: 0.5, REP_LATE_CONTRACT: 2.5, FINE: 250, VAN_WEEKLY: 90, BOSS_RIDE: 0.15, NEAR: 0.3, RUSH: 1.6, EVENT_CHANCE: 0.14, EVENT_FROM: 5, EVENT_PAUSE: 40, EARLY_DAYS: 10, EARLY_FAIL: 0.5, GOAL_FROM: 11, GOAL_DAYS: 20 };
+  const RULES = { DEBT_LIMIT: -8000, WIN_CASH: 150000, WIN_REP: 80, REP_FAIL: 1.5, REP_LATE: 0.5, REP_LATE_CONTRACT: 2.5, FINE: 250, VAN_WEEKLY: 90, BOSS_RIDE: 0.15, NEAR: 0.3, RUSH: 1.6, EVENT_CHANCE: 0.14, EVENT_FROM: 5, EVENT_PAUSE: 40, EARLY_DAYS: 10, EARLY_FAIL: 0.5, GOAL_FROM: 11, GOAL_DAYS: 20, SEASON_DAYS: 60, WX_FROM: 6, WX_HIT: 0.85, WX_FALSE: 0.05 };
   const repGain = diff => 0.5 + diff * 0.2;
   // Новой фирме первые две недели переделки прощают легче.
   const repFail = s => s.day <= RULES.EARLY_DAYS ? RULES.EARLY_FAIL : RULES.REP_FAIL;
+  // Погода и времена года. Сезон длится 12 недель, партия начинается осенью. В непогоду дорога дольше (road),
+  // а прогноз на завтра виден с вечера и сбывается примерно в четырёх случаях из пяти.
+  const SEASONS = [
+    { id: 'fall', name: 'Осень', bad: 'rain', p: 0.22 }, { id: 'winter', name: 'Зима', bad: 'snow', p: 0.26 },
+    { id: 'spring', name: 'Весна', bad: 'rain', p: 0.18 }, { id: 'summer', name: 'Лето', bad: 'rain', p: 0.12 },
+  ];
+  const WEATHER = {
+    clear: { name: 'ясно', road: 1, ic: 'sun' },
+    rain: { name: 'ливень', road: 1.25, ic: 'rain', how: 'на четверть дольше' },
+    snow: { name: 'снегопад', road: 1.5, ic: 'snow', how: 'в полтора раза дольше' },
+  };
+  const seasonOf = day => SEASONS[Math.floor((day - 1) / RULES.SEASON_DAYS) % 4];
+  const wxOf = s => WEATHER[s.wx] || WEATHER.clear;
+  // Погода на день day и прогноз на неё: { f — что обещают, real — что будет }.
+  function wxRoll(s, day) {
+    const S = seasonOf(day), real = day >= RULES.WX_FROM && rnd(s) < S.p ? S.bad : 'clear';
+    const f = real === 'clear' ? (rnd(s) < RULES.WX_FALSE && day >= RULES.WX_FROM ? S.bad : 'clear') : (rnd(s) < RULES.WX_HIT ? real : 'clear');
+    return { f, real };
+  }
+  function wxInfo(s) {
+    const S = seasonOf(s.day), W = wxOf(s), N = WEATHER[(s.wxNext || {}).f] || WEATHER.clear, B = WEATHER[S.bad];
+    const left = RULES.SEASON_DAYS - ((s.day - 1) % RULES.SEASON_DAYS), far = s.tickets.filter(t => t.miles >= 25);
+    return {
+      season: S.id, seasonName: S.name, seasonLeft: left, nextSeason: SEASONS[(SEASONS.indexOf(S) + 1) % 4].name,
+      now: s.wx || 'clear', nowName: W.name, nowIc: W.ic, road: W.road, how: W.how || null,
+      next: (s.wxNext || {}).f || 'clear', nextName: N.name, nextIc: N.ic, nextRoad: N.road, nextHow: N.how || null,
+      badName: B.name, badHow: B.how, badPct: Math.round(S.p * 100), from: RULES.WX_FROM,
+      far: far.length, farFree: far.filter(t => !t.tech).length,
+    };
+  }
+
   const demand = s => 1.6 + s.rep / 16;
   const maxDiff = s => s.rep < 20 ? 2 : s.rep < 40 ? 3 : 4;
 
@@ -123,7 +154,7 @@
       parts: { reader: 1, dispenser: 0, printer: 2, screen: 0, pinpad: 1 }, orders: [],
       staff: [], market: [], tickets: [], log: [], nextId: 0, over: null,
       stats: { done: 0, failed: 0, late: 0, earned: 0 }, week: { income: 0, costs: 0 }, lastWeek: null,
-      history: [], event: null, report: null, tut: null, boss: null, leads: 0, later: [], evlog: {},
+      history: [], event: null, report: null, tut: null, boss: null, leads: 0, later: [], evlog: {}, wx: 'clear', wxNext: { f: 'clear', real: 'clear' },
       goal: null, goalOffer: null, goalNext: RULES.GOAL_FROM, goalsDone: 0,
     };
     const first = makePerson(s, 8);
@@ -172,7 +203,7 @@
   }
 
   // near — мастер уже едет в этот район по другой заявке: дорога общая.
-  const travelHours = (s, t, near) => (t.miles / 30) * (s.upgrades.gps ? 0.66 : 1) * (near ? RULES.NEAR : 1) + 0.25;
+  const travelHours = (s, t, near) => (t.miles / 30) * (s.upgrades.gps ? 0.66 : 1) * (near ? RULES.NEAR : 1) * wxOf(s).road + 0.25;
   // «По пути»: в очереди мастера раньше этой заявки уже есть заявка того же района.
   function isNear(s, tech, t) {
     for (const id of tech.queue) {
@@ -888,6 +919,10 @@
       if (R.fresh > 0) out.push({ k: 'fresh', ic: 'ticket', text: 'Новых заявок: ' + R.fresh, tab: 'tickets' });
       if (R.parts > 0) out.push({ k: 'parts', ic: 'box', text: 'Приехали детали: ' + R.parts, tab: 'store' });
     }
+    const wx = wxInfo(s);
+    if ((s.day - 1) % RULES.SEASON_DAYS === 0 && s.day > 1) out.push({ k: 'wx', ic: 'cal', text: 'Новый сезон — ' + wx.seasonName.toLowerCase() + '. Бывает ' + wx.badName + ': дорога ' + wx.badHow, tab: 'wx' });
+    if (wx.how) out.push({ k: 'wx', ic: wx.nowIc, text: 'Сегодня ' + wx.nowName + ': дорога ' + wx.how, tab: 'wx', bad: false });
+    if (wx.nextHow) out.push({ k: 'wx', ic: wx.nextIc, text: 'Прогноз на завтра: ' + wx.nextName + (wx.far ? '. Дальних заявок: ' + wx.far : ''), tab: 'wx' });
     if (s.day % 5 === 0) { const c = cashInfo(s); out.push({ k: 'payday', ic: 'cal', text: 'Пятница: вечером уйдёт $' + c.costs + (c.enough ? '' : ' — не хватает'), tab: 'cash', bad: !c.enough }); }
     // Утром план ещё не роздан, поэтому однотипное сводится в одну строку: сроки, нерозданное, детали.
     const P = problems(s), hot = s.tickets.filter(t => t.due <= s.day), free = s.tickets.filter(t => !t.tech).length;
@@ -895,7 +930,7 @@
     if (free) out.push({ k: 'nobody', ic: 'pin', text: 'Не роздано заявок: ' + free + ' из ' + s.tickets.length, tab: 'tickets' });
     const parts = P.filter(p => p.k === 'part');
     if (parts.length) out.push({ k: 'part', ic: 'box', text: 'Не хватает деталей: ' + parts.map(p => PARTS[p.part].name.toLowerCase()).join(', '), tab: 'store', bad: parts.some(p => p.bad) });
-    for (const p of P) if (!['due', 'nobody', 'part', 'idle'].includes(p.k)) out.push(p);
+    for (const p of P) if (!['due', 'nobody', 'part', 'idle', 'wx'].includes(p.k)) out.push(p);
     const gv = goalView(s);
     if (gv.offer) out.push({ k: 'goal', ic: 'medal', text: 'Цель на месяц: выбрать одну из трёх', tab: 'goal' });
     else if (gv.goal) out.push({ k: 'goal', ic: 'medal', text: 'Цель месяца: ' + (gv.goal.money ? '$' + gv.goal.n + ' из $' + gv.goal.need : gv.goal.n + ' из ' + gv.goal.need) + ', осталось ' + gv.goal.left + ' дн.', tab: 'goal' });
@@ -929,6 +964,7 @@
     if (d.leads == null) d.leads = 0;
     if (!Array.isArray(d.later)) d.later = [];
     if (!d.evlog) d.evlog = {};
+    if (d.wx === undefined) { d.wx = 'clear'; d.wxNext = { f: 'clear', real: 'clear' }; }
     if (d.goal === undefined) Object.assign(d, { goal: null, goalOffer: null, goalNext: Math.max(RULES.GOAL_FROM, d.day + 1), goalsDone: 0 });
     if (d.report && !d.report.why) Object.assign(d.report, { why: { ok: 0, fail: 0, late: 0 }, gas: 0, jobs: 0, fines: 0 });
     if (d.staff.every(p => p.van == null)) d.staff.forEach((p, i) => { p.van = i < d.vans; });
@@ -944,7 +980,7 @@
     if (s.over) return;
     if (s.event) choose(s);
     if (s.upgrades.dispatcher) autoAssign(s);
-    const R = s.report = { wonBefore: !!s.won, day: s.day, cash0: s.cash, rep0: s.rep, trips: [], late: [], notes: [], rest: [], pay: null, why: { ok: 0, fail: 0, late: 0 }, gas: 0, jobs: 0, fines: 0, boss: s.boss };
+    const R = s.report = { wonBefore: !!s.won, day: s.day, cash0: s.cash, rep0: s.rep, trips: [], late: [], notes: [], rest: [], pay: null, why: { ok: 0, fail: 0, late: 0 }, gas: 0, jobs: 0, fines: 0, boss: s.boss, wx: s.wx || 'clear' };
     fillVans(s);
     runLater(s, R);
 
@@ -993,6 +1029,7 @@
     goalEvening(s, R);
 
     s.day++;
+    s.wx = (s.wxNext || {}).real || 'clear'; s.wxNext = wxRoll(s, s.day + 1);
     R.parts = s.orders.filter(o => o.day <= s.day).length;
     for (const o of s.orders.filter(o => o.day <= s.day)) s.parts[o.part]++;
     const had = s.tickets.length;
@@ -1019,7 +1056,7 @@
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, ZONES, COURSES, OFFICES, UPGRADES, CONTRACTS, VAN_PRICE,
     newGame, nextDay, assign, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
-    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, GOALS, goalView, goalPick, weeklyCosts, techState, problems, migrate, zoneOf,
+    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, GOALS, goalView, goalPick, weeklyCosts, techState, problems, migrate, zoneOf,
   };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Game = api;

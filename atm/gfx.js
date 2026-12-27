@@ -81,6 +81,9 @@
     help: 'y316a y13a6 y2288 k434 k7412 k562 k582',
     list: 'w112 g417 w152 g457 w192 g497',
     star0: 'G502 G512 G424 G434 G04c G15a G268 G376 G288 G293 G793 G1a3 G8a3 G1b2 G9b2',
+    rain: 'W4141 W2281 w13a2 g15a1 b2712 b5712 b8712 b3a12 b6a12 b9a12',
+    snow: 'W4141 W2281 w13a2 g15a1 w27 w57 w87 w49 w79 wa9 w2b w5b w8b',
+    ff: 'y1226 y3324 y4422 y6226 y8324 y9422',
     sun: 'y4444 y3562 y5326 y502 y5a2 y052 ya52 y22 y92 y29 y99',
   };
 
@@ -273,8 +276,11 @@
   }
 
   const grounds = {};
-  function ground(L) {
-    const key = L.W;
+  // Земля по сезону: осенью рыжие деревья, зимой снег и лёд у берега, весной светлая зелень.
+  const TREES = { fall: [['#b55f24', '#e8823a'], ['#8f5f14', '#f2b134'], ['#5e2020', '#a83e48'], [PAL.M, PAL.m]], winter: [['#2f5f3c', '#e6edf3'], ['#3a4658', '#b9c6d2']], spring: [[PAL.M, '#4cc38a'], [PAL.M, PAL.m]], summer: [[PAL.M, PAL.m]] };
+  function ground(L, season) {
+    season = TREES[season] ? season : 'summer';
+    const key = L.W + season, winter = season === 'winter';
     if (grounds[key]) return grounds[key];
     const c = document.createElement('canvas');
     c.width = L.W; c.height = L.mapH;
@@ -284,20 +290,23 @@
     for (let y = 0; y < L.mapH; y++) for (let x = 0; x < L.W; x++) {
       let col;
       const sh = shore(x);
-      if (y < sh) col = (x + y * 3) % 11 === 0 ? [58, 124, 182] : [40, 98, 152];
+      if (y < sh) col = winter && y >= sh - 3 - (hash(x >> 1) % 3) ? [191, 225, 247] : (x + y * 3) % 11 === 0 ? [58, 124, 182] : [40, 98, 152];
       else if (y < sh + 2) col = [206, 186, 132];
       else {
         const z = zoneAt(x, y);
         col = ZCOL[z];
         if (zoneAt(x + 1, y) !== z || zoneAt(x, y + 1) !== z) col = col.map(v => v * 0.6);
         else if (hash(x * 131 + y * 7919) % 9 === 0) col = col.map(v => v * 0.88);
+        if (winter) col = col.map((v, j) => Math.round(v * 0.5 + [196, 208, 220][j] * 0.5));
+        else if (season === 'fall') col = [col[0] * 1.08 + 6, col[1] * 0.97, col[2] * 0.9];
+        else if (season === 'spring') col = [col[0] * 0.96, col[1] * 1.06, col[2] * 0.98];
       }
       const i = (y * L.W + x) * 4;
       img.data[i] = col[0]; img.data[i + 1] = col[1]; img.data[i + 2] = col[2]; img.data[i + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);
     // дороги от базы к клиентам
-    ctx.fillStyle = '#28313d';
+    ctx.fillStyle = winter ? '#4a5565' : '#28313d';
     for (const cl of G.CLIENTS) {
       const p = L.pos({ client: cl.name, miles: cl.miles, zone: cl.zone });
       const n = Math.max(Math.abs(p.x - L.hq.x), Math.abs(p.y - L.hq.y));
@@ -309,7 +318,8 @@
       if (y < shore(x) + 6) continue;
       const z = zoneAt(x, y);
       if (z === 'center' || (z === 'akron' && i % 2)) continue;
-      ctx.fillStyle = PAL.M; ctx.fillRect(x, y, 3, 3); ctx.fillStyle = PAL.m; ctx.fillRect(x, y, 2, 2); ctx.fillStyle = PAL.T; ctx.fillRect(x + 1, y + 3, 1, 1);
+      const tc = TREES[season][hash(i * 7 + 5) % TREES[season].length];
+      ctx.fillStyle = tc[0]; ctx.fillRect(x, y, 3, 3); ctx.fillStyle = tc[1]; ctx.fillRect(x, y, 2, 2); ctx.fillStyle = PAL.T; ctx.fillRect(x + 1, y + 3, 1, 1);
     }
     for (const cl of G.CLIENTS) {
       const p = L.pos({ client: cl.name, miles: cl.miles, zone: cl.zone });
@@ -453,9 +463,22 @@
     }
   }
 
+  // Плитки погоды из art/: дождь, снег, осенние листья. Не загрузились — карта просто без осадков.
+  const wxArt = {};
+  ['rain', 'snow', 'leaf'].forEach(k => { if (typeof Image === 'undefined') return; const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'art/wx_' + k + '_tile.png'; wxArt[k] = im; });
+  function drawWeather(ctx, L, s, f) {
+    const season = G.seasonOf(s.day).id, wx = s.wx || 'clear';
+    const k = wx !== 'clear' ? wx : season === 'fall' ? 'leaf' : null, im = k && wxArt[k];
+    if (wx !== 'clear') { ctx.fillStyle = wx === 'rain' ? 'rgba(20,27,54,.32)' : 'rgba(230,237,243,.14)'; ctx.fillRect(0, 0, L.W, L.mapH); }
+    if (!im || !im.ok) return;
+    const dx = k === 'rain' ? 63 - (f * 3) % 64 : k === 'snow' ? Math.round(Math.sin(f / 3) * 2) + 2 : (f * 2) % 64, dy = k === 'rain' ? (f * 7) % 64 : k === 'snow' ? (f * 2) % 64 : f % 64;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, L.W, L.mapH); ctx.clip();
+    ctx.translate(dx - 64, dy - 64); ctx.fillStyle = ctx.createPattern(im, 'repeat'); ctx.fillRect(0, 0, L.W + 64, L.mapH + 64); ctx.restore();
+  }
+
   function drawScene(ctx, L, s, f, anim) {
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(ground(L), 0, 0);
+    ctx.drawImage(ground(L, G.seasonOf(s.day).id), 0, 0);
     // блики на озере
     ctx.fillStyle = '#8cc4ee';
     for (let i = 0; i < 7; i++) { const x = (i * 41 + f * 2) % L.W, y = 2 + (i * 5) % Math.max(3, Math.round(12 * L.u)); ctx.fillRect(x, y, 3, 1); }
@@ -469,6 +492,7 @@
     const ppl = place(L, s).filter(w => !busy.includes(w.p.id)), fig = w => drawFigure(ctx, w.p, w.x, w.y, { f: f + w.p.id, pose: w.pose });
     ppl.filter(w => w.where === 'map').forEach(fig);
     if (anim) drawAnim(ctx, L, anim);
+    drawWeather(ctx, L, s, f);
     drawBase(ctx, L, s, f, anim && anim.u < 1 ? anim.vans.length : 0);
     ppl.filter(w => w.where !== 'map').forEach(fig);
   }

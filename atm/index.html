@@ -87,6 +87,8 @@
   .foot #next { background:var(--good); color:#08130d; font-weight:700; border-color:var(--good); flex:1; max-width:340px; }
   #toast { position:fixed; left:50%; transform:translateX(-50%); bottom:90px; background:#3a2226; border:1px solid var(--bad); border-radius:8px; padding:8px 14px; display:none; z-index:9; max-width:90vw; text-align:center; }
   #toast.good { background:#16301f; border-color:var(--good); }
+  body.sheeted #toast { bottom:auto; top:10px; }
+  .chip.wx { border-color:var(--blue); } .art.wxart { object-position:50% 100%; aspect-ratio:160/64; }
   h2 { font-size:16px; margin:18px 0 8px; } h2:first-child { margin-top:0; }
   .log div { padding:5px 0; border-bottom:1px solid var(--line); font-size:14px; }
   input { font:inherit; padding:10px; border-radius:8px; border:1px solid var(--line); background:#0b0f14; color:var(--text); width:100%; }
@@ -147,8 +149,8 @@
   <button id="auto" title="Раздать свободные заявки">Раздать заявки</button>
   <button id="next">Рабочий день ▶</button>
 </div>
-<script src="engine.js?v=0.7"></script>
-<script src="gfx.js?v=0.7"></script>
-<script src="ui.js?v=0.7"></script>
+<script src="engine.js?v=0.8"></script>
+<script src="gfx.js?v=0.8"></script>
+<script src="ui.js?v=0.8"></script>
 </body>
 </html>

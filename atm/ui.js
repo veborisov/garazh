@@ -17,7 +17,7 @@
   let sheet = null;      // { kind, ... } — нижняя карточка с подробностями
   let zoneFilter = null;
   let anim = null;       // идёт показ рабочего дня
-  let frame = 0, ticker = null, toastTimer;
+  let frame = 0, ticker = null, tickMs = 0, toastTimer;
 
   function load() {
     try { return G.migrate(JSON.parse(localStorage.getItem(KEY))); } catch (e) { return null; }
@@ -155,7 +155,10 @@
     const gv = G.goalView(s), gg = gv.goal;
     const goalChip = s.over ? '' : gv.offer ? `<button class="chip boss" data-act="goal">${ic('medal', 18)}Цель на месяц: выбрать</button>`
       : gg ? `<button class="chip${gg.left <= 3 ? ' warn' : ''}" data-act="goal">${ic('medal', 18)}Цель: ${goalNum(gg)} · ${gg.left} дн.</button>` : '';
-    return `<div class="chips">${bossChip}${goalChip}<button class="chip" data-act="morning">${ic('sun', 18)}Сводка</button>${chips}</div>
+    const wx = G.wxInfo(s);
+    const wxChip = wx.how ? `<button class="chip wx" data-act="info" data-id="wx">${ic(wx.nowIc, 18)}${wx.nowName[0].toUpperCase() + wx.nowName.slice(1)}</button>`
+      : wx.nextHow ? `<button class="chip wx" data-act="info" data-id="wx">${ic(wx.nextIc, 18)}Завтра ${wx.nextName}</button>` : '';
+    return `<div class="chips">${wxChip}${bossChip}${goalChip}<button class="chip" data-act="morning">${ic('sun', 18)}Сводка</button>${chips}</div>
       <div class="scene" style="width:${L.W * k}px;height:${L.H * k}px"><canvas id="scene" width="${L.W}" height="${L.H}"></canvas>
         <span class="lake" style="top:${3 * k}px">озеро Эри</span>${zones}${rooms}
         <span class="sign" style="top:${L.mapH * k}px;height:${L.roof * k}px">${esc(G.OFFICES[s.office].name)}</span>${who}${marks}</div>
@@ -179,9 +182,9 @@
     frame++; drawMap();
   }
   function setTicker() {
-    const need = !calm && !document.hidden && !!$('#scene');
-    if (need && !ticker) ticker = setInterval(tick, 500);
-    if (!need && ticker) { clearInterval(ticker); ticker = null; }
+    const need = !calm && !document.hidden && !!$('#scene'), ms = need && s && s.wx && s.wx !== 'clear' ? 250 : 500;   // осадки идут плавнее
+    if (ticker && (!need || tickMs !== ms)) { clearInterval(ticker); ticker = null; }
+    if (need && !ticker) { ticker = setInterval(tick, ms); tickMs = ms; }
   }
 
   const views = {
@@ -219,8 +222,8 @@
           <div class="acts">${btn('loan', 'Кредит +$10 000 (1% в неделю)')}${s.loan ? btn('repay', 'Вернуть $10 000') : ''}</div></div>
         <h2>Контракты</h2><div class="grid">${contracts}</div>
         <h2>Расширение</h2><div class="grid">
-          <div class="card"><div class="row top">${ic('firm', 36)}<div class="grow"><h3>${G.OFFICES[s.office].name}</h3><div class="dim">Мест: ${G.OFFICES[s.office].staff} · аренда ${usd(G.OFFICES[s.office].rent)} в неделю</div></div></div>
-            <div class="acts">${next ? btn('office', `Переехать: ${next.name} (${next.staff} мест) — ${usd(next.cost)}`) : '<span class="good">Самое большое помещение</span>'}</div></div>
+          <div class="card">${art('office' + s.office, 'strip')}<div class="row top">${ic('firm', 36)}<div class="grow"><h3>${G.OFFICES[s.office].name}</h3><div class="dim">Мест: ${G.OFFICES[s.office].staff} · аренда ${usd(G.OFFICES[s.office].rent)} в неделю</div></div></div>
+            <div class="acts">${next ? btn('move', `Переехать: ${next.name} (${next.staff} мест) — ${usd(next.cost)}`) : '<span class="good">Самое большое помещение</span>'}</div></div>
           <div class="card"><div class="row top">${ic('van', 36)}<div class="grow"><h3>Фургоны: ${s.vans}</h3><div class="dim">Каждому выездному мастеру нужен свой. Обслуживание ${usd(G.RULES.VAN_WEEKLY)} в неделю.</div></div></div>
             <div class="acts">${btn('van', 'Купить ' + usd(G.VAN_PRICE))}${btn('info', 'Кому какой', 'vans')}</div></div>${ups}</div>
         <h2>Партия</h2><div class="acts">${btn('tutstart', 'Пройти обучение')}${btn('reset', 'Начать заново')}</div>`;
@@ -300,6 +303,7 @@
         <div class="totals"><div>${ic('money')}<b class="${r.cash1 - r.cash0 >= 0 ? 'good' : 'bad'}">${signed(r.cash1 - r.cash0)}</b></div>
           <div>${ic('rep')}<b class="${dRep >= 0 ? 'good' : 'bad'}">${dRep >= 0 ? '+' : '−'}${f1(Math.abs(dRep))}</b></div></div>
         ${whyCash ? `<div class="why">${ic('money', 18)}<span>${whyCash}</span></div>` : ''}${whyRep ? `<div class="why">${ic('rep', 18)}<span>${whyRep}</span></div>` : ''}
+        ${r.wx && r.wx !== 'clear' ? `<div class="res">${ic(G.WEATHER[r.wx].ic, 18)}<span class="grow">Весь день ${G.WEATHER[r.wx].name}: дорога ${G.WEATHER[r.wx].how}</span></div>` : ''}
         ${r.boss ? `<div class="res">${ic('rep', 18)}<span class="grow">Ваше личное дело: ${esc(r.boss.title.toLowerCase())}</span></div>` : ''}
         ${rows || late || pay ? '' : '<p class="dim">Никто никуда не выезжал. Назначьте мастеров на заявки: без выездов фирма только тратит.</p>'}
         ${rows}${late}${pay}${notes}
@@ -310,7 +314,7 @@
         <div class="acts">${btn('close', s.over ? 'Дальше' : 'К утру', '', '', false, 'main')}</div>`;
     },
     morning() {
-      const lines = G.morning(s), calm = !lines.some(l => l.k !== 'fresh' && l.k !== 'parts' && l.k !== 'boss' && l.k !== 'goal');
+      const lines = G.morning(s), calm = !lines.some(l => l.k !== 'fresh' && l.k !== 'parts' && l.k !== 'boss' && l.k !== 'goal' && l.k !== 'wx');
       const r = s.report, y = r && r.day === s.day - 1 ? r : null, dRep = y ? Math.round((y.rep1 - y.rep0) * 10) / 10 : 0;
       const okN = y ? y.trips.filter(t => t.res === 'ok').length : 0, badN = y ? y.trips.filter(t => t.res === 'fail' || t.res === 'part').length + y.late.length : 0;
       const yest = y ? `<button class="mline yest" data-act="summary">${ic('moon', 18)}<span class="grow">Вчера: <b class="${y.cash1 - y.cash0 >= 0 ? 'good' : 'bad'}">${signed(y.cash1 - y.cash0)}</b> · репутация <b class="${dRep >= 0 ? 'good' : 'bad'}">${dRep >= 0 ? '+' : '−'}${String(Math.abs(dRep)).replace('.', ',')}</b><br><span class="dim">${okN ? 'сделано заявок: ' + okN : 'ничего не сделано'}${badN ? ', не вышло: ' + badN : okN ? ', без сбоев' : ''}</span></span><span class="dim">итог ›</span></button>` : '';
@@ -387,6 +391,24 @@
           <p class="dim">Для победы нужна репутация ${r.winRep} и ${usd(r.winCash)}.</p>
           <div class="acts">${btn('go', 'К контрактам', 'firm')}</div>`;
       }
+      if (o.id === 'wx') {
+        const w = G.wxInfo(s), S = G.SEASONS, nx = S[(S.findIndex(x => x.id === w.season) + 1) % 4], nb = G.WEATHER[nx.bad];
+        const pic = w.now === 'rain' ? 'wx_rain' : w.now === 'snow' || w.season === 'winter' ? 'wx_snow' : w.season === 'fall' ? 'wx_fall' : 'wx_day';
+        const tip = s.day < w.from - 1 ? 'Первую неделю синоптики обещают ясную погоду.'
+          : w.nextHow ? (w.far ? `Дальних заявок (от 25 миль): <b>${w.far}</b>${w.farFree ? ', без мастера ' + w.farFree : ''}. Отправьте туда сегодня: завтра та же дорога займёт ${w.nextHow.replace(' дольше', ' больше')}.` : 'Дальних заявок сейчас нет. Завтра берите ближние и «по пути», а уставшим можно дать выходной.')
+          : w.how ? 'Сегодня выгоднее ближние заявки и «по пути»: дальняя дорога съест полдня. GPS помогает и в непогоду.'
+          : 'В непогоду дорога дольше, поэтому дальние заявки лучше закрывать в ясные дни.';
+        const wrow = (i, text, val, cls) => `<div class="res">${ic(i, 18)}<span class="grow">${text}${val ? `<br><b class="${cls || ''}">${val}</b>` : ''}</span></div>`;
+        return `<h2>${ic(w.nowIc)} Погода: ${w.seasonName.toLowerCase()}</h2>${art(pic, 'strip wxart')}
+          ${wrow(w.nowIc, 'Сегодня ' + w.nowName, w.how ? 'дорога ' + w.how : 'дорога обычная', w.how ? 'acc' : 'good')}
+          ${wrow(w.nextIc, 'Прогноз на завтра: ' + w.nextName, w.nextHow ? 'дорога ' + w.nextHow : 'дорога обычная', w.nextHow ? 'acc' : '')}
+          <p>${tip}</p>
+          <h3>Чего ждать</h3>
+          ${wrow('info', 'Прогноз сбывается примерно в четырёх случаях из пяти')}
+          ${wrow(G.WEATHER[S.find(x => x.id === w.season).bad].ic, w.seasonName + ': ' + w.badName + ' бывает примерно раз в ' + Math.round(100 / w.badPct) + ' дн.', 'дорога ' + w.badHow)}
+          ${wrow('cal', 'Через ' + w.seasonLeft + ' раб. дн. — ' + nx.name.toLowerCase() + ': ' + nb.name, 'дорога ' + nb.how)}
+          <div class="acts">${btn('go', 'К заявкам', 'tickets', '', false, 'main')}</div>`;
+      }
       const v = G.vanInfo(s), holders = s.staff.filter(p => p.van);
       const line = p => {
         const st = G.techState(s, p).st, idle = p.van && (st === 'course' || st === 'rest');
@@ -401,6 +423,17 @@
         ${s.staff.map(line).join('')}
         <div class="acts">${btn('van', 'Купить фургон ' + usd(v.price))}</div>`;
     },
+    move() {
+      const cur = G.OFFICES[s.office], next = G.OFFICES[s.office + 1];
+      if (!next) return `<h2>${ic('firm')} ${cur.name}</h2>${art('office' + s.office)}<p class="good">Это самое большое помещение — расширяться некуда.</p>`;
+      const more = next.rent - cur.rent, lack = next.cost - s.cash;
+      return `<h2>${ic('firm')} Переезд: ${next.name}</h2>${art('office' + (s.office + 1))}
+        <div class="res">${ic('person', 18)}<span class="grow">Мест для мастеров</span><b>${cur.staff} → <span class="good">${next.staff}</span></b></div>
+        <div class="res">${ic('cal', 18)}<span class="grow">Аренда в неделю</span><b>${usd(cur.rent)} → <span class="bad">${usd(next.rent)}</span></b></div>
+        <div class="res">${ic('money', 18)}<span class="grow">Переезд стоит</span><b class="${lack > 0 ? 'bad' : ''}">${usd(next.cost)}</b></div>
+        <p class="dim">${lack > 0 ? 'Не хватает ' + usd(lack) + '.' : 'После переезда останется ' + usd(s.cash - next.cost) + '. Каждая пятница станет дороже на ' + usd(more) + ' — места должны окупиться новыми мастерами.'}${s.staff.length < cur.staff ? ' Сейчас свободных мест: ' + (cur.staff - s.staff.length) + '.' : ''}</p>
+        <div class="acts">${btn('office', 'Переехать за ' + usd(next.cost), '', '', lack > 0, 'main')}</div>`;
+    },
     help() {
       return `<h2>${ic('help')} Как тут всё устроено</h2>
         <p>Клиенты присылают заявки, вы решаете, кто из мастеров куда едет, и жмёте «Рабочий день». За готовую работу платят, за просрочки и переделки страдает репутация.</p>
@@ -409,6 +442,7 @@
         <div class="res">${ic('warn', 18)}<span class="grow">Плашки над картой — что требует внимания; касание ведёт к решению</span></div>
         <div class="res">${ic('van', 18)}<span class="grow">Заявки одного района отдавайте одному мастеру: вторая и следующие «по пути», дорога втрое короче</span></div>
         <div class="res">${ic('box', 18)}<span class="grow">Нет детали — закажите прямо в заявке: обычная приедет завтра, курьер везёт сегодня, но дороже</span></div>
+        <div class="res">${ic('rain', 18)}<span class="grow">В ливень и снегопад дорога дольше. Прогноз на завтра виден над картой и в утренней сводке — дальние заявки закрывайте заранее</span></div>
         <div class="res">${ic('medal', 18)}<span class="grow">С третьей недели раз в месяц выбираете цель из трёх: за выполненную — награда, провал ничего не стоит</span></div>
         <div class="acts">${btn('tutstart', 'Пройти обучение', '', '', false, 'main')}</div>`;
     },
@@ -534,7 +568,7 @@
     const a = X.makeAnim(L, snap, s.report);
     if (calm || !a.vans.length) return done();
     const el = $('#day');
-    el.innerHTML = `<div class="cap">${ic('sun')} ${dayName(snap.day)}</div>
+    el.innerHTML = `<div class="cap">${ic(G.WEATHER[snap.wx || 'clear'].ic)} ${dayName(snap.day)}${snap.wx && snap.wx !== 'clear' ? ' · ' + G.WEATHER[snap.wx].name : ''}</div>
       <div class="scene" style="width:${L.W * k}px;height:${L.H * k}px"><canvas width="${L.W}" height="${L.H}"></canvas></div>
       <div class="dim">Коснитесь, чтобы пропустить</div>`;
     el.style.display = 'flex';
@@ -577,11 +611,12 @@
     else if (name === 'boss') open({ kind: 'boss' });
     else if (name === 'morning') open({ kind: 'morning' });
     else if (name === 'goal') open({ kind: 'goal' });
+    else if (name === 'move') open({ kind: 'move' });
     else if (name === 'goalpick') { const err = G.goalPick(s, id); if (err) toast(err); else { toast('Цель выбрана — счёт виден над картой', 'good'); open({ kind: 'goal' }); } }
     else if (name === 'summary') open({ kind: 'summary', modal: true });
     else if (name === 'mline') {
       const l = G.morning(s)[n];
-      if (!l) sheet = null; else if (l.k === 'boss') open({ kind: 'boss' }); else if (l.k === 'goal') open({ kind: 'goal' }); else if (l.tab === 'cash') open({ kind: 'info', id: 'cash' });
+      if (!l) sheet = null; else if (l.k === 'boss') open({ kind: 'boss' }); else if (l.k === 'goal') open({ kind: 'goal' }); else if (l.k === 'wx') open({ kind: 'info', id: 'wx' }); else if (l.tab === 'cash') open({ kind: 'info', id: 'cash' });
       else if (['fresh', 'parts', 'payday', 'due', 'nobody', 'part'].includes(l.k)) { tab = l.tab; sheet = null; scrollTo(0, 0); }
       else open({ kind: 'prob', p: l });
     }
@@ -607,7 +642,7 @@
       tab = id; sheet = null; zoneFilter = x && x[0] === 'z' ? x.slice(1) : null;
       after = () => { const el = x && x[0] === 'p' && document.getElementById(x); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('flash'); } else scrollTo(0, 0); };
     }
-    else if (actions[name]) { const err = actions[name](); if (err) { toast(err); name = ''; } else if (good[name]) toast(good[name], 'good'); }
+    else if (actions[name]) { const err = actions[name](); if (err) { toast(err); name = ''; } else { if (good[name]) toast(good[name], 'good'); if (name === 'office') sheet = null; } }
     if (s && name) tutEvent(name === 'close' ? 'close' : name, id);
     if (s) save();
     render();
