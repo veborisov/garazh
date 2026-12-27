@@ -121,6 +121,12 @@
   .scene .lake { position:absolute; right:8px; font-size:10px; color:#bfe1f7; opacity:.8; pointer-events:none; }
   .scene .zl { transform:translate(-50%,-50%); font-size:11px; line-height:1; color:#fff; background:#0b0f1499; padding:4px 6px; border-radius:4px; white-space:nowrap; z-index:1; }
   .scene .zl b { color:var(--acc); }
+  .scene .zl.rv { box-shadow:0 0 0 2px #b78ae6; }
+  .scene .rvan { position:absolute; transform:translate(-50%,-50%); width:30px; height:26px; padding:0; border:2px solid #b78ae6; border-radius:6px; background:#1b1430; z-index:2; display:flex; align-items:center; justify-content:center; animation:rvan 1.2s steps(2) infinite; }
+  .scene .rvan.held { border-color:var(--good); animation:none; opacity:.85; }
+  .scene .rvan .ic { margin:0; }
+  @keyframes rvan { 50% { margin-top:-2px; } }
+  @media (prefers-reduced-motion: reduce) { .scene .rvan { animation:none; } }
   .scene .room { z-index:1; text-align:left; display:block; }
   .scene .room span { position:absolute; left:3px; top:2px; font-size:10px; line-height:1; color:#fff; background:#0b0f1499; padding:2px 4px; border-radius:3px; white-space:nowrap; max-width:calc(100% - 6px); overflow:hidden; text-overflow:ellipsis; }
   .scene .room:hover, .scene .who:hover { outline:2px solid var(--acc); outline-offset:-2px; }
@@ -163,8 +169,8 @@
   <button id="auto" title="Раздать свободные заявки">Раздать заявки</button>
   <button id="next">Рабочий день ▶</button>
 </div>
-<script src="engine.js?v=0.18"></script>
-<script src="gfx.js?v=0.18"></script>
-<script src="ui.js?v=0.18"></script>
+<script src="engine.js?v=0.19"></script>
+<script src="gfx.js?v=0.19"></script>
+<script src="ui.js?v=0.19"></script>
 </body>
 </html>

@@ -207,7 +207,8 @@
       const w = G.ZONES[z].name.length * 6.6 + (n ? 14 : 0) + 14, x0 = Math.max(w / 2 + 2, Math.min(L.W * k - w / 2 - 2, q.x * k));
       const hit = y => mrects.some(r => x0 - w / 2 < r[2] && x0 + w / 2 > r[0] && y - 10 < r[3] && y + 10 > r[1]);
       const y0 = q.y * k, dy = [0, 26, -26, 40, -40, 54, -54].find(d => y0 + d > 12 && y0 + d < L.mapH * k - 12 && !hit(y0 + d)) || 0;
-      return `<button class="zl" style="left:${x0}px;top:${y0 + dy}px" data-act="zone" data-id="${z}">${G.ZONES[z].name}${n ? ` <b>${n}</b>` : ''}</button>`;
+      const rv = !s.over && s.rival && s.rival.zone === z ? `<button class="rvan${s.rival.def ? ' held' : ''}" style="left:${x0}px;top:${y0 + dy + (y0 + dy > 40 ? -24 : 24)}px" data-act="rival" title="Конкурент">${ic('rival', 18)}</button>` : '';
+      return `<button class="zl${rv ? ' rv' : ''}" style="left:${x0}px;top:${y0 + dy}px" data-act="zone" data-id="${z}">${G.ZONES[z].name}${n ? ` <b>${n}</b>` : ''}</button>${rv}`;
     }).join('');
     const who = X.place(L, s).map(w => `<button class="who" style="left:${(w.x - 2) * k}px;top:${(w.y - 2) * k}px;width:${13 * k}px;height:${17 * k}px" data-act="who" data-id="${w.p.id}" title="${esc(w.p.name)}"></button>`).join('');
     const rooms = X.ROOMS.map(([key, name]) => {
@@ -221,13 +222,14 @@
     const goalChip = s.over ? '' : gv.offer ? `<button class="chip boss" data-act="goal">${ic('medal', 18)}Цель на месяц: выбрать</button>`
       : gg ? `<button class="chip${gg.left <= 3 ? ' warn' : ''}" data-act="goal">${ic('medal', 18)}Цель: ${goalNum(gg)} · ${gg.left} дн.</button>` : '';
     const pw = s.over ? [] : G.perkWaiting(s), perkChip = pw.length ? `<button class="chip boss" data-act="perk" data-id="${pw[0].id}">${ic('medal', 18)}Специализация: выбрать</button>` : '';
+    const rvv = G.rivalView(s), rivalChip = s.over || !rvv.active ? '' : `<button class="chip ${rvv.def ? 'ok' : 'bad'}" data-act="rival">${ic('rival', 18)}Конкурент: ${rvv.zoneName} · ${rvv.left} дн.</button>`;
     const pv = G.projView(s);
     const projChip = s.over ? '' : pv.offer ? `<button class="chip boss" data-act="proj">${ic('wrench', 18)}Большой заказ: ответить</button>`
       : pv.project ? `<button class="chip${pv.ok ? '' : ' bad'}" data-act="proj">${ic('wrench', 18)}Заказ: ${pv.pct}% · ${pv.daysLeft} дн.</button>` : '';
     const wx = G.wxInfo(s);
     const wxChip = wx.how ? `<button class="chip wx" data-act="info" data-id="wx">${ic(wx.nowIc, 18)}${wx.nowName[0].toUpperCase() + wx.nowName.slice(1)}</button>`
       : wx.nextHow ? `<button class="chip wx" data-act="info" data-id="wx">${ic(wx.nextIc, 18)}Завтра ${wx.nextName}</button>` : '';
-    return `<div class="chips">${projChip}${perkChip}${wxChip}${bossChip}${goalChip}<button class="chip" data-act="morning">${ic('sun', 18)}Сводка</button>${chips}</div>
+    return `<div class="chips">${rivalChip}${projChip}${perkChip}${wxChip}${bossChip}${goalChip}<button class="chip" data-act="morning">${ic('sun', 18)}Сводка</button>${chips}</div>
       <div class="scene" style="width:${L.W * k}px;height:${L.H * k}px"><canvas id="scene" width="${L.W}" height="${L.H}"></canvas>
         <span class="lake" style="top:${3 * k}px">озеро Эри</span>${zones}${rooms}
         <span class="sign" style="top:${L.mapH * k}px;height:${L.roof * k}px">${esc(G.OFFICES[s.office].name)}</span>${who}${marks}</div>
@@ -445,6 +447,19 @@
         ${v.opts.map(x => `<div class="card bossc"><div class="row">${ic(x.ic, 36)}<div class="grow"><b>${x.name}</b><div class="good">＋ ${x.text}</div></div></div><div class="acts">${btn('perkpick', 'Выбрать', v.id, x.id)}</div></div>`).join('')}
         <p class="dim small">Можно отложить: закройте окно, кнопка останется в карточке мастера.</p>`;
     },
+    rival() {
+      const v = G.rivalView(s);
+      if (!v.active) return `<h2>${ic('rival')} Конкурент</h2><p class="dim">Сейчас «${v.name}» в ваши районы не лезет.</p>`;
+      return `<h2>${ic('rival')} Конкурент: ${v.zoneName}</h2>
+        <p>Фирма «${v.name}» ещё <b>${v.left} дн.</b> переманивает клиентов района.</p>
+        ${v.def ? `<p class="good">${ic('check', 18)}Ваш ответ: <b>${v.defTitle.toLowerCase()}</b>. Клиенты остаются с вами.</p>`
+          : `<p class="dim">Без ответа: доверие каждого клиента района −${v.drop} в день, кроме тех, кому сегодня сделали заявку. Около ${v.steal}% звонков района уходит сопернику.${v.lost ? ` Уже потеряно доверия: <b class="bad">${v.lost}</b>.` : ''}</p>
+          ${v.options.map(o => `<div class="card bossc"><div class="row">${ic(o.ic, 36)}<div class="grow"><b>${o.title}</b><div class="dim">${o.text}</div></div></div><div class="acts">${o.block ? `<span class="dim">${o.block}</span>` : btn('rivaldo', o.cost ? 'Заплатить ' + usd(o.cost) : 'Дать скидку', o.id)}</div></div>`).join('')}
+          <p class="dim small">Можно и не отвечать: делайте заявки района в срок, шлите мастеров на осмотры, заезжайте к клиентам сами.</p>`}
+        <h3>Клиенты района</h3>
+        ${v.clients.map(c => `<div class="res">${ic(c.away ? 'cross' : c.loyal ? 'heart' : 'pin', 18)}<span class="grow">${esc(c.name)}</span><b class="${c.away || c.low ? 'bad' : c.loyal ? 'good' : ''}">${c.away ? 'ушёл' : 'доверие ' + c.t}</b></div>`).join('')}
+        ${v.lost ? '' : `<p class="dim small">Не потеряете доверия до конца недели — репутация +${G.RIVAL.REP}.</p>`}`;
+    },
     goal() {
       const v = G.goalView(s), g = v.goal;
       const head = `<h2>${ic('medal')} Цель на месяц</h2>`;
@@ -577,6 +592,7 @@
         <div class="res">${ic('box', 18)}<span class="grow">Нет детали — закажите прямо в заявке: обычная приедет завтра, курьер везёт сегодня, но дороже</span></div>
         <div class="res">${ic('person', 18)}<span class="grow">У мастеров бывает характер: у каждого свой плюс и свой минус. Он написан в карточке — смотрите до найма</span></div>
         <div class="res">${ic('heart', 18)}<span class="grow">У каждого клиента своё доверие к фирме (раздел «Фирма»). Постоянные платят больше и ждут дольше, обиженные уходят на две недели</span></div>
+        <div class="res">${ic('rival', 18)}<span class="grow">С пятой недели в районы заглядывает конкурент: неделю переманивает клиентов. Ответьте рекламой или скидкой — или просто не подводите этот район</span></div>
         <div class="res">${ic('person', 18)}<span class="grow">Новичка можно приставить напарником к опытному (в карточке мастера): едут в одном фургоне, наставник работает быстрее и надёжнее, новичок учится вдвое быстрее, но своих заявок не берёт</span></div>
         <div class="res">${ic('medal', 18)}<span class="grow">Мастер, дотянувший навык до ${G.PERK.AT}, становится специалистом: вы выбираете ему одно из двух умений — навсегда. Зарплата при этом немного вырастет</span></div>
         <div class="res">${ic('dispatcher', 18)}<span class="grow">Купленному диспетчеру дают приказ: что главное — сроки, деньги, отдых людей или учёба — и занимать ли свободные часы осмотрами. Коснитесь комнаты «Диспетчер» на базе</span></div>
@@ -763,6 +779,8 @@
     else if (name === 'boss') open({ kind: 'boss' });
     else if (name === 'morning') open({ kind: 'morning' });
     else if (name === 'goal') open({ kind: 'goal' });
+    else if (name === 'rival') open({ kind: 'rival' });
+    else if (name === 'rivaldo') { const err = G.rivalDo(s, id); if (err) toast(err); else { toast('Ответ конкуренту выбран', 'good'); open({ kind: 'rival' }); } }
     else if (name === 'perk') open({ kind: 'perk', id: n });
     else if (name === 'perkpick') { const err = G.perkPick(s, n, x); if (err) toast(err); else { toast('Теперь специалист: ' + G.PERKS[x].name.toLowerCase(), 'good'); const w = G.perkWaiting(s)[0]; if (w) open({ kind: 'perk', id: w.id }); else sheet = null; } }
     else if (name === 'proj') open({ kind: 'proj' });
@@ -774,7 +792,7 @@
     else if (name === 'summary') open({ kind: 'summary', modal: true });
     else if (name === 'mline') {
       const l = G.morning(s)[n];
-      if (!l) sheet = null; else if (l.k === 'boss') open({ kind: 'boss' }); else if (l.k === 'goal') open({ kind: 'goal' }); else if (l.k === 'perk') open({ kind: 'perk', id: l.tech }); else if (l.k === 'proj') open({ kind: 'proj' }); else if (l.k === 'wx') open({ kind: 'info', id: 'wx' }); else if (l.tab === 'cash') open({ kind: 'info', id: 'cash' });
+      if (!l) sheet = null; else if (l.k === 'boss') open({ kind: 'boss' }); else if (l.k === 'goal') open({ kind: 'goal' }); else if (l.k === 'rival') open({ kind: 'rival' }); else if (l.k === 'perk') open({ kind: 'perk', id: l.tech }); else if (l.k === 'proj') open({ kind: 'proj' }); else if (l.k === 'wx') open({ kind: 'info', id: 'wx' }); else if (l.tab === 'cash') open({ kind: 'info', id: 'cash' });
       else if (['fresh', 'parts', 'payday', 'due', 'nobody', 'part'].includes(l.k)) { tab = l.tab; sheet = null; scrollTo(0, 0); }
       else open({ kind: 'prob', p: l });
     }
