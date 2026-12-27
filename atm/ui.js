@@ -152,12 +152,16 @@
     }).join('');
     const bossChip = s.over ? '' : s.boss ? `<button class="chip ok" data-act="boss">${ic('check', 18)}${esc(s.boss.title)}</button>`
       : `<button class="chip boss" data-act="boss">${ic('rep', 18)}Личное дело: выбрать</button>`;
-    return `<div class="chips">${bossChip}<button class="chip" data-act="morning">${ic('sun', 18)}Сводка</button>${chips}</div>
+    const gv = G.goalView(s), gg = gv.goal;
+    const goalChip = s.over ? '' : gv.offer ? `<button class="chip boss" data-act="goal">${ic('medal', 18)}Цель на месяц: выбрать</button>`
+      : gg ? `<button class="chip${gg.left <= 3 ? ' warn' : ''}" data-act="goal">${ic('medal', 18)}Цель: ${goalNum(gg)} · ${gg.left} дн.</button>` : '';
+    return `<div class="chips">${bossChip}${goalChip}<button class="chip" data-act="morning">${ic('sun', 18)}Сводка</button>${chips}</div>
       <div class="scene" style="width:${L.W * k}px;height:${L.H * k}px"><canvas id="scene" width="${L.W}" height="${L.H}"></canvas>
         <span class="lake" style="top:${3 * k}px">озеро Эри</span>${zones}${rooms}
         <span class="sign" style="top:${L.mapH * k}px;height:${L.roof * k}px">${esc(G.OFFICES[s.office].name)}</span>${who}${marks}</div>
       <p class="dim center">Метки — заявки: цифра — сколько дней осталось, зелёная точка — мастер назначен. Касайтесь меток, людей и комнат.</p>`;
   }
+  const goalNum = g => g.money ? usd(g.n) + ' из ' + usd(g.need) : g.n + ' из ' + g.need;
   const chipText = p => p.text.length > 34 ? p.text.slice(0, 33) + '…' : p.text;
 
   function drawMap() {
@@ -283,13 +287,13 @@
       }).join('');
       const late = r.late.map(l => `<div class="res">${ic('fire', 18)}<span class="grow">Просрочено: ${esc(l.client)}</span><b class="bad">${l.fine ? '−' + usd(l.fine) : 'клиент ушёл'}</b></div>`).join('');
       const pay = r.pay ? `<div class="res">${ic('cal', 18)}<span class="grow">Пятница: зарплата и аренда${r.pay.contracts ? ', контракты +' + usd(r.pay.contracts) : ''}</span><b class="bad">−${usd(r.pay.salaries + r.pay.fixed)}</b></div>${r.pay.quit.map(n => `<div class="res">${ic('cross', 18)}<span class="grow bad">${esc(n)}: заявление на стол</span></div>`).join('')}` : '';
-      const notes = r.notes.map(n => `<div class="res">${ic(n.ic, 18)}<span class="grow">${esc(n.text)}</span></div>`).join('') + r.rest.map(id => { const p = techName(id); return p ? `<div class="res">${ic('rest', 18)}<span class="grow">${esc(p.name)}: выходной, сил прибавилось</span></div>` : ''; }).join('');
+      const notes = r.notes.map(n => `<div class="res">${ic(n.ic, 18)}<span class="grow${n.good ? ' good' : ''}">${esc(n.text)}</span></div>`).join('') + r.rest.map(id => { const p = techName(id); return p ? `<div class="res">${ic('rest', 18)}<span class="grow">${esc(p.name)}: выходной, сил прибавилось</span></div>` : ''; }).join('');
       const dRep = Math.round((r.rep1 - r.rep0) * 10) / 10, f1 = v => String(Math.round(v * 10) / 10).replace('.', ',');
       const dCash = r.cash1 - r.cash0, payNet = r.pay ? r.pay.contracts - r.pay.salaries - r.pay.fixed : 0;
-      const other = dCash - (r.jobs || 0) + (r.gas || 0) + (r.fines || 0) - payNet;
+      const other = dCash - (r.jobs || 0) + (r.gas || 0) + (r.fines || 0) - payNet - (r.bonus || 0);
       const part = (label, v, fmt) => v ? `<span class="nowrap">${label} <b class="${v > 0 ? 'good' : 'bad'}">${fmt(v)}</b></span>` : '';
       const sg = v => (v > 0 ? '+' : '−') + f1(Math.abs(v));
-      const whyCash = [part('работа', r.jobs || 0, signed), part('бензин', -(r.gas || 0), signed), part('штрафы', -(r.fines || 0), signed), part('пятница', payNet, signed), part('прочее', other, signed)].filter(Boolean).join(' · ');
+      const whyCash = [part('работа', r.jobs || 0, signed), part('бензин', -(r.gas || 0), signed), part('штрафы', -(r.fines || 0), signed), part('пятница', payNet, signed), part('награда за цель', r.bonus || 0, signed), part('прочее', other, signed)].filter(Boolean).join(' · ');
       const w = r.why || { ok: 0, fail: 0, late: 0 }, capped = Math.abs((w.ok - w.fail - w.late) - (r.rep1 - r.rep0)) > 0.05;
       const whyRep = [part('сделано', w.ok, sg), part('переделки', -w.fail, sg), part('просрочки', -w.late, sg)].filter(Boolean).join(' · ') + (capped && (w.ok || w.fail || w.late) ? ' <span class="dim">(упёрлась в край шкалы или вмешалось событие)</span>' : '');
       return `<h2>${ic('sun')} Итог: ${dayName(r.day)}</h2>
@@ -306,7 +310,7 @@
         <div class="acts">${btn('close', s.over ? 'Дальше' : 'К утру', '', '', false, 'main')}</div>`;
     },
     morning() {
-      const lines = G.morning(s), calm = !lines.some(l => l.k !== 'fresh' && l.k !== 'parts' && l.k !== 'boss');
+      const lines = G.morning(s), calm = !lines.some(l => l.k !== 'fresh' && l.k !== 'parts' && l.k !== 'boss' && l.k !== 'goal');
       const r = s.report, y = r && r.day === s.day - 1 ? r : null, dRep = y ? Math.round((y.rep1 - y.rep0) * 10) / 10 : 0;
       const okN = y ? y.trips.filter(t => t.res === 'ok').length : 0, badN = y ? y.trips.filter(t => t.res === 'fail' || t.res === 'part').length + y.late.length : 0;
       const yest = y ? `<button class="mline yest" data-act="summary">${ic('moon', 18)}<span class="grow">Вчера: <b class="${y.cash1 - y.cash0 >= 0 ? 'good' : 'bad'}">${signed(y.cash1 - y.cash0)}</b> · репутация <b class="${dRep >= 0 ? 'good' : 'bad'}">${dRep >= 0 ? '+' : '−'}${String(Math.abs(dRep)).replace('.', ',')}</b><br><span class="dim">${okN ? 'сделано заявок: ' + okN : 'ничего не сделано'}${badN ? ', не вышло: ' + badN : okN ? ', без сбоев' : ''}</span></span><span class="dim">итог ›</span></button>` : '';
@@ -315,6 +319,24 @@
         ${lines.map((l, i) => `<button class="mline${l.bad ? ' bad' : ''}" data-act="mline" data-id="${i}" data-k="${l.k || 'prob'}">${ic(l.ic, 18)}<span class="grow">${esc(l.k === 'boss' ? 'Ваше личное дело на сегодня: выбрать' : l.text)}</span><span class="dim">›</span></button>`).join('')}
         ${s.boss ? `<div class="res">${ic('check', 18)}<span class="grow">Личное дело: ${esc(s.boss.title.toLowerCase())}</span></div>` : ''}
         <div class="acts">${btn('close', 'За работу', '', '', false, 'main')}</div>`;
+    },
+    goal() {
+      const v = G.goalView(s), g = v.goal;
+      const head = `<h2>${ic('medal')} Цель на месяц</h2>`;
+      if (v.offer) return `${head}<p class="dim">Выберите одну из трёх на ближайшие четыре недели. За выполненную — награда, за невыполненную штрафа нет.</p>
+        ${v.offer.map(o => `<div class="card bossc goalc"><div class="row">${ic(o.ic, 36)}<div class="grow"><b>${esc(o.title)}</b><div class="dim">${esc(o.hint)}</div><div class="good">${ic('medal', 18)}Награда: ${esc(o.reward)}</div></div></div>
+          <div class="acts">${btn('goalpick', 'Выбрать', o.id)}</div></div>`).join('')}`;
+      if (g) return `${head}<div class="row">${ic(g.ic, 36)}<div class="grow"><b>${esc(g.title)}</b><div class="dim">${esc(g.hint)}</div></div></div>
+        <div class="bar gbar"><i style="width:${g.pct}%"></i></div>
+        <div class="res">${ic('check', 18)}<span class="grow">${g.row ? 'Подряд сейчас' : 'Сделано'}</span><b>${goalNum(g)}</b></div>
+        <div class="res">${ic('cal', 18)}<span class="grow">Осталось рабочих дней, считая сегодня</span><b class="${g.left <= 3 ? 'acc' : ''}">${g.left}</b></div>
+        <div class="res">${ic('medal', 18)}<span class="grow">Награда: ${esc(g.reward)}</span></div>
+        <p class="dim">Не успеете — штрафа нет, на следующий день предложат новые цели.</p>
+        <div class="acts">${btn('close', 'Понятно', '', '', false, 'main')}</div>`;
+      return `${head}<p>${s.day < v.from ? 'Первые недели фирма просто встаёт на ноги. С третьей недели каждый месяц можно выбирать одну цель из трёх — за неё дают награду.' : 'Цель этого месяца закрыта.'}</p>
+        <div class="res">${ic('cal', 18)}<span class="grow">Новые цели предложат через</span><b>${v.wait} дн.</b></div>
+        ${v.done ? `<div class="res">${ic('medal', 18)}<span class="grow">Выполнено целей</span><b class="good">${v.done}</b></div>` : ''}
+        <div class="acts">${btn('close', 'Понятно', '', '', false, 'main')}</div>`;
     },
     boss() {
       const opts = G.bossOptions(s);
@@ -387,6 +409,7 @@
         <div class="res">${ic('warn', 18)}<span class="grow">Плашки над картой — что требует внимания; касание ведёт к решению</span></div>
         <div class="res">${ic('van', 18)}<span class="grow">Заявки одного района отдавайте одному мастеру: вторая и следующие «по пути», дорога втрое короче</span></div>
         <div class="res">${ic('box', 18)}<span class="grow">Нет детали — закажите прямо в заявке: обычная приедет завтра, курьер везёт сегодня, но дороже</span></div>
+        <div class="res">${ic('medal', 18)}<span class="grow">С третьей недели раз в месяц выбираете цель из трёх: за выполненную — награда, провал ничего не стоит</span></div>
         <div class="acts">${btn('tutstart', 'Пройти обучение', '', '', false, 'main')}</div>`;
     },
     event() {
@@ -553,10 +576,12 @@
     else if (name === 'info') open({ kind: 'info', id });
     else if (name === 'boss') open({ kind: 'boss' });
     else if (name === 'morning') open({ kind: 'morning' });
+    else if (name === 'goal') open({ kind: 'goal' });
+    else if (name === 'goalpick') { const err = G.goalPick(s, id); if (err) toast(err); else { toast('Цель выбрана — счёт виден над картой', 'good'); open({ kind: 'goal' }); } }
     else if (name === 'summary') open({ kind: 'summary', modal: true });
     else if (name === 'mline') {
       const l = G.morning(s)[n];
-      if (!l) sheet = null; else if (l.k === 'boss') open({ kind: 'boss' }); else if (l.tab === 'cash') open({ kind: 'info', id: 'cash' });
+      if (!l) sheet = null; else if (l.k === 'boss') open({ kind: 'boss' }); else if (l.k === 'goal') open({ kind: 'goal' }); else if (l.tab === 'cash') open({ kind: 'info', id: 'cash' });
       else if (['fresh', 'parts', 'payday', 'due', 'nobody', 'part'].includes(l.k)) { tab = l.tab; sheet = null; scrollTo(0, 0); }
       else open({ kind: 'prob', p: l });
     }

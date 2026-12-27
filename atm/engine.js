@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.6';
+  const VERSION = '0.7';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -84,7 +84,7 @@
   const LAST = ['Novak', 'Carter', 'Reyes', 'Kowalski', 'Brooks', 'Nguyen', 'Miller', 'Patel', 'Sullivan', 'Jackson', 'Horvat', 'Lee', 'Bennett', 'Diaz'];
 
   // Правила в числах: ими пользуются и расчёт, и объяснения на экране.
-  const RULES = { DEBT_LIMIT: -8000, WIN_CASH: 150000, WIN_REP: 80, REP_FAIL: 1.5, REP_LATE: 0.5, REP_LATE_CONTRACT: 2.5, FINE: 250, VAN_WEEKLY: 90, BOSS_RIDE: 0.15, NEAR: 0.3, RUSH: 1.6, EVENT_CHANCE: 0.14, EVENT_FROM: 5, EVENT_PAUSE: 40, EARLY_DAYS: 10, EARLY_FAIL: 0.5 };
+  const RULES = { DEBT_LIMIT: -8000, WIN_CASH: 150000, WIN_REP: 80, REP_FAIL: 1.5, REP_LATE: 0.5, REP_LATE_CONTRACT: 2.5, FINE: 250, VAN_WEEKLY: 90, BOSS_RIDE: 0.15, NEAR: 0.3, RUSH: 1.6, EVENT_CHANCE: 0.14, EVENT_FROM: 5, EVENT_PAUSE: 40, EARLY_DAYS: 10, EARLY_FAIL: 0.5, GOAL_FROM: 11, GOAL_DAYS: 20 };
   const repGain = diff => 0.5 + diff * 0.2;
   // Новой фирме первые две недели переделки прощают легче.
   const repFail = s => s.day <= RULES.EARLY_DAYS ? RULES.EARLY_FAIL : RULES.REP_FAIL;
@@ -124,6 +124,7 @@
       staff: [], market: [], tickets: [], log: [], nextId: 0, over: null,
       stats: { done: 0, failed: 0, late: 0, earned: 0 }, week: { income: 0, costs: 0 }, lastWeek: null,
       history: [], event: null, report: null, tut: null, boss: null, leads: 0, later: [], evlog: {},
+      goal: null, goalOffer: null, goalNext: RULES.GOAL_FROM, goalsDone: 0,
     };
     const first = makePerson(s, 8);
     for (const k in SKILLS) first[k] = Math.max(first[k], 32);   // первый мастер — опытный: простые заявки ему по силам
@@ -439,10 +440,11 @@
       p[t.skill] = clamp(p[t.skill] + 0.4 + t.diff * 0.35 * (1 - p[t.skill] / 100), 0, 99);
       p.morale = clamp(p.morale + 1, 0, 100);
       s.tickets = s.tickets.filter(x => x !== t);
+      goalCount(s, 'ok', t);
       note(s, 'Готово (' + p.name + '): ' + t.client + ', +$' + t.pay + '.', 'good');
       return true;
     } else {
-      s.stats.failed++;
+      s.stats.failed++; goalCount(s, 'fail', t);
       const drop = repFail(s); s.rep = clamp(s.rep - drop, 0, 100); s.report.why.fail += drop;
       p[t.skill] = clamp(p[t.skill] + 0.6, 0, 99);
       p.morale = clamp(p.morale - 3, 0, 100);
@@ -450,6 +452,82 @@
       note(s, 'Не получилось (' + p.name + '): ' + t.client + ' («' + t.fault + '»). Нужен повторный выезд.', 'bad');
       return false;
     }
+  }
+
+  // ---------- Цели на месяц: раз в четыре недели игрок выбирает одну из трёх. Провал ничего не стоит. ----------
+  // need — сколько нужно (считается от размера фирмы в день предложения), row — счёт идёт подряд и обнуляется сбоем.
+  const far = t => t.zone === 'lake' || t.zone === 'akron';
+  const GOALS = {
+    clean: { ic: 'fire', row: true, need: n => clamp(5 + n * 12, 15, 200), title: g => 'Сделать ' + g.need + ' заявок без единой просрочки',
+      hint: 'Любая просрочка обнуляет счёт. Не берите лишнего и следите за сроками.', reward: 'репутация +4 и $800' },
+    far: { ic: 'van', need: n => clamp(2 + n * 6, 6, 90), title: g => 'Закрыть ' + g.need + ' дальних заявок: Берег Эри и Акрон',
+      hint: 'Дальняя дорога съедает день. Выгоднее отдавать соседние заявки одному мастеру.', reward: '$1\u00a0500 от благодарных клиентов' },
+    first: { ic: 'check', row: true, need: n => clamp(4 + n * 4, 8, 45), title: g => 'Починить ' + g.need + ' заявок подряд с первого раза',
+      hint: 'Переделка обнуляет счёт. Смотрите на проценты, когда выбираете мастера.', reward: 'все навыки каждого мастера +3' },
+    earn: { ic: 'money', money: true, need: n => 3000 + n * 6000, title: g => 'Заработать на заявках $' + String(g.need).replace(/\B(?=(\d{3})+$)/g, '\u00a0'),
+      hint: 'Считается плата за сделанные заявки, без контрактных платежей по пятницам.', reward: 'премия команде: настрой +15, усталость снята' },
+    hard: { ic: 'wrench', need: n => clamp(2 + n * 6, 6, 90), title: g => 'Сделать ' + g.need + ' сложных заявок (★★★ и выше)',
+      hint: 'Сложные поломки требуют навыка и часто детали. Подтяните людей на курсах.', reward: 'поставщик дарит по одной детали каждого вида', ok: s => maxDiff(s) >= 3 },
+    mood: { ic: 'heart', row: true, need: () => 15, title: g => g.need + ' дней подряд без уставших и недовольных',
+      hint: 'День не засчитан, если у кого-то сильная усталость или плохой настрой. Помогают выходные и прибавки.', reward: '$1\u00a0000 и репутация +2', ok: s => s.staff.length >= 2 },
+  };
+  function goalOffer(s) {
+    const ids = Object.keys(GOALS).filter(id => !GOALS[id].ok || GOALS[id].ok(s));
+    const out = [];
+    while (out.length < 3 && ids.length) { const id = ids.splice(Math.floor(rnd(s) * ids.length), 1)[0]; out.push({ id, need: GOALS[id].need(s.staff.length) }); }
+    return out;
+  }
+  function goalPick(s, id) {
+    const o = (s.goalOffer || []).find(x => x.id === id);
+    if (!o) return 'Такой цели сейчас нет';
+    s.goal = { id, need: o.need, n: 0, until: s.day + RULES.GOAL_DAYS - 1 };
+    s.goalOffer = null;
+    note(s, 'Цель на месяц: ' + GOALS[id].title(s.goal).toLowerCase() + '.');
+    return null;
+  }
+  // Счёт цели: ev — 'ok' (заявка сделана), 'fail' (переделка), 'late' (просрочка).
+  function goalCount(s, ev, t) {
+    const g = s.goal;
+    if (!g) return;
+    if (ev === 'ok') {
+      if (g.id === 'clean' || g.id === 'first') g.n++;
+      else if (g.id === 'far' && far(t)) g.n++;
+      else if (g.id === 'hard' && t.diff >= 3) g.n++;
+      else if (g.id === 'earn') g.n += t.pay;
+    } else if ((ev === 'fail' && g.id === 'first') || (ev === 'late' && g.id === 'clean')) { if (g.n < g.need) g.n = 0; }
+  }
+  // Вечером: засчитать день без уставших, выдать награду или закрыть цель по сроку.
+  function goalEvening(s, R) {
+    const g = s.goal;
+    if (!g) return;
+    const G = GOALS[g.id];
+    if (g.id === 'mood') g.n = s.staff.some(p => p.fatigue >= 70 || p.morale < 40) ? 0 : g.n + 1;
+    if (g.n >= g.need) {
+      if (g.id === 'clean') { s.rep = clamp(s.rep + 4, 0, 100); money(s, 800); R.bonus = 800; }
+      else if (g.id === 'far') { money(s, 1500); R.bonus = 1500; }
+      else if (g.id === 'first') for (const p of s.staff) for (const k in SKILLS) p[k] = clamp(p[k] + 3, 0, 99);
+      else if (g.id === 'earn') for (const p of s.staff) { p.morale = clamp(p.morale + 15, 0, 100); p.fatigue = 0; }
+      else if (g.id === 'hard') for (const k in PARTS) s.parts[k]++;
+      else if (g.id === 'mood') { money(s, 1000); R.bonus = 1000; s.rep = clamp(s.rep + 2, 0, 100); }
+      s.goalsDone = (s.goalsDone || 0) + 1;
+      note(s, 'Цель месяца выполнена! Награда: ' + G.reward + '.', 'good');
+      R.notes.push({ ic: 'medal', text: 'Цель месяца выполнена: ' + G.reward, good: true });
+      s.goalNext = g.until + 1; s.goal = null;
+    } else if (s.day >= g.until) {
+      note(s, 'Цель месяца не выполнена: срок вышел. Штрафа нет, завтра предложат новую.');
+      R.notes.push({ ic: 'medal', text: 'Цель месяца не выполнена: срок вышел. Штрафа нет' });
+      s.goal = null; s.goalNext = s.day + 1;
+    }
+  }
+  // Для экрана: что предлагают, что выбрано и сколько осталось.
+  function goalView(s) {
+    const card = g => { const G = GOALS[g.id]; return { id: g.id, ic: G.ic, title: G.title(g), hint: G.hint, reward: G.reward, row: !!G.row, money: !!G.money, need: g.need }; };
+    const g = s.goal;
+    return {
+      offer: s.goalOffer ? s.goalOffer.map(card) : null,
+      goal: g ? Object.assign(card(g), { n: Math.min(g.n, g.need), left: g.until - s.day + 1, pct: Math.round(Math.min(1, g.n / g.need) * 100) }) : null,
+      from: RULES.GOAL_FROM, wait: !g && !s.goalOffer ? Math.max(1, (s.goalNext || RULES.GOAL_FROM) - s.day) : 0, done: s.goalsDone || 0,
+    };
   }
 
   function payday(s) {
@@ -818,6 +896,9 @@
     const parts = P.filter(p => p.k === 'part');
     if (parts.length) out.push({ k: 'part', ic: 'box', text: 'Не хватает деталей: ' + parts.map(p => PARTS[p.part].name.toLowerCase()).join(', '), tab: 'store', bad: parts.some(p => p.bad) });
     for (const p of P) if (!['due', 'nobody', 'part', 'idle'].includes(p.k)) out.push(p);
+    const gv = goalView(s);
+    if (gv.offer) out.push({ k: 'goal', ic: 'medal', text: 'Цель на месяц: выбрать одну из трёх', tab: 'goal' });
+    else if (gv.goal) out.push({ k: 'goal', ic: 'medal', text: 'Цель месяца: ' + (gv.goal.money ? '$' + gv.goal.n + ' из $' + gv.goal.need : gv.goal.n + ' из ' + gv.goal.need) + ', осталось ' + gv.goal.left + ' дн.', tab: 'goal' });
     if (!s.boss) out.push({ k: 'boss', ic: 'rep', text: 'Личное дело начальника не выбрано', tab: 'boss' });
     return out;
   }
@@ -848,6 +929,7 @@
     if (d.leads == null) d.leads = 0;
     if (!Array.isArray(d.later)) d.later = [];
     if (!d.evlog) d.evlog = {};
+    if (d.goal === undefined) Object.assign(d, { goal: null, goalOffer: null, goalNext: Math.max(RULES.GOAL_FROM, d.day + 1), goalsDone: 0 });
     if (d.report && !d.report.why) Object.assign(d.report, { why: { ok: 0, fail: 0, late: 0 }, gas: 0, jobs: 0, fines: 0 });
     if (d.staff.every(p => p.van == null)) d.staff.forEach((p, i) => { p.van = i < d.vans; });
     for (const p of d.staff.concat(d.market || [])) if (p.van == null) p.van = false;
@@ -896,7 +978,7 @@
       s.tickets = s.tickets.filter(x => x !== t);
       const fine = t.contract ? RULES.FINE : 0;
       if (fine) { money(s, -fine); R.fines += fine; }
-      s.stats.late++;
+      s.stats.late++; goalCount(s, 'late', t);
       const drop = t.contract ? RULES.REP_LATE_CONTRACT : RULES.REP_LATE;
       s.rep = clamp(s.rep - drop, 0, 100); R.why.late += drop;
       R.late.push({ client: t.client, zone: t.zone, fine });
@@ -907,6 +989,8 @@
       payday(s);
       for (const p of s.staff) p.fatigue = clamp(p.fatigue - 30, 0, 100);
     }
+
+    goalEvening(s, R);
 
     s.day++;
     R.parts = s.orders.filter(o => o.day <= s.day).length;
@@ -923,6 +1007,7 @@
       while (k > 0 && rnd(s) < k) { spawnTicket(s, CONTRACTS.find(c => c.id === id)); k--; }
     }
     randomEvent(s);
+    if (!s.goal && !s.goalOffer && s.day >= (s.goalNext || RULES.GOAL_FROM)) s.goalOffer = goalOffer(s);
 
     if (s.cash < RULES.DEBT_LIMIT) { s.over = 'lose'; note(s, 'Банк закрыл счета. Фирма обанкротилась.', 'bad'); }
     else if (!s.won && s.cash - s.loan >= RULES.WIN_CASH && s.rep >= RULES.WIN_REP) { s.won = true; note(s, 'Вы — главная сервисная фирма Огайо! Цель достигнута, играть можно дальше.', 'good'); }
@@ -934,7 +1019,7 @@
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, ZONES, COURSES, OFFICES, UPGRADES, CONTRACTS, VAN_PRICE,
     newGame, nextDay, assign, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
-    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, weeklyCosts, techState, problems, migrate, zoneOf,
+    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, GOALS, goalView, goalPick, weeklyCosts, techState, problems, migrate, zoneOf,
   };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Game = api;
