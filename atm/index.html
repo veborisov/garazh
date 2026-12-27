@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Вызов принят — симулятор сервисной фирмы</title>
+<style>
+  :root { --bg:#10151c; --card:#1a222d; --line:#2b3746; --text:#e6edf3; --dim:#8b9bab; --acc:#f2b134; --good:#4cc38a; --bad:#e5696b; --blue:#5aa9e6; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.4 system-ui, sans-serif; padding-bottom:84px; }
+  header { position:sticky; top:0; background:#0b0f14; border-bottom:1px solid var(--line); padding:8px 12px; z-index:2; }
+  header b.name { color:var(--acc); }
+  .stats { display:flex; flex-wrap:wrap; gap:4px 16px; margin-top:4px; color:var(--dim); }
+  .stats b { color:var(--text); }
+  nav { display:flex; gap:4px; margin-top:8px; }
+  main { padding:12px; max-width:1100px; margin:0 auto; }
+  button, select { font:inherit; color:var(--text); background:#243141; border:1px solid var(--line); border-radius:8px; padding:7px 11px; cursor:pointer; }
+  button:hover { border-color:var(--acc); }
+  button:disabled { opacity:.45; cursor:default; }
+  nav button { flex:1 1 auto; white-space:nowrap; padding:7px 4px; font-size:13px; }
+  nav button.on { background:var(--acc); color:#111; border-color:var(--acc); font-weight:600; }
+  .grid { display:grid; gap:10px; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; }
+  .card h3 { margin:0 0 4px; font-size:15px; }
+  .row { display:flex; justify-content:space-between; gap:8px; align-items:center; }
+  .dim { color:var(--dim); font-size:13px; }
+  .good { color:var(--good); } .bad { color:var(--bad); } .acc { color:var(--acc); }
+  .tag { display:inline-block; font-size:12px; border-radius:6px; padding:1px 7px; background:#243141; color:var(--blue); }
+  .bar { height:6px; background:#0b0f14; border-radius:3px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--blue); }
+  .skill { display:grid; grid-template-columns:96px 1fr 28px; gap:8px; align-items:center; font-size:13px; margin:3px 0; }
+  .acts { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .acts select { flex:1; min-width:0; }
+  .foot { position:fixed; left:0; right:0; bottom:0; background:#0b0f14; border-top:1px solid var(--line); padding:10px 12px; display:flex; gap:8px; justify-content:center; z-index:2; }
+  .foot #next { background:var(--good); color:#08130d; font-weight:700; border-color:var(--good); flex:1; max-width:340px; }
+  #toast { position:fixed; left:50%; transform:translateX(-50%); bottom:90px; background:#3a2226; border:1px solid var(--bad); border-radius:8px; padding:8px 14px; display:none; z-index:3; max-width:90vw; }
+  h2 { font-size:16px; margin:18px 0 8px; } h2:first-child { margin-top:0; }
+  .log div { padding:5px 0; border-bottom:1px solid var(--line); font-size:14px; }
+  input { font:inherit; padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:#0b0f14; color:var(--text); width:100%; }
+</style>
+</head>
+<body>
+<header></header>
+<main></main>
+<div id="toast"></div>
+<div class="foot">
+  <button id="auto" title="Раздать свободные заявки">Раздать заявки</button>
+  <button id="next">Рабочий день ▶</button>
+</div>
+<script src="engine.js?v=0.1"></script>
+<script src="ui.js?v=0.1"></script>
+</body>
+</html>
