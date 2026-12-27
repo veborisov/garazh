@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Монитор системы: проверка и очистка Windows</title>
+<meta name="description" content="Бесплатная программа для Windows 10 и 11: показывает, почему тормозит компьютер, чистит диск и чинит частые поломки.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://moyto.ru/sysmon/">
+<meta property="og:title" content="Монитор системы: проверка и очистка Windows">
+<meta property="og:description" content="Показывает, почему тормозит компьютер, чистит диск и чинит частые поломки.">
+<meta property="og:image" content="https://moyto.ru/sysmon/obzor.jpg">
+<link rel="canonical" href="https://moyto.ru/sysmon/">
+<link rel="icon" href="/sysmon/icon.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#161a22;color:#eef1f6;font:17px/1.55 system-ui,sans-serif}
+main{width:min(92vw,900px);margin:0 auto;padding:20px 0 48px}
+a{color:#ffd66b}
+.top{display:flex;align-items:center;gap:18px;margin:22px 0 14px}
+.top img{width:72px;height:72px;flex:none}
+h1{font-size:clamp(26px,5vw,38px);line-height:1.15;margin:0}
+h2{font-size:22px;margin:34px 0 10px}
+p{margin:0 0 12px}
+.dim{color:#aab2c0;font-size:15px}
+.btn{display:inline-block;margin:8px 0;padding:13px 24px;border-radius:12px;background:#ffd66b;color:#161a22;font-weight:700;text-decoration:none}
+.btn:hover,.btn:focus-visible{background:#ffe08f}
+figure{margin:22px 0}
+figure img{display:block;width:100%;height:auto;border:1px solid #323a4c;border-radius:12px}
+figcaption{margin-top:7px;color:#aab2c0;font-size:15px}
+ul,ol{margin:0;padding-left:22px}
+li{margin:7px 0}
+</style>
+</head>
+<body>
+<main>
+<a href="/">← MOYTO</a>
+<div class="top"><img src="/sysmon/icon.png" width="72" height="72" alt=""><h1>Монитор системы</h1></div>
+<p>Программа для Windows 10 и 11 (64-бит). Показывает, почему тормозит компьютер, объясняет находки простыми словами, чистит диск и чинит частые поломки.</p>
+<a class="btn" href="/sysmon/SysMon.zip" download>Скачать для Windows</a>
+<p class="dim">Версия <span id="v">2.1</span>, архив 1,7 МБ. Бесплатно, установка не нужна.</p>
+<figure><img src="/sysmon/obzor.jpg" width="1400" height="513" alt="Раздел «Обзор»: найденные проблемы, загрузка процессора, памяти, дисков и сети"><figcaption>«Обзор»: что не так и чем занят компьютер</figcaption></figure>
+<h2>Что умеет</h2>
+<ul>
+<li>Кнопка «Почему тормозит?»: около 12 секунд следит за нагрузкой и называет причину.</li>
+<li>Очистка: временные файлы, корзина, старые загрузки обновлений.</li>
+<li>Починка: сеть и DNS, системные файлы, Центр обновлений, остановленные службы.</li>
+<li>Состояние дисков, температуры, автозагрузка, расход трафика по программам.</li>
+<li>Журнал Windows на понятном языке: сбои, синие экраны, внезапные выключения.</li>
+</ul>
+<figure><img src="/sysmon/fix.jpg" width="1400" height="640" loading="lazy" alt="Раздел «Исправление»: список проблем с объяснениями и кнопками"><figcaption>«Исправление»: у каждой проблемы есть объяснение, а где можно, и кнопка</figcaption></figure>
+<h2>Как запустить</h2>
+<ol>
+<li>Скачайте архив и распакуйте его целиком в любую папку.</li>
+<li>Откройте SysMon.exe.</li>
+<li>Для починки, трафика и части датчиков нажмите в программе «Запустить от админа».</li>
+</ol>
+<h2>Что важно знать</h2>
+<ul>
+<li>У программы нет платной цифровой подписи, поэтому Windows может показать синее окно SmartScreen. Чтобы запустить, нажмите «Подробнее», затем «Выполнить в любом случае».</li>
+<li>Очищенную корзину вернуть нельзя. Перед серьёзной починкой создайте точку восстановления, такая кнопка есть в разделе «Исправление».</li>
+<li>Для температуры процессора может понадобиться отдельный драйвер PawnIO. Программа подскажет, где его взять.</li>
+<li>Программа предоставляется как есть, без гарантий. Важные файлы держите в копии.</li>
+</ul>
+</main>
+<script>fetch('/sysmon/version.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(j){document.getElementById('v').textContent=j.version}).catch(function(){})</script>
+</body>
+</html>
