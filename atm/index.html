@@ -86,6 +86,10 @@
   .acts select { flex:1; min-width:0; }
   .assign { display:flex; gap:8px; align-items:center; margin-top:8px; }
   .assign select { flex:1; min-width:0; }
+  .modes { display:flex; gap:4px; margin-top:6px; }
+  .modes button { flex:1 1 0; min-width:0; padding:5px 2px; font-size:13px; line-height:1.25; min-height:44px; }
+  .modes button small { display:block; font-size:12px; color:var(--dim); white-space:nowrap; }
+  .modes button.on { background:#2f4a3a; border-color:var(--good); font-weight:700; } .modes button.on small { color:var(--text); }
   .foot { position:fixed; left:0; right:0; bottom:0; background:#0b0f14; border-top:1px solid var(--line); padding:10px 12px; display:flex; gap:8px; justify-content:center; z-index:2; }
   .foot button { min-height:46px; }
   .foot #next { background:var(--good); color:#08130d; font-weight:700; border-color:var(--good); flex:1; max-width:340px; }
@@ -154,8 +158,8 @@
   <button id="auto" title="Раздать свободные заявки">Раздать заявки</button>
   <button id="next">Рабочий день ▶</button>
 </div>
-<script src="engine.js?v=0.11"></script>
-<script src="gfx.js?v=0.11"></script>
-<script src="ui.js?v=0.11"></script>
+<script src="engine.js?v=0.12"></script>
+<script src="gfx.js?v=0.12"></script>
+<script src="ui.js?v=0.12"></script>
 </body>
 </html>

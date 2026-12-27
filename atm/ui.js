@@ -87,7 +87,15 @@
       ${part}${near}${loyal}${t.contract ? `<div class="line dim">${ic('ticket', 18)}по контракту, за просрочку штраф $250</div>` : ''}${t.cert ? `<div class="line dim">${ic('cert', 18)}нужен сертификат</div>` : ''}
       ${t.left != null && tech ? `<div class="line dim">${ic('wrench', 18)}в работе, осталось ${t.left.toFixed(1)} ч</div>` : ''}
       <div class="assign">${tech ? X.portrait(tech, 32) : `<span class="noface">${ic('person')}</span>`}<select data-ticket="${t.id}"><option value="0">— мастер не назначен —</option>${options}</select></div>
+      ${modesHTML(t)}
     </div>`;
+  }
+
+  // Как делать заявку: три кнопки с шансом и часами у назначенного мастера.
+  function modesHTML(t) {
+    const mv = G.modeView(s, t);
+    if (!mv) return '';
+    return `<div class="modes" role="group" aria-label="Как делать">${mv.map(m => `<button data-act="mode" data-id="${t.id}" data-x="${m.id}" class="${m.on ? 'on' : ''}">${m.name}<small>${m.pct}% · ${m.hours.toFixed(1).replace('.', ',')} ч</small></button>`).join('')}</div>`;
   }
 
   function stateLine(p) {
@@ -293,7 +301,7 @@
       const rows = r.trips.map(t => {
         const p = techName(t.tech), face = p ? X.portrait(p, 32) : `<span class="noface">${ic('person')}</span>`;
         const res = t.res === 'ok' ? `<b class="good">+${usd(t.pay)}</b>` : t.res === 'fail' ? '<b class="bad">не вышло</b>' : t.res === 'part' ? `<b class="bad">нет детали</b>` : '<span class="acc">закончит завтра</span>';
-        return `<div class="res">${ic(t.res === 'ok' ? 'check' : t.res === 'go' ? 'clock' : 'cross', 18)}${face}<span class="grow">${esc(t.client)}${t.saved ? `<br><span class="good small">${ic('wrench', 18)}без новой детали</span>` : ''}</span>${res}</div>`;
+        return `<div class="res">${ic(t.res === 'ok' ? 'check' : t.res === 'go' ? 'clock' : 'cross', 18)}${face}<span class="grow">${esc(t.client)}${t.mode && G.MODES[t.mode] ? ` <span class="dim small nowrap">· ${G.MODES[t.mode].name.toLowerCase()}</span>` : ''}${t.saved ? `<br><span class="good small">${ic('wrench', 18)}без новой детали</span>` : ''}</span>${res}</div>`;
       }).join('');
       const late = r.late.map(l => `<div class="res">${ic('fire', 18)}<span class="grow">Просрочено: ${esc(l.client)}</span><b class="bad">${l.fine ? '−' + usd(l.fine) : 'клиент ушёл'}</b></div>`).join('');
       const pay = r.pay ? `<div class="res">${ic('cal', 18)}<span class="grow">Пятница: зарплата и аренда${r.pay.contracts ? ', контракты +' + usd(r.pay.contracts) : ''}</span><b class="bad">−${usd(r.pay.salaries + r.pay.fixed)}</b></div>${r.pay.quit.map(n => `<div class="res">${ic('cross', 18)}<span class="grow bad">${esc(n)}: заявление на стол</span></div>`).join('')}` : '';
@@ -367,6 +375,15 @@
           ${o.block ? `<div class="dim blk">${esc(o.block[0].toUpperCase() + o.block.slice(1))}</div>`
             : o.targets ? `<select data-boss="${o.id}"><option value="">${o.pick || (o.id === 'delay' ? '— какую заявку —' : '— с кем —')}</option>${o.targets.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select>`
             : `<div class="acts">${btn('bossdo', 'Выбрать', o.id)}</div>`}</div>`).join('')}`;
+    },
+    nopart() {
+      const w = G.partWarning(s);
+      if (!w) return `<h2>${ic('check')} Детали на месте</h2><p class="dim">Все назначенные заявки обеспечены.</p><div class="acts">${btn('partgo', 'Начать день', '', '', false, 'main')}</div>`;
+      const poor = s.cash < w.cost;
+      return `<h2 class="acc">${ic('box')} Нет детали</h2>
+        <p>Без детали мастер на эту заявку не выедет${w.tickets.some(t => t.hot) ? ', а срок у неё сегодня' : ''}. Обычный заказ приедет только завтра, курьер привезёт сейчас, но в ${String(G.RULES.RUSH).replace('.', ',')} раза дороже.</p>
+        ${w.tickets.map(t => { const p = s.staff.find(x => x.id === t.tech); return `<div class="res">${ic(t.part, 18)}${p ? X.portrait(p, 32) : ''}<span class="grow"><b>${esc(t.client)}</b><br><span class="${t.hot ? 'bad' : 'dim'}">${G.PARTS[t.part].name}${t.hot ? ' · срок сегодня' : ''}</span></span></div>`; }).join('')}
+        <div class="acts">${btn('rushrun', 'Курьер ' + usd(w.cost) + ' и начать', '', '', poor, 'main')}${btn('go', 'Вернуться к плану', 'tickets')}${btn('partgo', 'Начать всё равно')}</div>${poor ? '<p class="dim">На курьера не хватает денег.</p>' : ''}`;
     },
     idle(o) {
       const w = o.w, ppl = w.techs.map(id => s.staff.find(p => p.id === id)).filter(Boolean);
@@ -458,6 +475,7 @@
         <div class="res">${ic('money', 18)}<span class="grow">Касание денег, репутации и фургонов в шапке объясняет их с цифрами</span></div>
         <div class="res">${ic('warn', 18)}<span class="grow">Плашки над картой — что требует внимания; касание ведёт к решению</span></div>
         <div class="res">${ic('van', 18)}<span class="grow">Заявки одного района отдавайте одному мастеру: вторая и следующие «по пути», дорога втрое короче</span></div>
+        <div class="res">${ic('clock', 18)}<span class="grow">У назначенной заявки три режима: «Быстро» — меньше часов, но чаще переделка; «На совесть» — дольше, зато надёжнее, а клиент доволен больше. Есть свободные часы — делайте на совесть</span></div>
         <div class="res">${ic('box', 18)}<span class="grow">Нет детали — закажите прямо в заявке: обычная приедет завтра, курьер везёт сегодня, но дороже</span></div>
         <div class="res">${ic('person', 18)}<span class="grow">У мастеров бывает характер: у каждого свой плюс и свой минус. Он написан в карточке — смотрите до найма</span></div>
         <div class="res">${ic('heart', 18)}<span class="grow">У каждого клиента своё доверие к фирме (раздел «Фирма»). Постоянные платят больше и ждут дольше, обиженные уходят на две недели</span></div>
@@ -492,7 +510,7 @@
       hl: '#st-cash', done: (e, id) => e === 'info' && id === 'cash' },
     { text: () => 'Метки на карте — заявки клиентов. Цифра на метке — сколько дней до срока, красная — срок сегодня. Коснитесь любой метки.',
       tab: 'map', hl: '.mark', done: e => e === 'mark', skip: () => !s.tickets.length },
-    { text: () => 'Выберите мастера в списке под заявкой. Проценты — шанс починить с первого раза, часы — сколько займёт вместе с дорогой. Заявки одного района выгодно отдавать одному мастеру: «по пути» дорога короче.',
+    { text: () => 'Выберите мастера в списке под заявкой. Проценты — шанс починить с первого раза, часы — сколько займёт вместе с дорогой. Под списком появятся три режима: есть свободные часы — делайте «на совесть». Заявки одного района выгодно отдавать одному мастеру: «по пути» дорога короче.',
       sheet: 'tickets', back: '.mark', hl: '#sheet select[data-ticket]', done: e => e === 'assign', skip: () => !s.tickets.length || !canGo() || s.tickets.some(t => t.tech) },
     { text: () => 'Для части поломок нужна деталь, а едет она один день (курьером — сразу, но дороже) — держите запас. Откройте «Склад» и закажите любую деталь.',
       tab: 'store', hl: '[data-act=buy]', done: e => e === 'buy' || e === 'buy3', skip: () => s.cash < Math.min(...Object.keys(G.PARTS).map(k => G.partPrice(s, k))) },
@@ -527,6 +545,7 @@
     // Куда показать: сначала убрать мешающую карточку, потом нужная вкладка, потом сама цель.
     let hl = st.hl, pre = '';
     if (sheet && sheet.kind === 'event') { hl = null; pre = 'Сначала решите, что делать с событием. '; }
+    else if (sheet && sheet.kind === 'nopart' && st.sheetOk) { hl = '#sheet [data-act=rushrun]'; pre = 'Мастер назначен на заявку, для которой нет детали. Курьер привезёт её сразу, или начните без неё. '; }
     else if (sheet && sheet.kind === st.sheetOk) { hl = '#sheet [data-act=autorun]'; pre = 'Игра заметила свободного мастера и посильные заявки. Можно вернуться, а можно раздать и начать. '; }
     else if (sheet && sheet.kind !== st.sheet && !(st.hl && st.hl.indexOf('#sheet') === 0 && $(st.hl))) {
       if (st.sheet || st.tab || (st.hl && st.hl.indexOf('#sheet') < 0)) { hl = sheet.kind === 'summary' ? '#sheet [data-act=close]' : '#sheet .x'; pre = 'Закройте карточку. '; }
@@ -581,7 +600,8 @@
   function runDay(force) {
     if (anim || !s || s.over) return;
     // Свободные руки при посильных заявках: спросить один раз, а не гнать день молча. Диспетчер раздаёт сам.
-    const idle = !force && !s.upgrades.dispatcher && G.idleWarning(s);
+    if (!force && G.partWarning(s)) { open({ kind: 'nopart' }); return render(); }
+    const idle = force !== true && !s.upgrades.dispatcher && G.idleWarning(s);
     if (idle) { open({ kind: 'idle', w: idle }); tutEvent('idle'); return render(); }
     const snap = JSON.parse(JSON.stringify(s));
     G.nextDay(s); save();
@@ -652,6 +672,8 @@
     }
     else if (name === 'bossdo') { const err = G.bossDo(s, id); if (err) toast(err); else { toast('Решено: ' + s.boss.title.toLowerCase(), 'good'); sheet = null; } }
     else if (name === 'forceday' || name === 'autorun') { if (name === 'autorun') G.autoAssign(s); sheet = null; save(); render(); return runDay(true); }
+    else if (name === 'mode') { const err = G.setMode(s, n, x); if (err) toast(err); }
+    else if (name === 'rushrun' || name === 'partgo') { if (name === 'rushrun') { const err = G.rushMissing(s); if (err) { toast(err); return render(); } } sheet = null; save(); render(); return runDay('part'); }
     else if (name === 'help') open({ kind: 'help' });
     else if (name === 'tutstart') { s.tut = { i: 0 }; s.tutOffer = false; sheet = null; tab = 'map'; scrollTo(0, 0); }
     else if (name === 'tutskip') tutNext();

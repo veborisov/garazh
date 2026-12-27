@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.11';
+  const VERSION = '0.12';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -138,6 +138,14 @@
     T.talker.plus = 'клиенты довольны: репутация за заявку +0,2'; T.talker.minus = 'любит поговорить: работает на ' + pc(T.talker.work - 1) + ' дольше';
   }
   const tr = p => TRAITS[p.trait] || {};
+
+  // Как делать заявку: обмен часов на надёжность. Обычный режим — без записи в заявке.
+  const MODES = {
+    fast: { name: 'Быстро', work: 0.7, c: -0.12 },
+    norm: { name: 'Обычно', work: 1, c: 0 },
+    care: { name: 'На совесть', work: 1.35, c: 0.12, rep: 0.3, trust: 3 },
+  };
+  const md = t => MODES[t.mode] || MODES.norm;
   const traitOf = p => TRAITS[p.trait] ? Object.assign({ id: p.trait }, TRAITS[p.trait]) : null;
 
   const demand = s => 1.6 + s.rep / 16;
@@ -284,14 +292,14 @@
   }
 
   function chance(tech, t) {
-    const c = 0.62 + (tech[t.skill] - t.diff * 18) / 80 - tech.fatigue / 400 + (tech.morale - 70) / 500 + (tech.boss ? RULES.BOSS_RIDE : 0) + (tr(tech).c || 0);
+    const c = 0.62 + (tech[t.skill] - t.diff * 18) / 80 - tech.fatigue / 400 + (tech.morale - 70) / 500 + (tech.boss ? RULES.BOSS_RIDE : 0) + (tr(tech).c || 0) + md(t).c;
     return clamp(c, 0.08, 0.98);
   }
 
   // Сколько часов займёт заявка у этого мастера вместе с дорогой.
   function jobHours(s, tech, t, near) {
     const speed = 1.35 - tech[t.skill] / 140;
-    return travelHours(s, t, near == null ? isNear(s, tech, t) : near) * (tr(tech).road || 1) + t.hours * speed * (tr(tech).work || 1);
+    return travelHours(s, t, near == null ? isNear(s, tech, t) : near) * (tr(tech).road || 1) + t.hours * speed * (tr(tech).work || 1) * md(t).work;
   }
 
   const queuedHours = (s, tech) => tech.queue.reduce((sum, id) => {
@@ -337,6 +345,46 @@
     if (t.cert && !tech.cert) return 'Нужен сертификат по защите карт';
     t.tech = tech.id;
     tech.queue.push(t.id);
+    return null;
+  }
+
+  // Режим заявки меняется, пока мастер к ней не приступил.
+  function setMode(s, ticketId, mode) {
+    const t = s.tickets.find(x => x.id === ticketId);
+    if (!t) return 'Заявки уже нет';
+    if (!MODES[mode]) return 'Нет такого режима';
+    if (t.left != null) return 'Мастер уже работает над заявкой';
+    if (mode === 'norm') delete t.mode; else t.mode = mode;
+    return null;
+  }
+  // Три режима для назначенной заявки: шанс и часы у её мастера, чтобы игрок видел обмен.
+  function modeView(s, t) {
+    const tech = s.staff.find(p => p.id === t.tech);
+    if (!tech || t.left != null) return null;
+    return Object.keys(MODES).map(id => {
+      const x = Object.assign({}, t, { mode: id });
+      return { id, name: MODES[id].name, pct: Math.round(chance(tech, x) * 100), hours: jobHours(s, tech, x), on: (t.mode || 'norm') === id };
+    });
+  }
+  // Назначенные заявки, на которые мастер не выедет: детали нет на складе. Курьер решает это сегодня же.
+  function partWarning(s) {
+    const left = Object.assign({}, s.parts), miss = {}, tickets = [];
+    for (const p of s.staff) {
+      if (!canGo(p)) continue;
+      for (const id of p.queue) {
+        const t = s.tickets.find(x => x.id === id);
+        if (!t || !t.part || t.left != null) continue;
+        if (left[t.part] > 0) left[t.part]--; else { miss[t.part] = (miss[t.part] || 0) + 1; tickets.push({ id: t.id, client: t.client, part: t.part, tech: p.id, hot: t.due <= s.day }); }
+      }
+    }
+    const parts = Object.keys(miss).map(k => ({ part: k, n: miss[k], cost: miss[k] * rushPrice(s, k) }));
+    return tickets.length ? { tickets, parts, cost: parts.reduce((a, x) => a + x.cost, 0) } : null;
+  }
+  function rushMissing(s) {
+    const w = partWarning(s);
+    if (!w) return null;
+    if (s.cash < w.cost) return 'Не хватает денег';
+    for (const x of w.parts) for (let i = 0; i < x.n; i++) buyPart(s, x.part, true);
     return null;
   }
 
@@ -543,6 +591,7 @@
       const spent = Math.min(hours, t.left);
       t.left -= spent; hours -= spent; worked += spent;
       const trip = { tech: p.id, tid: t.id, client: t.client, zone: t.zone, miles: t.miles, contract: t.contract, res: 'go', pay: 0 };
+      if (t.mode) trip.mode = t.mode;
       s.report.trips.push(trip);
       if (t.left > 0.01) break;
       if (finish(s, p, t)) { trip.res = 'ok'; trip.pay = t.pay; if (s.report.saved) { trip.saved = s.report.saved; s.report.saved = null; } } else trip.res = 'fail';
@@ -558,7 +607,7 @@
     if (rnd(s) < chance(p, t)) {
       money(s, t.pay);
       s.stats.done++; s.stats.earned += t.pay; p.done++;
-      const T = tr(p), up = repGain(t.diff) + (T.rep || 0);
+      const T = tr(p), M = md(t), up = repGain(t.diff) + (T.rep || 0) + (M.rep || 0);
       s.rep = clamp(s.rep + up, 0, 100); s.report.why.ok += up; s.report.jobs += t.pay;
       p[t.skill] = clamp(p[t.skill] + (0.4 + t.diff * 0.35 * (1 - p[t.skill] / 100)) * (T.learn || 1), 0, 99);
       if (T.save && t.part && rnd(s) < T.save) { s.parts[t.part]++; s.report.saved = t.part; note(s, p.name + ': починено без новой детали, ' + lowName(t.part) + ' — обратно на склад.', 'good'); }
@@ -566,14 +615,14 @@
       s.tickets = s.tickets.filter(x => x !== t);
       goalCount(s, 'ok', t);
       note(s, 'Готово (' + p.name + '): ' + t.client + ', +$' + t.pay + '.', 'good');
-      trustAdd(s, t.client, TRUST.OK + (T.rep ? 3 : 0));
+      trustAdd(s, t.client, TRUST.OK + (T.rep ? 3 : 0) + (M.trust || 0));
       return true;
     } else {
       s.stats.failed++; goalCount(s, 'fail', t);
       const drop = repFail(s); s.rep = clamp(s.rep - drop, 0, 100); s.report.why.fail += drop;
       p[t.skill] = clamp(p[t.skill] + 0.6 * (tr(p).learn || 1), 0, 99);
       p.morale = clamp(p.morale - (tr(p).sad || 3), 0, 100);
-      t.tech = null; t.left = null; delete t.near;
+      t.tech = null; t.left = null; delete t.near; delete t.mode;
       note(s, 'Не получилось (' + p.name + '): ' + t.client + ' («' + t.fault + '»). Нужен повторный выезд.', 'bad');
       trustAdd(s, t.client, -TRUST.FAIL);
       return false;
@@ -1187,7 +1236,7 @@
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, ZONES, COURSES, OFFICES, UPGRADES, CONTRACTS, VAN_PRICE,
     newGame, nextDay, assign, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
-    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, GOALS, TRAITS, traitOf, TRUST, clientList, clientOf, goalView, goalPick, weeklyCosts, techState, problems, migrate, zoneOf,
+    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, GOALS, TRAITS, MODES, setMode, modeView, partWarning, rushMissing, traitOf, TRUST, clientList, clientOf, goalView, goalPick, weeklyCosts, techState, problems, migrate, zoneOf,
   };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Game = api;
