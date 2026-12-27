@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Русское меню для Nintendo DS</title>
+<meta name="description" content="Меню для картриджа Nintendo DS на русском: обложки, избранное, недавние игры, тёмная и светлая темы. Без игр.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://moyto.ru/ds/">
+<meta property="og:title" content="Русское меню для Nintendo DS">
+<meta property="og:description" content="Меню для картриджа Nintendo DS на русском: обложки, избранное, недавние игры, тёмная и светлая темы. Без игр.">
+<meta property="og:image" content="https://moyto.ru/proj/ds.jpg">
+<link rel="canonical" href="https://moyto.ru/ds/">
+<link rel="icon" href="/ds/icon.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#161a22;color:#eef1f6;font:17px/1.55 system-ui,sans-serif}
+main{width:min(92vw,900px);margin:0 auto;padding:20px 0 48px}
+a{color:#ffd66b}
+.top{display:flex;align-items:center;gap:18px;margin:22px 0 14px}
+.top img{width:72px;height:72px;flex:none}
+h1{font-size:clamp(26px,5vw,38px);line-height:1.15;margin:0}
+h2{font-size:22px;margin:34px 0 10px}
+p{margin:0 0 12px}
+.dim{color:#aab2c0;font-size:15px}
+.btn{display:inline-block;margin:8px 0;padding:13px 24px;border-radius:12px;background:#ffd66b;color:#161a22;font-weight:700;text-decoration:none}
+.btn:hover,.btn:focus-visible{background:#ffe08f}
+figure{margin:22px 0}
+figure img{display:block;width:100%;height:auto;border:1px solid #323a4c;border-radius:12px}
+figcaption{margin-top:7px;color:#aab2c0;font-size:15px}
+ul,ol{margin:0;padding-left:22px}
+li{margin:7px 0}
+.warn{margin:20px 0;padding:16px 18px;border:2px solid #ff6b6b;border-radius:12px;background:#33191f}
+.warn b{display:block;margin-bottom:6px;color:#ff9d9d;font-size:19px}
+.warn p{margin:0}
+.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.shots figure{margin:18px 0 0}
+kbd{display:inline-block;min-width:30px;padding:0 8px;border:1px solid #4a546b;border-radius:7px;background:#232a38;font:inherit;font-size:15px;text-align:center}
+@media (max-width:600px){.shots{gap:8px}.shots figcaption{font-size:13px;line-height:1.3}}
+</style>
+</head>
+<body>
+<main>
+<a href="/">← MOYTO</a>
+<div class="top"><img src="/ds/icon.png" width="72" height="72" alt="" style="border-radius:14px"><h1>Русское меню для Nintendo DS</h1></div>
+<p>Меню, которое открывается при включении приставки с картриджем для карты памяти (флеш-картриджем). Показывает папки и игры с обложками и запускает их.</p>
+<p>Это изменённая версия открытой программы <a href="https://github.com/LNH-team/pico-launcher">Pico Launcher</a> от LNH team. Мы перевели её на русский и добавили избранное, недавние игры, прыжок по буквам и две темы. Авторы оригинала к нашей версии отношения не имеют.</p>
+<div class="warn"><b>Сначала узнайте свой картридж</b><p>Кроме меню нужен загрузчик, и у каждого семейства картриджей он свой. Чужой загрузчик может испортить картридж. Поэтому в архиве его нет: он берётся отдельно, в шаге 2. Если не уверены, какой у вас картридж, не ставьте.</p></div>
+<a class="btn" href="/ds/DS-Menu-RU.zip" download>Скачать меню</a>
+<p class="dim">Версия <span id="v">2.0</span>, архив 0,6 МБ. Бесплатно. Игр, эмуляторов и загрузчика внутри нет.</p>
+<div class="shots">
+<figure><img src="/ds/noch.jpg" width="512" height="768" alt="Главный экран меню в тёмной теме"><figcaption>Тема «Ночь»</figcaption></figure>
+<figure><img src="/ds/den.jpg" width="512" height="768" alt="Главный экран меню в светлой теме"><figcaption>Тема «День»</figcaption></figure>
+<figure><img src="/ds/vid.jpg" width="512" height="768" alt="Настройки: вид списка и порядок"><figcaption>Настройка вида</figcaption></figure>
+</div>
+<h2>Установка</h2>
+<ol>
+<li>Скопируйте всё с карты памяти на компьютер.</li>
+<li>На странице <a href="https://www.flashcarts.net/pico-launcher.html">flashcarts.net</a> (на английском) скачайте пакет для своего картриджа и распакуйте в корень карты. Проверьте на приставке: должно открыться английское меню.</li>
+<li>Откройте в нашем архиве папку CARD и скопируйте всё её содержимое в корень карты с заменой файлов. Меню станет русским, загрузчик останется прежним.</li>
+</ol>
+<p class="dim" style="margin-top:12px">Для картриджей Datel ещё сделайте в корне карты копию файла _picoboot.nds с именем bootme.nds. Как вернуть английское меню, написано в README.txt.</p>
+<h2>Кнопки</h2>
+<ul>
+<li><kbd>A</kbd> открыть, <kbd>B</kbd> назад</li>
+<li><kbd>X</kbd> добавить в избранное или убрать</li>
+<li><kbd>SELECT</kbd> избранное, <kbd>START</kbd> недавние</li>
+<li><kbd>L</kbd> <kbd>R</kbd> листать; если файлов 40 и больше, прыжок по буквам</li>
+<li><kbd>Y</kbd> читы для игры</li>
+<li>Шестерёнка на экране: вид списка, порядок и тема</li>
+</ul>
+<h2>Что важно знать</h2>
+<ul>
+<li>Проверено на Nintendo DS Lite с картриджем семейства DSTT: меню работает, но проверено не всё. На других картриджах мы не пробовали.</li>
+<li>Для игр других приставок нужны эмуляторы, их кладут в папку _pico/emulators. Без нужного эмулятора после запуска экран может остаться пустым, тогда выключите и включите приставку.</li>
+<li>Меню предоставляется как есть, без гарантий.</li>
+<li>Лицензия Zlib, как у оригинала. Наши изменения в исходном коде лежат в архиве, в папке source.</li>
+</ul>
+</main>
+<script>fetch('/ds/version.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(j){document.getElementById('v').textContent=j.version}).catch(function(){})</script>
+</body>
+</html>
