@@ -75,6 +75,8 @@
       part = `<div class="line ${short ? 'bad' : 'dim'}">${ic(t.part, 18)}${G.PARTS[t.part].name}: на складе ${have}${short ? ', нужно ' + need : ''}${coming ? ', едет ' + coming : ''}</div>`;
       if (short) part += `<div class="acts partbuy"><span class="dim">Заказать:</span>${have + coming < need ? btn('buy', 'завтра ' + usd(G.partPrice(s, t.part)), t.part) : ''}${btn('rush', 'сегодня ' + usd(G.rushPrice(s, t.part)), t.part)}</div>`;
     }
+    const cl = (s.clients || {})[t.client], T = G.TRUST;
+    const loyal = t.loyal ? `<div class="line good">${ic('heart', 18)}постоянный клиент: платит больше, ждёт дольше</div>` : cl && !cl.away && cl.t <= T.LOW ? `<div class="line bad">${ic('warn', 18)}доверие на исходе: просрочите — уйдёт на две недели</div>` : '';
     const near = tech && t.left == null && G.isNear(s, tech, t) ? `<div class="line good">${ic('van', 18)}по пути: дорога втрое короче</div>` : '';
     return `<div class="card tk${t.due <= s.day ? ' hot' : ''}" id="t${t.id}">
       <div class="row top">${ic(devIcon(t), 36)}
@@ -82,7 +84,7 @@
         <b class="good pay">${usd(t.pay)}</b></div>
       <div class="meta">${dueHTML(t)}<span class="nowrap">${ic('pin', 18)}${G.ZONES[t.zone].name}, ${t.miles} миль</span>
         <span class="nowrap">${ic(t.skill, 18)}<span class="acc">${'★'.repeat(t.diff)}</span><span class="dim">${'★'.repeat(4 - t.diff)}</span></span></div>
-      ${part}${near}${t.contract ? `<div class="line dim">${ic('ticket', 18)}по контракту, за просрочку штраф $250</div>` : ''}${t.cert ? `<div class="line dim">${ic('cert', 18)}нужен сертификат</div>` : ''}
+      ${part}${near}${loyal}${t.contract ? `<div class="line dim">${ic('ticket', 18)}по контракту, за просрочку штраф $250</div>` : ''}${t.cert ? `<div class="line dim">${ic('cert', 18)}нужен сертификат</div>` : ''}
       ${t.left != null && tech ? `<div class="line dim">${ic('wrench', 18)}в работе, осталось ${t.left.toFixed(1)} ч</div>` : ''}
       <div class="assign">${tech ? X.portrait(tech, 32) : `<span class="noface">${ic('person')}</span>`}<select data-ticket="${t.id}"><option value="0">— мастер не назначен —</option>${options}</select></div>
     </div>`;
@@ -213,6 +215,7 @@
       }).join('');
       const ups = Object.entries(G.UPGRADES).map(([k, u]) => `<div class="card"><div class="row top">${ic(uic[k], 36)}<div class="grow"><h3>${u.name}</h3><div class="dim">${u.desc}</div></div></div>
         <div class="acts">${s.upgrades[k] ? `<span class="good">${ic('check', 18)}Есть</span>` : btn('upg', 'Купить ' + usd(u.cost), k)}</div></div>`).join('');
+      const T = G.TRUST, clients = G.clientList(s).map(c => `<div class="cl"><div class="row"><span class="grow">${esc(c.name)}</span>${c.away ? `<span class="small bad nowrap">ушёл на ${c.away} дн.</span>` : c.loyal ? `<span class="small good">${ic('heart', 18)}постоянный</span>` : c.low ? '<span class="small bad">на грани</span>' : ''}<b>${c.away ? '—' : c.t}</b></div>${bar(c.away ? 0 : c.t, c.loyal ? 'var(--good)' : c.low ? 'var(--bad)' : '')}</div>`).join('');
       const lw = s.lastWeek, max = Math.max(1, ...s.history.map(Math.abs));
       const chart = s.history.length ? `<div class="chart">${s.history.map(v => `<div title="${usd(v)}" style="height:${Math.max(3, Math.abs(v) / max * 100)}%;background:var(--${v < 0 ? 'bad' : 'good'})"></div>`).join('')}</div>` : '';
       return `<h2>Деньги</h2><div class="card">
@@ -222,6 +225,8 @@
           <div class="line dim">${ic('rep', 18)}Цель: ${usd(G.RULES.WIN_CASH)} без учёта долга и репутация ${G.RULES.WIN_REP}.</div>${chart}
           <div class="acts">${btn('loan', 'Кредит +$10 000 (1% в неделю)')}${s.loan ? btn('repay', 'Вернуть $10 000') : ''}</div></div>
         <h2>Контракты</h2><div class="grid">${contracts}</div>
+        <h2>Клиенты</h2><div class="card clients"><div class="dim">Сделали в срок — доверие растёт, переделка и просрочка его роняют. С ${T.LOYAL} клиент постоянный: платит на ${Math.round(T.BONUS * 100)}% больше и ждёт на день дольше. Упадёт до ${T.GONE} — уйдёт на две недели.</div>${clients}
+          <div class="acts">${btn('boss', 'Заехать к клиенту: доверие +' + T.VISIT)}</div></div>
         <h2>Расширение</h2><div class="grid">
           <div class="card">${art('office' + s.office, 'strip')}<div class="row top">${ic('firm', 36)}<div class="grow"><h3>${G.OFFICES[s.office].name}</h3><div class="dim">Мест: ${G.OFFICES[s.office].staff} · аренда ${usd(G.OFFICES[s.office].rent)} в неделю</div></div></div>
             <div class="acts">${next ? btn('move', `Переехать: ${next.name} (${next.staff} мест) — ${usd(next.cost)}`) : '<span class="good">Самое большое помещение</span>'}</div></div>
@@ -360,7 +365,7 @@
         <p class="dim">${s.boss ? 'На сегодня выбрано: ' + esc(s.boss.title.toLowerCase()) + '. Завтра выберете снова.' : 'У вас тоже один рабочий день. На что его потратить? Можно и ни на что.'}</p>
         ${opts.map(o => `<div class="card bossc${o.block ? ' off' : ''}"><div class="row">${ic(o.ic, 36)}<div class="grow"><b>${esc(o.title)}</b>${o.cost ? ` <span class="acc nowrap">${usd(o.cost)}</span>` : ''}<div class="dim">${esc(o.text)}</div></div></div>
           ${o.block ? `<div class="dim blk">${esc(o.block[0].toUpperCase() + o.block.slice(1))}</div>`
-            : o.targets ? `<select data-boss="${o.id}"><option value="">${o.id === 'delay' ? '— какую заявку —' : '— с кем —'}</option>${o.targets.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select>`
+            : o.targets ? `<select data-boss="${o.id}"><option value="">${o.pick || (o.id === 'delay' ? '— какую заявку —' : '— с кем —')}</option>${o.targets.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select>`
             : `<div class="acts">${btn('bossdo', 'Выбрать', o.id)}</div>`}</div>`).join('')}`;
     },
     idle(o) {
@@ -455,6 +460,7 @@
         <div class="res">${ic('van', 18)}<span class="grow">Заявки одного района отдавайте одному мастеру: вторая и следующие «по пути», дорога втрое короче</span></div>
         <div class="res">${ic('box', 18)}<span class="grow">Нет детали — закажите прямо в заявке: обычная приедет завтра, курьер везёт сегодня, но дороже</span></div>
         <div class="res">${ic('person', 18)}<span class="grow">У мастеров бывает характер: у каждого свой плюс и свой минус. Он написан в карточке — смотрите до найма</span></div>
+        <div class="res">${ic('heart', 18)}<span class="grow">У каждого клиента своё доверие к фирме (раздел «Фирма»). Постоянные платят больше и ждут дольше, обиженные уходят на две недели</span></div>
         <div class="res">${ic('rain', 18)}<span class="grow">В ливень и снегопад дорога дольше. Прогноз на завтра виден над картой и в утренней сводке — дальние заявки закрывайте заранее</span></div>
         <div class="res">${ic('medal', 18)}<span class="grow">С третьей недели раз в месяц выбираете цель из трёх: за выполненную — награда, провал ничего не стоит</span></div>
         <div class="acts">${btn('tutstart', 'Пройти обучение', '', '', false, 'main')}</div>`;

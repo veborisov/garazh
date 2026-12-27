@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.10';
+  const VERSION = '0.11';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -177,7 +177,7 @@
       parts: { reader: 1, dispenser: 0, printer: 2, screen: 0, pinpad: 1 }, orders: [], min: {},
       staff: [], market: [], tickets: [], log: [], nextId: 0, over: null,
       stats: { done: 0, failed: 0, late: 0, earned: 0 }, week: { income: 0, costs: 0 }, lastWeek: null,
-      history: [], event: null, report: null, tut: null, boss: null, leads: 0, later: [], evlog: {}, wx: 'clear', wxNext: { f: 'clear', real: 'clear' },
+      clients: {}, history: [], event: null, report: null, tut: null, boss: null, leads: 0, later: [], evlog: {}, wx: 'clear', wxNext: { f: 'clear', real: 'clear' },
       goal: null, goalOffer: null, goalNext: RULES.GOAL_FROM, goalsDone: 0,
     };
     const first = makePerson(s, 8);
@@ -207,22 +207,68 @@
     for (let i = 0; i < 3; i++) s.market.push(makePerson(s, i === 0 ? 0 : level));
   }
 
+  // ---------- Постоянные клиенты: у каждого заказчика своё доверие к фирме ----------
+  // Сделали вовремя — растёт, переделка и просрочка — падает. Высокое: платит больше и звонит чаще. Кончилось — уходит на две недели.
+  const TRUST = { START: 50, OK: 5, FAIL: 5, LATE: 15, LOYAL: 75, LOW: 30, GONE: 15, AWAY: 10, BACK: 40, BONUS: 0.05, MORE: 1, VISIT: 15, VISIT_COST: 60 };
+  function clientOf(s, name) {
+    if (!CLIENTS.some(c => c.name === name)) return null;
+    if (!s.clients) s.clients = {};
+    return s.clients[name] || (s.clients[name] = { t: TRUST.START, away: 0 });
+  }
+  function trustAdd(s, name, d) {
+    const c = clientOf(s, name);
+    if (!c || c.away) return;
+    const was = c.t, R = s.report;
+    c.t = clamp(c.t + d, 0, 100);
+    const say = (ic, text, kind) => { note(s, text + '.', kind); if (R && R.notes) R.notes.push({ ic, text }); };
+    if (c.t <= TRUST.GONE) { c.away = s.day + TRUST.AWAY; say('cross', name + ' больше не звонит: ушёл к другой фирме на две недели', 'bad'); }
+    else if (was < TRUST.LOYAL && c.t >= TRUST.LOYAL) say('heart', name + ' — теперь постоянный клиент: платит на ' + pc(TRUST.BONUS) + ' больше и ждёт на день дольше', 'good');
+    else if (was >= TRUST.LOYAL && c.t < TRUST.LOYAL) say('warn', name + ' больше не постоянный клиент', 'bad');
+  }
+  function trustDaily(s) {
+    for (const name in s.clients || {}) {
+      const c = s.clients[name];
+      if (c.away && s.day >= c.away) { c.away = 0; c.t = TRUST.BACK; note(s, name + ' снова звонит: даёт фирме второй шанс.', 'good'); if (s.report && s.report.notes) s.report.notes.push({ ic: 'heart', text: name + ' снова звонит: даёт второй шанс' }); }
+    }
+  }
+  // Список для экрана «Фирма»: сначала постоянные, ушедшие в конце.
+  function clientList(s) {
+    return CLIENTS.map((c, i) => {
+      const x = (s.clients || {})[c.name] || { t: TRUST.START, away: 0 };
+      return { i, name: c.name, kind: c.kind, zone: c.zone, t: Math.round(x.t), away: x.away ? Math.max(1, x.away - s.day) : 0, loyal: !x.away && x.t >= TRUST.LOYAL, low: !x.away && x.t <= TRUST.LOW };
+    }).sort((a, b) => (a.away ? 1 : 0) - (b.away ? 1 : 0) || b.t - a.t);
+  }
+  function pickClient(s) {
+    // Ушедший не звонит: половина его звонков пропадает, половина достаётся остальным.
+    const gone = c => ((s.clients || {})[c.name] || {}).away;
+    if (gone(pick(s, CLIENTS)) && rnd(s) < 0.5) return null;
+    const w = CLIENTS.map(c => gone(c) ? 0 : 1);
+    const sum = w.reduce((a, b) => a + b, 0);
+    if (!sum) return null;
+    let r = rnd(s) * sum;
+    for (let i = 0; i < w.length; i++) { r -= w[i]; if (r < 0) return CLIENTS[i]; }
+    return CLIENTS[CLIENTS.length - 1];
+  }
+
   function spawnTicket(s, contract) {
     const client = contract
       ? { name: contract.name, dev: contract.id === 'bank' ? 'ATM' : 'any', miles: rint(s, 3, 35) }
-      : pick(s, CLIENTS);
+      : pickClient(s);
+    if (!client) return;
+    const loyal = !contract && ((s.clients || {})[client.name] || {}).t >= TRUST.LOYAL;
     // Новичку не несут сложное: трудность растёт вместе с репутацией.
     const top = maxDiff(s);
     const pool = FAULTS.filter(f => (client.dev === 'any' || f.dev === client.dev) && f.diff <= top);
     const f = pick(s, pool);
-    const sla = rint(s, 2, 4);
-    const pay = contract ? Math.round(f.pay * 0.35) : Math.round(f.pay * (0.85 + rnd(s) * 0.3) * (1 + s.rep / 400));
+    const sla = rint(s, 2, 4) + (loyal ? 1 : 0);
+    const pay = contract ? Math.round(f.pay * 0.35) : Math.round(f.pay * (0.85 + rnd(s) * 0.3) * (1 + s.rep / 400) * (loyal ? 1 + TRUST.BONUS : 1));
     s.tickets.push({
       id: ++s.nextId, client: client.name, miles: client.miles, dev: f.dev, fault: f.name,
       skill: f.skill, diff: f.diff, hours: f.hours, left: null, pay, part: f.part, cert: !!f.cert,
       due: s.day + sla - 1, tech: null, contract: contract ? contract.id : null,
       zone: client.zone || zoneByMiles(client.miles),
     });
+    if (loyal) s.tickets[s.tickets.length - 1].loyal = true;
   }
 
   // near — мастер уже едет в этот район по другой заявке: дорога общая.
@@ -520,6 +566,7 @@
       s.tickets = s.tickets.filter(x => x !== t);
       goalCount(s, 'ok', t);
       note(s, 'Готово (' + p.name + '): ' + t.client + ', +$' + t.pay + '.', 'good');
+      trustAdd(s, t.client, TRUST.OK + (T.rep ? 3 : 0));
       return true;
     } else {
       s.stats.failed++; goalCount(s, 'fail', t);
@@ -528,6 +575,7 @@
       p.morale = clamp(p.morale - (tr(p).sad || 3), 0, 100);
       t.tech = null; t.left = null; delete t.near;
       note(s, 'Не получилось (' + p.name + '): ' + t.client + ' («' + t.fault + '»). Нужен повторный выезд.', 'bad');
+      trustAdd(s, t.client, -TRUST.FAIL);
       return false;
     }
   }
@@ -928,12 +976,17 @@
     { id: 'sales', ic: 'news', title: 'Поискать клиентов',
       text: 'Объехать магазины и заправки: завтра одна лишняя заявка. Бензин и визитки — $90.', cost: 90,
       run(s) { s.leads += 1; return 'Вы в разъездах: завтра ждите новых клиентов.'; } },
+    { id: 'visit', ic: 'heart', title: 'Заехать к клиенту', pick: '— к кому —',
+      text: 'Кофе и разговор: доверие клиента +' + TRUST.VISIT + '. С ' + TRUST.LOYAL + ' он постоянный: платит больше и ждёт дольше. Стоит $' + TRUST.VISIT_COST + '.', cost: TRUST.VISIT_COST,
+      targets: s => clientList(s).filter(c => !c.away && !c.loyal).map(c => ({ id: c.i, name: c.name + ' — доверие ' + c.t })),
+      none: 'Все клиенты уже постоянные.',
+      run(s, id) { const c = CLIENTS[id]; trustAdd(s, c.name, TRUST.VISIT); return 'Заехали: ' + c.name + '.'; } },
   ];
   function bossOptions(s) {
     return BOSS.map(b => {
       const targets = b.targets ? b.targets(s) : null;
       const block = s.boss ? 'на сегодня уже выбрано' : targets && !targets.length ? b.none : b.cost && s.cash < b.cost ? 'не хватает денег' : null;
-      return { id: b.id, ic: b.ic, title: b.title, text: b.text, cost: b.cost || 0, targets, block };
+      return { id: b.id, ic: b.ic, title: b.title, text: b.text, cost: b.cost || 0, targets, block, pick: b.pick };
     });
   }
   function bossDo(s, id, target) {
@@ -1010,6 +1063,7 @@
     for (const p of d.staff.concat(d.market || [])) if (p.rest == null) p.rest = false;
     for (const k of ['event', 'report', 'tut', 'boss']) if (d[k] === undefined) d[k] = null;
     if (d.leads == null) d.leads = 0;
+    if (!d.clients) d.clients = {};
     if (!Array.isArray(d.later)) d.later = [];
     if (!d.evlog) d.evlog = {};
     if (!d.min) d.min = {};
@@ -1067,7 +1121,8 @@
       const drop = t.contract ? RULES.REP_LATE_CONTRACT : RULES.REP_LATE;
       s.rep = clamp(s.rep - drop, 0, 100); R.why.late += drop;
       R.late.push({ client: t.client, zone: t.zone, fine });
-      note(s, 'Просрочено: ' + t.client + (fine ? ', штраф $' + fine : ', клиент ушёл') + '.', 'bad');
+      note(s, 'Просрочено: ' + t.client + (fine ? ', штраф $' + fine : ', заказ отменён') + '.', 'bad');
+      trustAdd(s, t.client, -TRUST.LATE);
     }
 
     if (s.day % 5 === 0) {
@@ -1075,6 +1130,7 @@
       for (const p of s.staff) p.fatigue = clamp(p.fatigue - 30, 0, 100);
     }
 
+    trustDaily(s);
     goalEvening(s, R);
 
     s.day++;
@@ -1131,7 +1187,7 @@
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, ZONES, COURSES, OFFICES, UPGRADES, CONTRACTS, VAN_PRICE,
     newGame, nextDay, assign, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
-    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, GOALS, TRAITS, traitOf, goalView, goalPick, weeklyCosts, techState, problems, migrate, zoneOf,
+    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, GOALS, TRAITS, traitOf, TRUST, clientList, clientOf, goalView, goalPick, weeklyCosts, techState, problems, migrate, zoneOf,
   };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Game = api;
