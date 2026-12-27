@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.17';
+  const VERSION = '0.18';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -149,7 +149,7 @@
   const traitOf = p => TRAITS[p.trait] ? Object.assign({ id: p.trait }, TRAITS[p.trait]) : null;
 
   // Специализация: мастер, дотянувший навык до PERK.AT, выбирает одно из двух умений по этому навыку — навсегда. Вместе с ней растёт зарплата.
-  const PERK = { AT: 70, RAISE: 1.05, WORK: 0.65, C: 0.12, REP: 0.3, TRUST: 5, FIELD: 0.6 };
+  const PERK = { AT: 70, RAISE: 1.05, WORK: 0.55, C: 0.12, REP: 0.3, TRUST: 5, FIELD: 0.6 };
   const PERKS = {
     iron: { skill: 'atm', name: 'Знаток железа', ic: 'atm', text: 'банкоматы чинит на ' + pc(1 - PERK.WORK) + ' быстрее' },
     field: { skill: 'atm', name: 'Полевой ремонт', ic: 'wrench', text: 'раз в день чинит и без детали, если её нет на складе: оживляет старую на месте, но возится на ' + pc(PERK.FIELD) + ' дольше' },
@@ -891,6 +891,7 @@
       if (t.field) trip.field = true;
       s.report.trips.push(trip);
       if (t.left > 0.01) break;
+      trip.pct = Math.round(chance(p, t) * 100);
       if (finish(s, p, t)) { trip.res = 'ok'; trip.pay = t.pay; if (s.report.saved) { trip.saved = s.report.saved; s.report.saved = null; } } else trip.res = 'fail';
     }
     if (p.pm) { const h = pmWork(s, p, hours, been); hours -= h; worked += h; }
@@ -1380,7 +1381,6 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
   function morning(s) {
     const out = [], R = s.report;
     if (R && R.day === s.day - 1) {
-      if (R.fresh > 0) out.push({ k: 'fresh', ic: 'ticket', text: 'Новых заявок: ' + R.fresh, tab: 'tickets' });
       if (R.parts > 0) out.push({ k: 'parts', ic: 'box', text: 'Приехали детали: ' + R.parts, tab: 'store' });
     }
     const wx = wxInfo(s);
@@ -1392,7 +1392,9 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     // Утром план ещё не роздан, поэтому однотипное сводится в одну строку: сроки, нерозданное, детали.
     const P = problems(s), hot = s.tickets.filter(t => t.due <= s.day), free = s.tickets.filter(t => !t.tech).length;
     if (hot.length) { const hf = hot.filter(t => !t.tech).length; out.push({ k: 'due', ic: 'fire', text: 'Срок сегодня: ' + hot.length + (hf ? ', без мастера ' + hf : ', все розданы'), tab: 'tickets', bad: hf > 0 }); }
-    if (free) out.push({ k: 'nobody', ic: 'pin', text: 'Не роздано заявок: ' + free + ' из ' + s.tickets.length, tab: 'tickets' });
+    const fresh = R && R.day === s.day - 1 && R.fresh > 0 ? R.fresh : 0;   // новые и нерозданные — одной строкой: утром это одно и то же дело
+    if (free) out.push({ k: 'nobody', ic: 'ticket', text: (fresh ? 'Заявки: новых ' + fresh + ', не роздано ' : 'Не роздано заявок: ') + free + ' из ' + s.tickets.length, tab: 'tickets' });
+    else if (fresh) out.push({ k: 'fresh', ic: 'ticket', text: 'Новых заявок: ' + fresh + ', все розданы', tab: 'tickets' });
     const parts = P.filter(p => p.k === 'part');
     if (parts.length) out.push({ k: 'part', ic: 'box', text: 'Не хватает деталей: ' + parts.map(p => lowName(p.part)).join(', '), tab: 'store', bad: parts.some(p => p.bad) });
     for (const p of P) if (!['due', 'nobody', 'part', 'idle', 'wx'].includes(p.k)) out.push(p);

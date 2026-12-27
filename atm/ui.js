@@ -192,16 +192,22 @@
     const chips = probs.filter(p => p.k !== 'proj').length
       ? probs.map((p, i) => p.k === 'proj' ? '' : `<button class="chip ${p.bad ? 'bad' : 'warn'}" data-act="prob" data-id="${i}">${ic(p.ic, 18)}${esc(chipText(p))}</button>`).join('')
       : `<span class="chip ok">${ic('check', 18)}Всё спокойно</span>`;
+    const mrects = [];
     const marks = clusters(L, k).map(c => {
       const left = Math.min(...c.list.map(t => t.due - s.day)), free = c.list.filter(t => !t.tech).length;
       const devs = new Set(c.list.map(t => t.dev));
       const x = Math.max(0, Math.min(L.W * k - 38, c.x * k - 19)), y = Math.max(0, (c.y - 14) * k - 38);
+      mrects.push([x - 8, y - 8, x + 46, y + 46]);
       return `<button class="mark${left <= 0 ? ' hot' : left === 1 ? ' soon' : ''}${free ? '' : ' done'}" style="left:${x}px;top:${y}px" data-act="mark" data-id="${c.list.map(t => t.id).join(',')}" title="${esc(c.list[0].client)}">
         ${ic(devs.size > 1 ? 'ticket' : devIcon(c.list[0]))}${c.list.length > 1 ? `<em>${c.list.length}</em>` : ''}<u>${left <= 0 ? '!' : left + 1}</u>${free ? '' : '<s></s>'}</button>`;
     }).join('');
     const zones = Object.keys(G.ZONES).map(z => {
       const n = s.tickets.filter(t => t.zone === z).length, q = L.zlabel(z);
-      return `<button class="zl" style="left:${q.x * k}px;top:${q.y * k}px" data-act="zone" data-id="${z}">${G.ZONES[z].name}${n ? ` <b>${n}</b>` : ''}</button>`;
+      // Подпись района не должна прятаться под меткой заявки: ищем рядом свободное место.
+      const w = G.ZONES[z].name.length * 6.6 + (n ? 14 : 0) + 14, x0 = Math.max(w / 2 + 2, Math.min(L.W * k - w / 2 - 2, q.x * k));
+      const hit = y => mrects.some(r => x0 - w / 2 < r[2] && x0 + w / 2 > r[0] && y - 10 < r[3] && y + 10 > r[1]);
+      const y0 = q.y * k, dy = [0, 26, -26, 40, -40, 54, -54].find(d => y0 + d > 12 && y0 + d < L.mapH * k - 12 && !hit(y0 + d)) || 0;
+      return `<button class="zl" style="left:${x0}px;top:${y0 + dy}px" data-act="zone" data-id="${z}">${G.ZONES[z].name}${n ? ` <b>${n}</b>` : ''}</button>`;
     }).join('');
     const who = X.place(L, s).map(w => `<button class="who" style="left:${(w.x - 2) * k}px;top:${(w.y - 2) * k}px;width:${13 * k}px;height:${17 * k}px" data-act="who" data-id="${w.p.id}" title="${esc(w.p.name)}"></button>`).join('');
     const rooms = X.ROOMS.map(([key, name]) => {
@@ -353,8 +359,8 @@
       const r = s.report, techName = id => { const p = s.staff.find(x => x.id === id); return p ? p : null; };
       const rows = r.trips.map(t => {
         const p = techName(t.tech), face = p ? X.portrait(p, 32) : `<span class="noface">${ic('person')}</span>`;
-        const res = t.res === 'ok' ? `<b class="good">+${usd(t.pay)}</b>` : t.res === 'fail' ? '<b class="bad">не вышло</b>' : t.res === 'part' ? `<b class="bad">нет детали</b>` : '<span class="acc">закончит завтра</span>';
-        return `<div class="res">${ic(t.res === 'ok' ? 'check' : t.res === 'go' ? 'clock' : 'cross', 18)}${face}<span class="grow">${t.pm ? '<span class="dim">осмотр:</span> ' : ''}${esc(t.client)}${t.mode && G.MODES[t.mode] ? ` <span class="dim small nowrap">· ${G.MODES[t.mode].name.toLowerCase()}</span>` : ''}${t.saved ? `<br><span class="good small">${ic('wrench', 18)}без новой детали</span>` : ''}${t.field ? `<br><span class="good small">${ic('wrench', 18)}полевой ремонт: без детали</span>` : ''}${t.remote ? `<br><span class="good small">${ic('net', 18)}по сети, без дороги</span>` : ''}</span>${res}</div>`;
+        const res = t.res === 'ok' ? `<b class="good">+${usd(t.pay)}</b>` : t.res === 'fail' ? `<b class="bad">не вышло</b>` : t.res === 'part' ? `<b class="bad">нет детали</b>` : '<span class="acc">закончит завтра</span>';
+        return `<div class="res">${ic(t.res === 'ok' ? 'check' : t.res === 'go' ? 'clock' : 'cross', 18)}${face}<span class="grow">${t.pm ? '<span class="dim">осмотр:</span> ' : ''}${esc(t.client)}${t.mode && G.MODES[t.mode] ? ` <span class="dim small nowrap">· ${G.MODES[t.mode].name.toLowerCase()}</span>` : ''}${t.saved ? `<br><span class="good small">${ic('wrench', 18)}без новой детали</span>` : ''}${t.field ? `<br><span class="good small">${ic('wrench', 18)}полевой ремонт: без детали</span>` : ''}${t.remote ? `<br><span class="good small">${ic('net', 18)}по сети, без дороги</span>` : ''}${t.res === 'fail' && t.pct ? `<br><span class="dim small">шанс ${t.pct}%: ${t.pct < 60 ? 'мало навыка' : 'не повезло'} · вернулась в список</span>` : ''}</span>${res}</div>`;
       }).join('');
       const late = r.late.map(l => `<div class="res">${ic('fire', 18)}<span class="grow">Просрочено: ${esc(l.client)}</span><b class="bad">${l.fine ? '−' + usd(l.fine) : 'клиент ушёл'}</b></div>`).join('');
       const pay = r.pay ? `<div class="res">${ic('cal', 18)}<span class="grow">Пятница: зарплата и аренда${r.pay.contracts ? ', контракты +' + usd(r.pay.contracts) : ''}</span><b class="bad">−${usd(r.pay.salaries + r.pay.fixed)}</b></div>${r.pay.quit.map(n => `<div class="res">${ic('cross', 18)}<span class="grow bad">${esc(n)}: заявление на стол</span></div>`).join('')}` : '';
