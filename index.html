@@ -54,6 +54,11 @@ h2{font-size:clamp(16px,2.8vh,22px);margin:2vh 0 1.2vh}
 .proj img[src$="voronezh.jpg"]{object-position:left}
 @media (max-height:500px){.ch a,.ch button{margin-top:1px;padding:0 4px}}
 h2 .grp{vertical-align:middle;margin-left:8px;padding:2px 9px;border:1px solid #46506a;border-radius:8px;background:none;color:#ffd66b;font:14px system-ui,sans-serif;cursor:pointer}
+#groups{width:min(94vw,360px);max-height:96vh;overflow:auto;padding:12px}
+#groups p{display:flex;align-items:center;gap:6px;margin:5px 0 0;text-align:left;font-size:15px;break-inside:avoid}
+#groups p span{flex:1}
+#groups p a{margin:0;padding:4px 10px;font-size:14px}
+@media (orientation:landscape) and (max-height:620px){#groups{width:min(96vw,620px)}#groups .list{columns:2;column-gap:20px}#groups p{font-size:14px}}
 </style>
 </head>
 <body>
@@ -61,7 +66,7 @@ h2 .grp{vertical-align:middle;margin-left:8px;padding:2px 9px;border:1px solid #
 <header class="top"><img class="hero" src="/stub.svg" width="800" height="480" alt="Машина на подъёмнике">
 <div><h1>MOYTO</h1>
 <p>Игры, сервисы и видео</p></div></header>
-<h2>Наши проекты <button class="grp" popovertarget="groups">Группы с одеждой</button></h2>
+<h2>Наши проекты <button class="grp" popovertarget="groups">Наши группы</button></h2>
 <nav class="proj" aria-label="Наши проекты">
 <a href="https://iznanka.moyto.ru"><img src="/proj/iznanka.jpg" width="640" height="400" alt="Изнанка"><b>Изнанка</b><span>Браузерная RPG: история одной доставки</span></a>
 <a href="https://zarnica.moyto.ru"><img src="/proj/zarnica.jpg" width="640" height="400" alt="Зарница"><b>Зарница</b><span>Платформер в духе игр из детства</span></a>
@@ -77,11 +82,19 @@ h2 .grp{vertical-align:middle;margin-left:8px;padding:2px 9px;border:1px solid #
 <div><span class="ico" aria-hidden="true">🗄️</span><p><b>Архив</b><button popovertarget="arch">Открыть</button></p></div>
 </div>
 <div id="groups" class="pop" popover>
-<b>Группы с одеждой ВКонтакте</b>
-<a href="https://vk.ru/stilnaya_odezhda_obrazy">Женская: находки с Wildberries</a>
-<a href="https://vk.ru/muzhskoy_stil_wb">Мужская: находки с Wildberries</a>
-<a href="https://vk.ru/club243883340">Гардероб без переплат</a>
-<a href="https://vk.ru/club243883383">Мужской гардероб</a>
+<b>Наши группы с находками</b>
+<div class="list">
+<p><span>Женская одежда</span><a href="https://vk.ru/stilnaya_odezhda_obrazy" aria-label="Женская одежда во ВКонтакте">ВК</a><a href="https://ok.ru/group/70000068319523" aria-label="Женская одежда в Одноклассниках">ОК</a></p>
+<p><span>Мужской стиль</span><a href="https://vk.ru/muzhskoy_stil_wb" aria-label="Мужской стиль во ВКонтакте">ВК</a><a href="https://ok.ru/group/70000068319779" aria-label="Мужской стиль в Одноклассниках">ОК</a></p>
+<p><span>Гардероб без переплат</span><a href="https://vk.ru/club243883340" aria-label="Гардероб без переплат во ВКонтакте">ВК</a><a href="https://ok.ru/group/70000068320291" aria-label="Гардероб без переплат в Одноклассниках">ОК</a></p>
+<p><span>Мужской гардероб</span><a href="https://vk.ru/club243883383" aria-label="Мужской гардероб во ВКонтакте">ВК</a><a href="https://ok.ru/group/70000068320547" aria-label="Мужской гардероб в Одноклассниках">ОК</a></p>
+<p><span>Полезные гаджеты</span><a href="https://vk.ru/club243792647" aria-label="Полезные гаджеты во ВКонтакте">ВК</a><a href="https://ok.ru/group/70000068320035" aria-label="Полезные гаджеты в Одноклассниках">ОК</a></p>
+<p><span>Рукоделие</span><a href="https://vk.ru/club244055738" aria-label="Рукоделие во ВКонтакте">ВК</a><a href="https://ok.ru/group/70000068320803" aria-label="Рукоделие в Одноклассниках">ОК</a></p>
+<p><span>DIY и ремонт</span><a href="https://vk.ru/club244055741" aria-label="DIY и ремонт во ВКонтакте">ВК</a><a href="https://ok.ru/group/70000068321059" aria-label="DIY и ремонт в Одноклассниках">ОК</a></p>
+<p><span>Дача и огород</span><a href="https://vk.ru/club244055742" aria-label="Дача и огород во ВКонтакте">ВК</a><a href="https://ok.ru/group/70000068321315" aria-label="Дача и огород в Одноклассниках">ОК</a></p>
+<p><span>Для питомцев</span><a href="https://vk.ru/club244057729" aria-label="Для питомцев во ВКонтакте">ВК</a><a href="https://ok.ru/group/70000068321571" aria-label="Для питомцев в Одноклассниках">ОК</a></p>
+<p><span>Выкройки и шитьё</span><a href="https://vk.ru/club244072962" aria-label="Выкройки и шитьё во ВКонтакте">ВК</a><a href="https://ok.ru/group/70000068321827" aria-label="Выкройки и шитьё в Одноклассниках">ОК</a></p>
+</div>
 <button popovertarget="groups" popovertargetaction="hide">Закрыть</button>
 </div>
 <div id="arch" class="pop" popover>
