@@ -3,8 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Моё ТО — сайт в разработке</title>
-<meta name="description" content="Сайт «Моё ТО» в разработке.">
+<title>Моё ТО: игры, сервисы и видео</title>
+<meta name="description" content="Игры, конструктор образов, группы с одеждой и видеоканалы: колыбельные, сказки и истории для сна.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://moyto.ru/">
+<meta property="og:title" content="Моё ТО: игры, сервисы и видео">
+<meta property="og:description" content="Игры, конструктор образов, группы с одеждой и видео для сна.">
+<meta property="og:image" content="https://moyto.ru/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/icons/favicon-32.png">
 <style>
 *{box-sizing:border-box}
@@ -33,10 +41,10 @@ h2{font-size:clamp(16px,2.8vh,22px);margin:2vh 0 1.2vh}
 @media (max-height:500px){.hero{display:none}.top{gap:10px;align-items:baseline}h2{margin:1.5vh 0 1vh}.proj img{max-height:24vh}.ch img{display:none}.ch a{padding:2px 6px}}
 .ch{grid-template-columns:repeat(4,minmax(0,1fr))}
 .ch .ico{display:block;margin:0 auto;width:clamp(44px,9vh,80px);height:clamp(44px,9vh,80px);border-radius:50%;background:#323a4c;font-size:clamp(22px,4.5vh,38px);line-height:clamp(44px,9vh,80px)}
-.ch button,#arch button{margin:.8vh 0 0;padding:5px 9px;border:1px solid #46506a;border-radius:8px;background:none;color:#ffd66b;font:14px system-ui,sans-serif;cursor:pointer}
-#arch{width:min(90vw,340px);background:#222836;color:#eef1f6;border:1px solid #46506a;border-radius:14px;padding:16px;text-align:center}
-#arch::backdrop{background:#000a}
-#arch a{display:block;margin:8px 0 0;padding:10px;border:1px solid #46506a;border-radius:8px;color:#ffd66b;text-decoration:none}
+.ch button,.pop button{margin:.8vh 0 0;padding:5px 9px;border:1px solid #46506a;border-radius:8px;background:none;color:#ffd66b;font:14px system-ui,sans-serif;cursor:pointer}
+.pop{width:min(90vw,340px);background:#222836;color:#eef1f6;border:1px solid #46506a;border-radius:14px;padding:16px;text-align:center}
+.pop::backdrop{background:#000a}
+.pop a{display:block;margin:8px 0 0;padding:10px;border:1px solid #46506a;border-radius:8px;color:#ffd66b;text-decoration:none}
 @media (max-width:600px){h2{margin:1.4vh 0 1vh}.ch>div{padding-top:.8vh;padding-bottom:.8vh}.ch img,.ch .ico{width:34px;height:34px;font-size:18px;line-height:34px;margin:0 auto}.ch a,.ch button{margin-top:4px;padding:3px}.ch a,.ch button{display:block;width:100%}}
 @media (max-height:500px){.ch .ico{display:none}main{padding:0}h2{margin:.8vh 0}.ch div{padding:2px 4px}.ch a,.ch button{margin-top:2px;padding:1px 5px}.proj img{max-height:19vh}.proj b{margin:2px 0}}
 @media (max-width:600px) and (max-height:620px){h1{font-size:19px}.hero{height:48px}.ch img,.ch .ico{width:28px;height:28px;font-size:15px;line-height:28px}h2{margin:1vh 0 .8vh}}
@@ -45,15 +53,15 @@ h2{font-size:clamp(16px,2.8vh,22px);margin:2vh 0 1.2vh}
 @media (max-width:600px){.proj{gap:5px}.proj img{aspect-ratio:4/3}.proj b{margin:.6vh 0;padding:0 2px;font-size:clamp(11px,3vw,15px);line-height:1.2}}
 .proj img[src$="voronezh.jpg"]{object-position:left}
 @media (max-height:500px){.ch a,.ch button{margin-top:1px;padding:0 4px}}
+h2 .grp{vertical-align:middle;margin-left:8px;padding:2px 9px;border:1px solid #46506a;border-radius:8px;background:none;color:#ffd66b;font:14px system-ui,sans-serif;cursor:pointer}
 </style>
 </head>
 <body>
 <main>
 <header class="top"><img class="hero" src="/stub.svg" width="800" height="480" alt="Машина на подъёмнике">
-<div><h1>Сайт в разработке</h1>
-<p>«Моё ТО» скоро вернётся.</p>
-<p lang="en">Under construction.</p></div></header>
-<h2>Наши проекты</h2>
+<div><h1>Моё ТО</h1>
+<p>Игры, сервисы и видео</p></div></header>
+<h2>Наши проекты <button class="grp" popovertarget="groups">Группы с одеждой</button></h2>
 <nav class="proj" aria-label="Наши проекты">
 <a href="https://iznanka.moyto.ru"><img src="/proj/iznanka.jpg" width="640" height="400" alt="Изнанка"><b>Изнанка</b><span>Браузерная RPG: история одной доставки</span></a>
 <a href="https://zarnica.moyto.ru"><img src="/proj/zarnica.jpg" width="640" height="400" alt="Зарница"><b>Зарница</b><span>Платформер в духе игр из детства</span></a>
@@ -68,7 +76,15 @@ h2{font-size:clamp(16px,2.8vh,22px);margin:2vh 0 1.2vh}
 <div><img src="/proj/ch/story.jpg" width="80" height="80" alt=""><p><b>Истории для сна</b><a href="https://vkvideo.ru/@istorii_dlya_sna">VK Видео</a></p></div>
 <div><span class="ico" aria-hidden="true">🗄️</span><p><b>Архив</b><button popovertarget="arch">Открыть</button></p></div>
 </div>
-<div id="arch" popover>
+<div id="groups" class="pop" popover>
+<b>Группы с одеждой ВКонтакте</b>
+<a href="https://vk.ru/stilnaya_odezhda_obrazy">Женская: находки с Wildberries</a>
+<a href="https://vk.ru/muzhskoy_stil_wb">Мужская: находки с Wildberries</a>
+<a href="https://vk.ru/club243883340">Гардероб без переплат</a>
+<a href="https://vk.ru/club243883383">Мужской гардероб</a>
+<button popovertarget="groups" popovertargetaction="hide">Закрыть</button>
+</div>
+<div id="arch" class="pop" popover>
 <b>Архив: новое не выходит</b>
 <a href="https://pikabu.ru/story/gorod99_chast_2_tretiy_akt_gotov_voronezh_stal_uznavaemyim_a_eshchyo_prishlos_uskoryat_igru_dlya_slabyikh_noutbukov_14625251">Игра «Город-99»</a>
 <a href="https://vkvideo.ru/@lofi_dlya_ucheby">Лоуфай музыка</a>
