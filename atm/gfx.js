@@ -432,7 +432,7 @@
 
   // Маршруты фургонов по отчёту дня. snap — состояние до расчёта (люди, фургоны), rep — s.report.
   function makeAnim(L, snap, rep) {
-    const vans = [];
+    const vans = [], events = [];
     for (const p of snap.staff) {
       const trips = rep.trips.filter(t => t.tech === p.id && t.res !== 'part');
       if (!trips.length) continue;
@@ -441,9 +441,11 @@
       pts.push({ x: L.hq.x, y: L.hq.y });
       const cum = [0];
       for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y) + (pts[i].stop ? 14 : 0));
-      vans.push({ p, pts, cum, total: cum[cum.length - 1] });
+      const total = cum[cum.length - 1];
+      pts.forEach((q, i) => { if (q.stop && q.stop.res === 'ok' && q.stop.pay) events.push({ at: (cum[i] - 14) / total, pay: q.stop.pay }); });
+      vans.push({ p, pts, cum, total });
     }
-    return { vans, u: 0 };
+    return { vans, events, u: 0 };
   }
 
   function drawAnim(ctx, L, anim) {
@@ -487,6 +489,20 @@
     ctx.translate(dx - 64, dy - 64); ctx.fillStyle = ctx.createPattern(im, 'repeat'); ctx.fillRect(0, 0, L.W + 64, L.mapH + 64); ctx.restore();
   }
 
+  // Место здания клиента из списка CLIENTS (L.pos ждёт заявку с полем client).
+  const cpos = (L, c) => L.pos({ client: c.name, miles: c.miles, zone: c.zone });
+  // Свет дня в показе: тёплое утро, к вечеру сумерки и огни в окнах.
+  function drawLight(ctx, L, u) {
+    if (u < 0.2) { ctx.fillStyle = 'rgba(255,176,84,' + (0.2 * (1 - u / 0.2)).toFixed(3) + ')'; ctx.fillRect(0, 0, L.W, L.mapH); }
+    if (u <= 0.68) return;
+    const k = Math.min(1, (u - 0.68) / 0.3);
+    ctx.fillStyle = 'rgba(20,18,58,' + (0.42 * k).toFixed(3) + ')'; ctx.fillRect(0, 0, L.W, L.mapH);
+    if (k < 0.45) return;
+    ctx.fillStyle = PAL.y;
+    for (const c of G.CLIENTS) { const q = cpos(L, c); ctx.fillRect(q.x - 3, q.y - 5, 1, 2); ctx.fillRect(q.x + 2, q.y - 5, 1, 2); }
+    ctx.fillRect(L.hq.x - 4, L.hq.y - 6, 1, 2); ctx.fillRect(L.hq.x + 3, L.hq.y - 6, 1, 2);
+  }
+
   function drawScene(ctx, L, s, f, anim) {
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(ground(L, G.seasonOf(s.day).id), 0, 0);
@@ -499,7 +515,7 @@
     for (const c of G.CLIENTS) {
       const x = (s.clients || {})[c.name];
       if (!x || (!x.away && x.t < G.TRUST.LOYAL)) continue;
-      const q = L.pos(c), hx = q.x + 4, hy = q.y - 19 - (x.away ? 0 : (f + c.miles) % 6 === 0 ? 1 : 0);
+      const q = cpos(L, c), hx = q.x + 4, hy = q.y - 19 - (x.away ? 0 : (f + c.miles) % 6 === 0 ? 1 : 0);
       ctx.fillStyle = PAL.K; ctx.fillRect(hx - 1, hy - 1, 7, 7);
       if (x.away) { ctx.fillStyle = PAL.w; for (let i = 0; i < 5; i++) { ctx.fillRect(hx + i, hy + i, 1, 1); ctx.fillRect(hx + 4 - i, hy + i, 1, 1); } }
       else { ctx.fillStyle = PAL.r; ctx.fillRect(hx, hy, 2, 3); ctx.fillRect(hx + 3, hy, 2, 3); ctx.fillRect(hx + 1, hy + 1, 3, 3); ctx.fillRect(hx + 2, hy + 4, 1, 1); ctx.fillStyle = PAL.w; ctx.fillRect(hx, hy, 1, 1); }
@@ -512,6 +528,7 @@
     ppl.filter(w => w.where === 'map').forEach(fig);
     if (anim) drawAnim(ctx, L, anim);
     drawWeather(ctx, L, s, f);
+    if (anim) drawLight(ctx, L, anim.u);
     drawBase(ctx, L, s, f, anim && anim.u < 1 ? anim.vans.length : 0);
     ppl.filter(w => w.where !== 'map').forEach(fig);
   }

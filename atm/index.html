@@ -153,6 +153,18 @@
   .res .ic.s18 { margin:0; } .res img.face { border-width:1px; }
   .totals { display:flex; gap:10px; margin-bottom:6px; } .totals div { flex:1; display:flex; gap:8px; align-items:center; justify-content:center; background:#0b0f14; border-radius:10px; padding:10px; font-size:20px; }
   #day { position:fixed; inset:0; background:#0b0f14f2; z-index:8; display:none; flex-direction:column; align-items:center; justify-content:center; gap:10px; cursor:pointer; }
+  #day .dayclock { display:flex; gap:18px; font-size:16px; font-variant-numeric:tabular-nums; }
+  #day .dayclock span { display:flex; gap:6px; align-items:center; }
+  #day .dayclock b.pop { animation:dpop .35s ease-out; }
+  @keyframes dpop { 0% { transform:scale(1.35); } 100% { transform:scale(1); } }
+  @media (prefers-reduced-motion: reduce) { #day .dayclock b.pop { animation:none; } }
+  .hsec { border:1px solid var(--line, #2a3442); border-radius:10px; margin:8px 0; padding:0 10px; }
+  .hsec summary { display:flex; gap:8px; align-items:center; min-height:46px; cursor:pointer; list-style:none; }
+  .hsec summary::-webkit-details-marker { display:none; }
+  .hsec summary::after { content:'›'; margin-left:auto; font-size:20px; opacity:.6; transition:transform .15s; }
+  .hsec[open] summary::after { transform:rotate(90deg); }
+  .hsec .res:last-child { margin-bottom:10px; }
+  .repslow { margin:6px 0 8px; }
   #day .cap { font-size:18px; font-weight:700; color:var(--acc); display:flex; gap:8px; align-items:center; }
   @media (min-width:700px) { #sheet { align-items:center; } #sheet .box { border-radius:16px; border-bottom:1px solid var(--line); } }
   @media (prefers-reduced-motion: reduce) { .scene .mark.hot, .card.flash { animation:none; } }
@@ -169,8 +181,8 @@
   <button id="auto" title="Раздать свободные заявки">Раздать заявки</button>
   <button id="next">Рабочий день ▶</button>
 </div>
-<script src="engine.js?v=0.19"></script>
-<script src="gfx.js?v=0.19"></script>
-<script src="ui.js?v=0.19"></script>
+<script src="engine.js?v=0.20"></script>
+<script src="gfx.js?v=0.20"></script>
+<script src="ui.js?v=0.20"></script>
 </body>
 </html>

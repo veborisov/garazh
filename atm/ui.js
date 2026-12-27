@@ -520,7 +520,7 @@
           <div class="acts">${btn('loan', 'Кредит +$10 000')}${s.loan ? btn('repay', 'Вернуть $10 000') : ''}${btn('go', 'Раздел «Фирма»', 'firm')}</div>`;
       }
       if (o.id === 'rep') {
-        const r = G.repInfo(s), stars = n => '★'.repeat(n), f = v => String(Math.round(v * 10) / 10).replace('.', ',');
+        const r = G.repInfo(s), stars = n => '★'.repeat(n), f = v => String(Math.round(v * 10) / 10).replace('.', ','), f2 = v => String(Math.round(v * 100) / 100).replace('.', ',');
         const nc = r.nextContract;
         return `<h2>${ic('rep')} Репутация: ${Math.round(r.rep)} из 100</h2>
           <p>Чем о вас лучше говорят, тем больше работы и тем она дороже.</p>
@@ -530,7 +530,8 @@
           ${r.nextDiff ? row('clock', 'С репутации ' + r.nextDiff.rep + ' — сложнее и дороже', `<span class="dim">до ${stars(r.nextDiff.diff)}</span>`) : ''}
           ${nc ? row('ticket', 'Следующий контракт: ' + nc.name + ', ' + usd(nc.weekly) + ' в неделю', nc.need ? 'ещё ' + nc.need : nc.block ? esc(nc.block) : 'можно подписать', nc.need || nc.block ? 'acc' : 'good') : row('check', 'Все контракты подписаны')}
           <h3>Что её меняет</h3>
-          ${row('check', 'Заявка сделана (сложные дают больше)', '+' + f(r.gain[0]) + '…' + f(r.gain[1]), 'good')}
+          ${row('check', 'Заявка сделана (сложные дают больше)', '+' + f2(r.gain[0]) + '…' + f2(r.gain[1]), 'good')}
+          ${r.slowPct < 100 ? `<div class="line acc repslow">${ic('info', 18)}Выше ${r.slowFrom} имя надо подтверждать: удачная заявка сейчас даёт ${r.slowPct}% от обычного, а промахи бьют в полную силу. Держать высокую репутацию — значит почти не ошибаться.</div>` : `<p class="dim">Выше ${r.slowFrom} репутация растёт всё медленнее, а теряется по-прежнему.</p>`}
           ${row('cross', 'Не починили, нужен повторный выезд' + (r.earlyLeft ? ' — новой фирме прощают, ещё ' + r.earlyLeft + ' дн.; потом −' + f(r.failLater) : ''), '−' + f(r.fail), 'bad')}
           ${row('fire', 'Просрочка разовой заявки', '−' + f(r.late), 'bad')}
           ${row('fire', 'Просрочка по контракту (и штраф ' + usd(G.RULES.FINE) + ')', '−' + f(r.lateContract), 'bad')}
@@ -583,22 +584,12 @@
     help() {
       return `<h2>${ic('help')} Как тут всё устроено</h2>
         <p>Клиенты присылают заявки, вы решаете, кто из мастеров куда едет, и жмёте «Рабочий день». За готовую работу платят, за просрочки и переделки страдает репутация.</p>
-        <div class="res">${ic('map', 18)}<span class="grow">Карта — заявки по районам и база: кто где и чем занят</span></div>
-        <div class="res">${ic('money', 18)}<span class="grow">Касание денег, репутации и фургонов в шапке объясняет их с цифрами</span></div>
-        <div class="res">${ic('warn', 18)}<span class="grow">Плашки над картой — что требует внимания; касание ведёт к решению</span></div>
-        <div class="res">${ic('van', 18)}<span class="grow">Заявки одного района отдавайте одному мастеру: вторая и следующие «по пути», дорога втрое короче</span></div>
-        <div class="res">${ic('clock', 18)}<span class="grow">У назначенной заявки три режима: «Быстро» — меньше часов, но чаще переделка; «На совесть» — дольше, зато надёжнее, а клиент доволен больше. Есть свободные часы — делайте на совесть</span></div>
-        <div class="res">${ic('wrench', 18)}<span class="grow">Раз в несколько недель клиент предлагает большой заказ: партию техники привозят к вам на стенд. Мастера на заказе по заявкам не ездят, зато и фургон им не нужен. Сдали в срок — крупная оплата и репутация, не успели — половина за сделанное и минус к репутации</span></div>
-        <div class="res">${ic('box', 18)}<span class="grow">Нет детали — закажите прямо в заявке: обычная приедет завтра, курьер везёт сегодня, но дороже</span></div>
-        <div class="res">${ic('person', 18)}<span class="grow">У мастеров бывает характер: у каждого свой плюс и свой минус. Он написан в карточке — смотрите до найма</span></div>
-        <div class="res">${ic('heart', 18)}<span class="grow">У каждого клиента своё доверие к фирме (раздел «Фирма»). Постоянные платят больше и ждут дольше, обиженные уходят на две недели</span></div>
-        <div class="res">${ic('rival', 18)}<span class="grow">С пятой недели в районы заглядывает конкурент: неделю переманивает клиентов. Ответьте рекламой или скидкой — или просто не подводите этот район</span></div>
-        <div class="res">${ic('person', 18)}<span class="grow">Новичка можно приставить напарником к опытному (в карточке мастера): едут в одном фургоне, наставник работает быстрее и надёжнее, новичок учится вдвое быстрее, но своих заявок не берёт</span></div>
-        <div class="res">${ic('medal', 18)}<span class="grow">Мастер, дотянувший навык до ${G.PERK.AT}, становится специалистом: вы выбираете ему одно из двух умений — навсегда. Зарплата при этом немного вырастет</span></div>
-        <div class="res">${ic('dispatcher', 18)}<span class="grow">Купленному диспетчеру дают приказ: что главное — сроки, деньги, отдых людей или учёба — и занимать ли свободные часы осмотрами. Коснитесь комнаты «Диспетчер» на базе</span></div>
-        <div class="res">${ic('check', 18)}<span class="grow">Свободного мастера можно отправить на осмотр к клиенту (в его карточке): небольшая плата и доверие клиента. Осмотр по контракту на неделю убавляет вызовы. К одному клиенту — не чаще раза в ${G.PM.GAP} рабочих дней</span></div>
-        <div class="res">${ic('rain', 18)}<span class="grow">В ливень и снегопад дорога дольше. Прогноз на завтра виден над картой и в утренней сводке — дальние заявки закрывайте заранее</span></div>
-        <div class="res">${ic('medal', 18)}<span class="grow">С третьей недели раз в месяц выбираете цель из трёх: за выполненную — награда, провал ничего не стоит</span></div>
+        <div class="res">${ic('rep', 18)}<span class="grow">Репутация выше ${G.RULES.REP_SLOW} растёт всё медленнее, а теряется как раньше: высокое имя держится только на работе без промахов</span></div>
+        <details class="hsec" open><summary>${ic('map', 18)}<b>Экран и шапка</b></summary><div class="res">${ic('map', 18)}<span class="grow">Карта — заявки по районам и база: кто где и чем занят</span></div><div class="res">${ic('money', 18)}<span class="grow">Касание денег, репутации и фургонов в шапке объясняет их с цифрами</span></div><div class="res">${ic('warn', 18)}<span class="grow">Плашки над картой — что требует внимания; касание ведёт к решению</span></div></details>
+        <details class="hsec"><summary>${ic('ticket', 18)}<b>Заявки и дорога</b></summary><div class="res">${ic('van', 18)}<span class="grow">Заявки одного района отдавайте одному мастеру: вторая и следующие «по пути», дорога втрое короче</span></div><div class="res">${ic('clock', 18)}<span class="grow">У назначенной заявки три режима: «Быстро» — меньше часов, но чаще переделка; «На совесть» — дольше, зато надёжнее, а клиент доволен больше. Есть свободные часы — делайте на совесть</span></div><div class="res">${ic('box', 18)}<span class="grow">Нет детали — закажите прямо в заявке: обычная приедет завтра, курьер везёт сегодня, но дороже</span></div><div class="res">${ic('rain', 18)}<span class="grow">В ливень и снегопад дорога дольше. Прогноз на завтра виден над картой и в утренней сводке — дальние заявки закрывайте заранее</span></div></details>
+        <details class="hsec"><summary>${ic('person', 18)}<b>Мастера</b></summary><div class="res">${ic('person', 18)}<span class="grow">У мастеров бывает характер: у каждого свой плюс и свой минус. Он написан в карточке — смотрите до найма</span></div><div class="res">${ic('person', 18)}<span class="grow">Новичка можно приставить напарником к опытному (в карточке мастера): едут в одном фургоне, наставник работает быстрее и надёжнее, новичок учится вдвое быстрее, но своих заявок не берёт</span></div><div class="res">${ic('medal', 18)}<span class="grow">Мастер, дотянувший навык до ${G.PERK.AT}, становится специалистом: вы выбираете ему одно из двух умений — навсегда. Зарплата при этом немного вырастет</span></div><div class="res">${ic('check', 18)}<span class="grow">Свободного мастера можно отправить на осмотр к клиенту (в его карточке): небольшая плата и доверие клиента. Осмотр по контракту на неделю убавляет вызовы. К одному клиенту — не чаще раза в ${G.PM.GAP} рабочих дней</span></div></details>
+        <details class="hsec"><summary>${ic('heart', 18)}<b>Клиенты и город</b></summary><div class="res">${ic('heart', 18)}<span class="grow">У каждого клиента своё доверие к фирме (раздел «Фирма»). Постоянные платят больше и ждут дольше, обиженные уходят на две недели</span></div><div class="res">${ic('rival', 18)}<span class="grow">С пятой недели в районы заглядывает конкурент: неделю переманивает клиентов. Ответьте рекламой или скидкой — или просто не подводите этот район</span></div><div class="res">${ic('wrench', 18)}<span class="grow">Раз в несколько недель клиент предлагает большой заказ: партию техники привозят к вам на стенд. Мастера на заказе по заявкам не ездят, зато и фургон им не нужен. Сдали в срок — крупная оплата и репутация, не успели — половина за сделанное и минус к репутации</span></div><div class="res">${ic('medal', 18)}<span class="grow">С третьей недели раз в месяц выбираете цель из трёх: за выполненную — награда, провал ничего не стоит</span></div></details>
+        <details class="hsec"><summary>${ic('dispatcher', 18)}<b>Диспетчер</b></summary><div class="res">${ic('dispatcher', 18)}<span class="grow">Купленному диспетчеру дают приказ: что главное — сроки, деньги, отдых людей или учёба — и занимать ли свободные часы осмотрами. Коснитесь комнаты «Диспетчер» на базе</span></div></details>
         <div class="acts">${btn('tutstart', 'Пройти обучение', '', '', false, 'main')}</div>`;
     },
     event() {
@@ -735,15 +726,20 @@
     if (calm || !a.vans.length) return done();
     const el = $('#day');
     el.innerHTML = `<div class="cap">${ic(G.WEATHER[snap.wx || 'clear'].ic)} ${dayName(snap.day)}${snap.wx && snap.wx !== 'clear' ? ' · ' + G.WEATHER[snap.wx].name : ''}</div>
+      <div class="dayclock"><span>${ic('clock', 18)}<b id="dclk">9:00</b></span><span>${ic('money', 18)}<b id="dsum" class="good">+$0</b></span></div>
       <div class="scene" style="width:${L.W * k}px;height:${L.H * k}px"><canvas width="${L.W}" height="${L.H}"></canvas></div>
       <div class="dim">Коснитесь, чтобы пропустить</div>`;
     el.style.display = 'flex';
     const ctx = el.querySelector('canvas').getContext('2d'), t0 = performance.now(), dur = 2400 + Math.min(1600, a.vans.length * 400);
     anim = { stop: () => { if (!anim) return; anim = null; el.style.display = 'none'; el.innerHTML = ''; done(); } };
+    const shown = { clk: '9:00', sum: 0 };
     const step = now => {
       if (!anim) return;
       a.u = Math.min(1, (now - t0) / dur);
       X.drawScene(ctx, L, snap, Math.floor((now - t0) / 250), a);
+      const mins = Math.floor(a.u * 16) * 30, clk = (9 + Math.floor(mins / 60)) + ':' + (mins % 60 ? '30' : '00'), sum = a.events.reduce((n, e) => n + (a.u >= e.at ? e.pay : 0), 0);
+      if (clk !== shown.clk) { shown.clk = clk; const e = $('#dclk'); if (e) e.textContent = clk; }
+      if (sum !== shown.sum) { shown.sum = sum; const e = $('#dsum'); if (e) { e.textContent = '+' + usd(sum); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); } }
       if (a.u >= 1) return setTimeout(() => anim && anim.stop(), 500);
       requestAnimationFrame(step);
     };

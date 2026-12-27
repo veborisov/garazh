@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.19';
+  const VERSION = '0.20';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -84,8 +84,10 @@
   const LAST = ['Novak', 'Carter', 'Reyes', 'Kowalski', 'Brooks', 'Nguyen', 'Miller', 'Patel', 'Sullivan', 'Jackson', 'Horvat', 'Lee', 'Bennett', 'Diaz'];
 
   // Правила в числах: ими пользуются и расчёт, и объяснения на экране.
-  const RULES = { DEBT_LIMIT: -8000, WIN_CASH: 150000, WIN_REP: 80, REP_FAIL: 1.5, REP_LATE: 0.5, REP_LATE_CONTRACT: 2.5, FINE: 250, VAN_WEEKLY: 90, BOSS_RIDE: 0.15, NEAR: 0.3, RUSH: 1.6, EVENT_CHANCE: 0.14, EVENT_FROM: 5, EVENT_PAUSE: 40, EARLY_DAYS: 10, EARLY_FAIL: 0.5, GOAL_FROM: 11, GOAL_DAYS: 20, MIN_MAX: 6, SEASON_DAYS: 60, WX_FROM: 6, WX_HIT: 0.85, WX_FALSE: 0.05 };
+  const RULES = { DEBT_LIMIT: -8000, WIN_CASH: 150000, WIN_REP: 80, REP_FAIL: 1.5, REP_LATE: 0.5, REP_LATE_CONTRACT: 2.5, FINE: 250, VAN_WEEKLY: 90, BOSS_RIDE: 0.15, NEAR: 0.3, RUSH: 1.6, EVENT_CHANCE: 0.14, EVENT_FROM: 5, EVENT_PAUSE: 40, EARLY_DAYS: 10, EARLY_FAIL: 0.5, GOAL_FROM: 11, GOAL_DAYS: 20, MIN_MAX: 6, SEASON_DAYS: 60, WX_FROM: 6, WX_HIT: 0.85, WX_FALSE: 0.05, REP_SLOW: 50, REP_TOP: 0.1 };
   const repGain = diff => 0.5 + diff * 0.2;
+  // Имя надо подтверждать: выше REP_SLOW каждая удачная заявка прибавляет всё меньше, у 100 — только REP_TOP от обычного.
+  const repK = s => s.rep <= RULES.REP_SLOW ? 1 : Math.max(RULES.REP_TOP, 1 - (s.rep - RULES.REP_SLOW) / (100 - RULES.REP_SLOW) * (1 - RULES.REP_TOP));
   // Новой фирме первые две недели переделки прощают легче.
   const repFail = s => s.day <= RULES.EARLY_DAYS ? RULES.EARLY_FAIL : RULES.REP_FAIL;
   // Погода и времена года. Сезон длится 12 недель, партия начинается осенью. В непогоду дорога дольше (road),
@@ -974,7 +976,7 @@
       if (s.rival && s.rival.def === 'sale' && !t.contract && t.zone === s.rival.zone && !t.sale) { t.pay = Math.round(t.pay * (1 - RIVAL.SALE)); t.sale = true; }
       money(s, t.pay);
       s.stats.done++; s.stats.earned += t.pay; p.done++;
-      const T = tr(p), M = md(t), F = p.perk === 'friend' && t.skill === 'pos', up = repGain(t.diff) + (T.rep || 0) + (M.rep || 0) + (F ? PERK.REP : 0);
+      const T = tr(p), M = md(t), F = p.perk === 'friend' && t.skill === 'pos', up = (repGain(t.diff) + (T.rep || 0) + (M.rep || 0) + (F ? PERK.REP : 0)) * repK(s);
       s.rep = clamp(s.rep + up, 0, 100); s.report.why.ok += up; s.report.jobs += t.pay;
       p[t.skill] = clamp(p[t.skill] + (0.4 + t.diff * 0.35 * (1 - p[t.skill] / 100)) * (T.learn || 1), 0, 99);
       const h = p.mate && s.staff.find(x => x.id === p.mate);
@@ -1363,7 +1365,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
       rep: s.rep, perDay: [Math.floor(d * 0.6), Math.floor(d * 1.4)], bonusPct: Math.round(s.rep / 4), maxDiff: maxDiff(s),
       nextDiff: step ? { rep: step, diff: maxDiff({ rep: step }) } : null,
       nextContract: next ? { name: next.name, rep: next.rep, need: Math.max(0, Math.ceil(next.rep - s.rep)), weekly: next.weekly, block: contractBlock(s, next) } : null,
-      gain: [repGain(1), repGain(4)], fail: repFail(s), failLater: RULES.REP_FAIL, earlyLeft: Math.max(0, RULES.EARLY_DAYS - s.day + 1), late: RULES.REP_LATE, lateContract: RULES.REP_LATE_CONTRACT,
+      gain: [repGain(1) * repK(s), repGain(4) * repK(s)], slowFrom: RULES.REP_SLOW, slowPct: Math.round(repK(s) * 100), fail: repFail(s), failLater: RULES.REP_FAIL, earlyLeft: Math.max(0, RULES.EARLY_DAYS - s.day + 1), late: RULES.REP_LATE, lateContract: RULES.REP_LATE_CONTRACT,
       winRep: RULES.WIN_REP, winCash: RULES.WIN_CASH,
     };
   }
