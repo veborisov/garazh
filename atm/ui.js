@@ -31,11 +31,11 @@
   }
   const weekName = key => 'неделя ' + Number(key.slice(5)) + ' · ' + key.slice(0, 4);
   const bests = () => { try { return JSON.parse(LS.get(KEY + '-best')) || {}; } catch (e) { return {}; } };
-  function setSlot(to) { if (s) save(); slot = to; LS.set(KEY + '-slot', to); sheet = null; tab = 'map'; s = load(); }
+  function setSlot(to) { if (s) save(); slot = to; LS.set(KEY + '-slot', to); sheet = null; tab = 'map'; foldAll(); s = load(); }
   function weekNew() {
     const key = weekKey(), name = s && slot === 'main' ? s.company : ($('#cname') || {}).value || (s && s.company) || '';
     if (slot !== 'week') setSlot('week');
-    s = G.newGame(name.trim(), 1 + Number(key.slice(0, 4)) * 100 + Number(key.slice(5)), 'week'); s.sprint.key = key; tab = 'map'; sheet = { kind: 'sprint', fresh: true };
+    foldAll(); s = G.newGame(name.trim(), 1 + Number(key.slice(0, 4)) * 100 + Number(key.slice(5)), 'week'); s.sprint.key = key; tab = 'map'; sheet = { kind: 'sprint', fresh: true };
   }
   const weekOn = () => { try { const w = JSON.parse(LS.get(KEY + '-week')); return !!w && w.sprint.key === weekKey() && !w.over; } catch (e) { return false; } };
   // Прошлая партия: начав заново, её можно вернуть, пока не начата ещё одна.
@@ -184,19 +184,21 @@
       if (short) part += `<div class="acts partbuy"><span class="dim">Заказать:</span>${have + coming < need ? btn('buy', 'завтра ' + usd(G.partPrice(s, t.part)), t.part) : ''}${btn('rush', 'сегодня ' + usd(G.rushPrice(s, t.part)), t.part)}</div>`;
     }
     const cl = (s.clients || {})[t.client], T = G.TRUST;
-    const loyal = t.probe && cl && cl.probe ? `<div class="line acc">${ic('warn', 18)}новый клиент на испытательном сроке: платит больше, но просрочите — уйдёт совсем</div>` : t.loyal ? `<div class="line good">${ic('heart', 18)}постоянный клиент: платит больше, ждёт дольше</div>` : cl && !cl.away && cl.t <= T.LOW ? `<div class="line bad">${ic('warn', 18)}доверие на исходе: просрочите — уйдёт на две недели</div>` : '';
-    const near = tech && t.left == null && G.isNear(s, tech, t) ? `<div class="line good">${ic('van', 18)}по пути: дорога втрое короче</div>` : '';
+    const loyal = t.probe && cl && cl.probe ? `<div class="line acc">${ic('warn', 18)}новый клиент на испытательном сроке: платит больше, но просрочите — уйдёт совсем</div>` : t.loyal ? '' : cl && !cl.away && cl.t <= T.LOW ? `<div class="line bad">${ic('warn', 18)}доверие на исходе: просрочите — уйдёт на две недели</div>` : '';
+    const near = tech && t.left == null && G.isNear(s, tech, t) ? `<span class="nowrap good" title="Дорога втрое короче">${ic('van', 18)}по пути</span>` : '';
+    // Готовность уже написана на кнопке режима: отдельная строка нужна, только если есть что исправить.
+    const modes = modesHTML(t), showPlan = plan && (!modes || plan.late || plan.d == null || plan.part || tech.queue.indexOf(t.id) > 0);
     return `<div class="card tk${t.due <= s.day ? ' hot' : ''}" id="t${t.id}">
       <div class="row top">${ic(devIcon(t), 36)}
         <div class="grow"><h3>${esc(t.client)}</h3><div class="line">${ic(faultIcon(t), 18)}${t.fault}</div></div>
         <b class="good pay">${usd(t.pay)}</b></div>
       <div class="meta">${dueHTML(t)}<span class="nowrap">${ic('pin', 18)}${G.ZONES[t.zone].name}</span>
-        <span class="nowrap">${ic(t.skill, 18)}${G.SKILLS[t.skill]}, ${DIFF[t.diff - 1]}</span></div>
-      ${t.hot ? `<div class="line acc">${ic('fire', 18)}горячая заявка: платят в полтора раза, отвечаете за весь наплыв сразу</div>` : ''}${hallLine(t, plan)}${part}${near}${loyal}${t.contract ? `<div class="line dim">${ic('ticket', 18)}по контракту, за просрочку штраф $250</div>` : ''}${t.cert ? `<div class="line dim">${ic('cert', 18)}нужен сертификат</div>` : ''}
+        <span class="nowrap" title="Навык: ${G.SKILLS[t.skill]}">${ic(t.skill, 18)}${DIFF[t.diff - 1]}</span>${near}${t.loyal && !(t.probe && cl && cl.probe) ? `<span class="nowrap good" title="Платит больше, ждёт дольше">${ic('heart', 18)}постоянный клиент</span>` : ''}${t.contract ? `<span class="nowrap dim">${ic('ticket', 18)}контракт, просрочка −$250</span>` : ''}${t.cert ? `<span class="nowrap dim">${ic('cert', 18)}нужен сертификат</span>` : ''}</div>
+      ${t.hot ? `<div class="line acc">${ic('fire', 18)}горячая заявка: платят в полтора раза, отвечаете за весь наплыв сразу</div>` : ''}${hallLine(t, plan)}${part}${loyal}
       ${t.left != null && tech ? `<div class="line dim">${ic('wrench', 18)}в работе, осталось ${f1(t.left)} ч</div>` : ''}
       <div class="assign">${tech ? X.portrait(tech, 32) : `<span class="noface">${ic('person')}</span>`}<select data-ticket="${t.id}"><option value="0">— мастер не назначен —</option>${options}</select></div>
-      ${plan ? `<div class="line plan ${plan.late ? 'bad' : plan.d == null || plan.part ? 'acc' : 'good'}">${ic(plan.late ? 'warn' : plan.d == null ? 'box' : 'check', 18)}<span class="grow">${plan.late ? (plan.part ? 'К сроку не успеть: нет детали' : 'К сроку не успеть: в очереди она ' + (tech.queue.indexOf(t.id) + 1) + '-я') : plan.d == null ? 'Ждёт деталь' : 'По плану готово ' + whenText(plan) + (plan.part ? ', когда приедет деталь' : '')}</span>${tech.queue.indexOf(t.id) > 0 ? btn('qfirst', 'Сделать первой', t.id) : ''}</div>` : ''}
-      ${modesHTML(t)}
+      ${showPlan ? `<div class="line plan ${plan.late ? 'bad' : plan.d == null || plan.part ? 'acc' : 'good'}">${ic(plan.late ? 'warn' : plan.d == null ? 'box' : 'check', 18)}<span class="grow">${plan.late ? (plan.part ? 'К сроку не успеть: нет детали' : 'К сроку не успеть: в очереди она ' + (tech.queue.indexOf(t.id) + 1) + '-я') : plan.d == null ? 'Ждёт деталь' : 'По плану готово ' + whenText(plan) + (plan.part ? ', когда приедет деталь' : '')}</span>${tech.queue.indexOf(t.id) > 0 ? btn('qfirst', 'Сделать первой', t.id) : ''}</div>` : ''}
+      ${modes}
     </div>`;
   }
 
@@ -274,7 +276,7 @@
     const rows = [];
     if (open.length) rows.push(`<div class="${fit ? 'good' : 'dim'}">${ic('wrench', 18)}Уверенно починит ${fit} из ${open.length} нынешних заявок</div>`);
     if (full) rows.push(`<div class="bad">${ic('firm', 18)}Мест в фирме нет: нужен офис побольше</div>`);
-    else if (free <= 0) rows.push(`<div class="acc">${ic('van', 18)}Свободного фургона нет: ещё ${usd(G.VAN_PRICE)}, иначе не выезжает</div>`);
+    else if (free <= 0) rows.push(`<div class="acc">${ic('van', 18)}Свободного фургона нет, без него не выезжает</div>`);
     else rows.push(`<div class="dim">${ic('van', 18)}Свободный фургон есть — выедет завтра же</div>`);
     return `<div class="chint">${rows.join('')}</div>`;
   }
@@ -291,10 +293,18 @@
     let body = `<div class="card" id="p${p.id}"><div class="row top">${X.portrait(p, 64)}
       <div class="grow"><h3>${esc(p.name)}${p.cert ? ' ' + ic('cert', 18) : ''}</h3><div class="dim">${usd(p.salary)} в неделю${hired ? ' · выполнено ' + p.done : ''}${hired && p.at ? ' · Акрон' : ''}</div>
       ${hired ? `<div class="line">${stateLine(p)}</div>` : ''}</div></div>${traitLine(p)}${knowLine(p)}${perkLine(p)}${skills}`;
-    if (!hired) return body + candHint(p) + `<div class="acts">${btn('hire', 'Нанять ($400)', p.id)}</div></div>`;
+    if (!hired) {
+      // Нет свободного фургона, и никто из своих его не ждёт — предлагаем сразу купить вместе с наймом.
+      const pack = s.staff.length < G.seats(s) && G.freeVans(s) <= 0 && !G.vanInfo(s).without.length, sum = 400 + G.VAN_PRICE;
+      return body + candHint(p) + `<div class="acts">${pack ? btn('hirevan', 'Нанять с фургоном ' + usd(sum), p.id, '', s.cash < sum) : ''}${btn('hire', pack ? 'Только нанять $400' : 'Нанять ($400)', p.id)}</div></div>`;
+    }
     body += `<div class="sk3 two">${tile('heart', 'Настрой', p.morale, p.morale < 40 ? 'var(--bad)' : 'var(--good)')}${tile('zz', 'Усталость', p.fatigue, p.fatigue >= 70 ? 'var(--bad)' : 'var(--acc)')}</div>
-      <div class="acts"><select data-train="${p.id}"${p.course ? ' disabled' : ''}><option value="">Отправить на курс…</option>${G.COURSES.filter(c => !(c.cert && p.cert)).map(c => `<option value="${c.id}">${c.name} — ${usd(G.courseCost(s, c))}, ${c.days} дн.</option>`).join('')}</select></div>${planHTML(p)}${pmHTML(p)}${hired ? mateHTML(p) : ''}
-      <div class="acts">${(() => { const v = G.vanOf(s, p), w = v ? Math.round(v.wear) : 0; return btn('info', ic('van', 18) + (!p.van ? 'Без фургона' : v && v.shop ? 'Фургон в сервисе' : v ? 'Фургон: износ ' + w + '%' : 'Фургон есть'), 'vans', '', false, !p.van || (w >= G.VAN.WARN && !v.shop) ? 'badb' : ''); })()}${btn('raise', 'Зарплата +10%', p.id)}${btn('rest', p.rest ? 'Отменить выходной' : 'Дать выходной', p.id, '', !!p.course)}${s.branch ? btn('bmove', p.at ? 'Вернуть в Кливленд' : 'Перевести в Акрон', p.id) : ''}${btn('fire', 'Уволить', p.id)}</div></div>`;
+      ${planHTML(p)}`;
+    // На виду — навыки, план и выходной; остальное под кнопкой. Включённое (осмотр, пара) и больной фургон не прячем.
+    const van = G.vanOf(s, p), wear = van ? Math.round(van.wear) : 0, vanBad = !p.van && !p.with || van && wear >= G.VAN.WARN && !van.shop, all = !!moreOpen[p.id], pair = p.with || s.staff.some(x => x.with === p.id);
+    const vanBtn = btn('info', ic('van', 18) + (!p.van ? 'Без фургона' : van && van.shop ? 'Фургон в сервисе' : van ? 'Фургон: износ ' + wear + '%' : 'Фургон есть'), 'vans', '', false, vanBad ? 'badb' : '');
+    body += `${all || p.pm ? pmHTML(p) : ''}${all || pair ? mateHTML(p) : ''}<div class="acts">${btn('rest', p.rest ? 'Отменить выходной' : 'Дать выходной', p.id, '', !!p.course)}${vanBad && !all ? vanBtn : ''}<button data-act="pmore" data-id="${p.id}" aria-expanded="${all}">${all ? 'Свернуть' : 'Ещё…'}</button></div>
+      ${all ? `<div class="acts"><select data-train="${p.id}"${p.course ? ' disabled' : ''}><option value="">Отправить на курс…</option>${G.COURSES.filter(c => !(c.cert && p.cert)).map(c => `<option value="${c.id}">${c.name} — ${usd(G.courseCost(s, c))}, ${c.days} дн.</option>`).join('')}</select></div><div class="acts">${vanBtn}${btn('raise', 'Зарплата +10%', p.id)}${s.branch ? btn('bmove', p.at ? 'Вернуть в Кливленд' : 'Перевести в Акрон', p.id) : ''}${btn('fire', 'Уволить', p.id)}</div>` : ''}</div>`;
     return body;
   }
 
@@ -418,7 +428,8 @@
   }
 
   // Разделы «Фирмы»: что раскрыто. Ссылка из другого места открывает нужный сама.
-  const firmOpen = {};
+  const firmOpen = {}, moreOpen = {};   // moreOpen — у кого из мастеров раскрыта вся карточка
+  const foldAll = () => { for (const o of [firmOpen, moreOpen]) for (const k in o) delete o[k]; };   // новая партия — всё свёрнуто
   const views = {
     map: mapView,
     tickets() {
@@ -1362,6 +1373,7 @@ ${chart}
     const n = Number(id);
     const actions = {
       hire: () => G.hire(s, n),
+      hirevan: () => { if (s.cash < 400 + G.VAN_PRICE) return 'Не хватает денег'; const e = G.hire(s, n) || G.buyVan(s); if (!e) toast('Новый мастер в команде, фургон куплен', 'good'); return e; },
       fire: () => confirm('Уволить мастера? Выплата — недельная зарплата.') ? G.fire(s, n) : null,
       raise: () => G.raise(s, n),
       rest: () => G.rest(s, n),
@@ -1380,7 +1392,7 @@ ${chart}
     const good = { hire: 'Принят на работу', sign: 'Контракт подписан', upg: 'Куплено', comfort: 'Уже на базе', office: 'Переехали!', van: 'Фургон куплен', givevan: 'Фургон выдан', raise: 'Зарплата поднята, настрой лучше', loan: 'Кредит получен', repay: 'Часть долга возвращена' };
     let after = null;
     if (name === 'tab') { tab = id; zoneFilter = null; sheet = null; scrollTo(0, 0); }
-    else if (name === 'start') { s = G.newGame($('#cname').value.trim(), 0, startAs); tab = 'map'; s.tut = { i: 0 }; }
+    else if (name === 'start') { foldAll(); s = G.newGame($('#cname').value.trim(), 0, startAs); tab = 'map'; s.tut = { i: 0 }; }
     else if (name === 'startas') { startName = $('#cname').value; startAs = id; }
     else if (name === 'sprint') open({ kind: 'sprint' });
     else if (name === 'toweek') weekPlay();
@@ -1515,8 +1527,10 @@ ${chart}
     }
     else if (name === 'prob') open({ kind: 'prob', p: G.problems(s)[n] || { ic: 'check', text: 'Уже решено.', tab: 'map' } });
     else if (name === 'nozone') zoneFilter = null;
+    else if (name === 'pmore') moreOpen[id] = !moreOpen[id];
     else if (name === 'fsec') firmOpen[id] = !firmOpen[id];
     else if (name === 'go') {
+      if (id === 'staff' && x && x[0] === 'p' && sheet) moreOpen[x.slice(1)] = true;
       if (id === 'firm' && x && x[0] === 's') firmOpen[x.slice(1)] = true;
       tab = id; sheet = null; zoneFilter = x && x[0] === 'z' ? x.slice(1) : null;
       after = () => { const el = x && (x[0] === 'p' || id === 'firm') && document.getElementById(x); if (el) { el.scrollIntoView({ block: id === 'firm' ? 'start' : 'center' }); el.classList.add('flash'); } else scrollTo(0, 0); };
@@ -1581,7 +1595,7 @@ ${chart}
   let rz;
   addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (!anim) render(); }, 200); });
 
-  window.__game = { get state() { return s; }, get anim() { return !!anim; }, get sheet() { return sheet && sheet.kind; }, get tut() { return s && s.tut ? s.tut.i : null; }, get tab() { return tab; }, render, show(o) { open(o); render(); }, set state(v) { s = v; save(); render(); } };
+  window.__game = { get state() { return s; }, get anim() { return !!anim; }, get sheet() { return sheet && sheet.kind; }, get tut() { return s && s.tut ? s.tut.i : null; }, get tab() { return tab; }, render, show(o) { open(o); render(); }, set state(v) { if (v !== s) foldAll(); s = v; save(); render(); } };
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); setup = e; fillSetup(); });
   addEventListener('appinstalled', () => { setup = null; fillSetup(); toast('Игра установлена, ищите её на экране телефона', 'good'); });
   if (/^https?:/.test(location.protocol) && navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => {});
