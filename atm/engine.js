@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.81';
+  const VERSION = '0.82';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -2601,10 +2601,12 @@
     }
   }
 
+  // Почему ответ сейчас недоступен: пробуем его на копии партии, сама партия не меняется.
+  function eventOff(s, o) { const c = JSON.parse(JSON.stringify(s)); return o.run(c, c.event.d) || null; }
   function eventView(s) {
     if (!s.event) return null;
     const E = EVENTS[s.event.id];
-    return { id: s.event.id, img: E.img || null, ic: E.ic, title: E.title, text: E.text(s.event.d, s), opts: E.opts.map(o => o.label(s.event.d, s)) };
+    return { id: s.event.id, img: E.img || null, ic: E.ic, title: E.title, text: E.text(s.event.d, s), opts: E.opts.map(o => o.label(s.event.d, s)), offs: E.opts.map(o => eventOff(s, o)) };
   }
 
   function choose(s, i) {
@@ -2612,7 +2614,9 @@
     const E = EVENTS[s.event.id];
     const o = E.opts[i == null ? E.def : i];
     if (!o) return 'Нет такого варианта';
-    const err = o.run(s, s.event.d);
+    let err = o.run(s, s.event.d);
+    // Решили не отвечать, а на обычный ответ нет денег: берём первый доступный, событие не должно повиснуть.
+    if (err && i == null) for (const x of E.opts) if (x !== o && !(err = x.run(s, s.event.d) || null)) break;
     if (err) return err;
     s.event = null;
     return null;

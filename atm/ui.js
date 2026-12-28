@@ -1238,7 +1238,7 @@ ${chart}
     event() {
       const e = G.eventView(s);
       if (!e) return '';
-      return `${e.img ? art(e.img) : ''}<h2>${ic(e.ic)} ${e.title}</h2><p>${esc(e.text)}</p><div class="acts col">${e.opts.map((o, i) => btn('choose', esc(o), i)).join('')}</div>`;
+      return `${e.img ? art(e.img) : ''}<h2>${ic(e.ic)} ${e.title}</h2><p>${esc(e.text)}</p><div class="acts col">${e.opts.map((o, i) => btn('choose', esc(o) + (e.offs[i] ? `<br><span class="dim small">${e.offs[i] === 'Не хватает денег' ? `Не хватает денег: в кассе ${usd(s.cash)}` : esc(e.offs[i])}</span>` : ''), i, '', !!e.offs[i])).join('')}</div>`;
     },
   };
 
