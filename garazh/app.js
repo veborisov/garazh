@@ -167,7 +167,7 @@ function chartHTML(log, byYear, now) {
 }
 
 /* ---------- хранение ---------- */
-const FMT = 4; // номер формата записей: старый код не должен открывать и перезаписывать записи нового
+const FMT = 5; // номер формата записей: старый код не должен открывать и перезаписывать записи нового
 const empty = () => ({ fmt: FMT, others: [], pos: 0, car: { name: '', km: null, kmDate: '' }, rules: [], log: [], hood: { img: '', marks: [] }, parts: [], tires: [], lists: [], backup: { date: '', dirty: false, snooze: '' } });
 const dec = v => (v === '' || v === null || v === undefined || typeof v === 'boolean' || !Number.isFinite(+v) || +v <= 0) ? null : Math.round(+v * 100) / 100;
 const obj = a => (Array.isArray(a) ? a : []).filter(v => v && typeof v === 'object');
@@ -175,6 +175,8 @@ const num = v => (v === '' || v === null || v === undefined || !Number.isFinite(
 const date = v => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : '';
 const str = (v, n = 200) => typeof v === 'string' ? v.slice(0, n) : '';
 const img = v => typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : '';
+/* photo — первое фото, как в прежних версиях; photos — остальные */
+const photosOf = e => ({ photo: img(e.photo), photos: (Array.isArray(e.photos) ? e.photos : []).map(img).filter(Boolean).slice(0, MAXPH - 1) });
 /* копия из файла — чужие данные: берём только известные поля нужного вида */
 function clean(x, nested) {
   if (!x || typeof x !== 'object' || !Array.isArray(x.rules) || !Array.isArray(x.log)) throw new Error('не та копия');
@@ -183,13 +185,13 @@ function clean(x, nested) {
   const others = nested ? [] : obj(x.others).filter(c => Array.isArray(c.rules) && Array.isArray(c.log)).map(c => pick(clean(c, true)));
   return {
     fmt: FMT, others, pos: Math.min(others.length, num(x.pos) || 0),
-    parts: obj(x.parts).map(p => ({ id: str(p.id, 30) || uid(), name: str(p.name, 80), code: str(p.code, 80), note: str(p.note, 300) })),
+    parts: obj(x.parts).map(p => ({ id: str(p.id, 30) || uid(), name: str(p.name, 80), code: str(p.code, 80), note: str(p.note, 300), ...photosOf(p) })),
     tires: obj(x.tires).map(t => ({ id: str(t.id, 30) || uid(), name: str(t.name, 80), season: ['summer', 'winter', 'all'].includes(t.season) ? t.season : '', size: str(t.size, 80), place: str(t.place, 120), km: num(t.km) || 0, on: t.on === true, onKm: t.on === true ? num(t.onKm) : null, note: str(t.note, 300), swap: t.on === true ? '' : date(t.swap) })), // swap — дата, к которой владелец сам наметил поставить комплект
     car: { name: str(x.car?.name, 60), km: num(x.car?.km), kmDate: date(x.car?.kmDate) },
     rules: obj(x.rules).map(r => ({ id: str(r.id, 30) || uid(), name: str(r.name, 80), km: num(r.km), months: num(r.months), lastKm: num(r.lastKm), lastDate: date(r.lastDate), until: date(r.until) })),
     log: obj(x.log).map(e => {
       const liters = dec(e.liters); // литры есть только у заправок; у записей старого формата их нет
-      return { id: str(e.id, 30) || uid(), date: date(e.date) || today(), km: num(e.km), what: str(e.what, 120), cost: num(e.cost), note: str(e.note, 500), rule: str(e.rule, 30), photo: img(e.photo), photos: (Array.isArray(e.photos) ? e.photos : []).map(img).filter(Boolean).slice(0, MAXPH - 1), // photo — первое фото, как в прежних версиях; photos — остальные
+      return { id: str(e.id, 30) || uid(), date: date(e.date) || today(), km: num(e.km), what: str(e.what, 120), cost: num(e.cost), note: str(e.note, 500), rule: str(e.rule, 30), ...photosOf(e),
         liters, full: liters !== null && e.full === true, missed: liters !== null && e.missed === true };
     }),
     /* списки проверок общие для всех машин, лежат рядом с отметкой о копии */
@@ -421,7 +423,7 @@ ${e.note ? `<p class="muted">${esc(e.note)}</p>` : ''}${thumbs(pics(e), 'log:' +
   }).join('');
 
   $('parts').innerHTML = S.parts.map(p => `<div class="card"><div class="row"><div><b>${esc(p.name)}</b>${p.code ? `<span class="code">${esc(p.code)}</span>` : ''}${p.note ? `<span class="muted">${esc(p.note)}</span>` : ''}</div><button class="small" data-part="${esc(p.id)}">Изменить</button></div>
-${p.code ? `<div class="actions"><button class="small" data-copy="${esc(p.code)}">Скопировать артикул</button></div>` : ''}</div>`).join('');
+${p.code ? `<div class="actions"><button class="small" data-copy="${esc(p.code)}">Скопировать артикул</button></div>` : ''}${thumbs(pics(p), 'parts:' + p.id, p.name)}</div>`).join('');
   $('tires').innerHTML = S.tires.map(t => {
     const run = tireRun(t), bits = [seasonOf(t), t.size].filter(Boolean);
     const info = [run ? 'прошли ' + nf(run) + ' км' : '', t.on ? (t.onKm === null || S.car.km === null ? 'впишите пробег машины, чтобы считался пробег комплекта' : '') : t.place ? 'лежат: ' + t.place : '', !t.on && t.swap ? 'наметили поставить ' + ru(t.swap) : ''].filter(Boolean);
@@ -448,7 +450,7 @@ ${done ? `<div class="actions"><button class="small" data-reset="${esc(l.id)}">�
   });
   $('marks').innerHTML = S.hood.marks.map((m, i) => `<div class="card row"><button class="small" data-show="${i}">${i + 1}. ${esc(m.text)}</button><button class="small" data-edit-mark="${i}">Изменить</button></div>`).join('');
   const count = f => all.reduce((n, c) => n + f(c), 0);
-  const bytes = count(c => c.hood.img.length + c.log.reduce((n, e) => n + pics(e).reduce((m, ph) => m + ph.length, 0), 0));
+  const bytes = count(c => c.hood.img.length + [...c.log, ...c.parts].reduce((n, e) => n + pics(e).reduce((m, ph) => m + ph.length, 0), 0));
   $('copyInfo').textContent = `Сейчас: ${all.length > 1 ? 'машин ' + all.length + ', ' : ''}пунктов ${count(c => c.rules.length)}, записей ${count(c => c.log.length)}, меток на фото ${count(c => c.hood.marks.length)}, расходников ${count(c => c.parts.length)}, комплектов шин ${count(c => c.tires.length)}, списков проверок ${S.lists.length}.${bytes > 3e5 ? ` Копия займёт около ${fx(bytes / 1e6, 1)} МБ: почти всё это фото.` : ''}`;
 
   const b = S.backup, items = all.reduce((n, c) => n + c.rules.length + c.log.length + c.hood.marks.length + c.parts.length + c.tires.length, 0) + S.lists.length;
@@ -530,6 +532,15 @@ function editRule(rule, name = '') {
     rule && (() => drop('rules', rule)));
 }
 
+const photoField = (label, e) => `<label>${label}, до ${MAXPH}<input name="photo" type="file" accept="image/*" multiple></label>` +
+  pics(e).map((ph, i) => `<label class="check" style="margin-bottom:8px"><input type="checkbox" name="drop${i}"><img class="thumb" src="${ph}" alt="Фото ${i + 1}">убрать это фото</label>`).join('');
+async function photoTake(e, f) {
+  const all = pics(e).filter((_, i) => !f['drop' + i]);
+  const files = [...document.querySelector('#dlg [name=photo]').files].filter(x => x.size);
+  if (all.length + files.length > MAXPH) throw new Error('много');
+  for (const file of files) all.push(await shrink(file, 1200));
+  return { photo: all[0] || '', photos: all.slice(1) };
+}
 function editLog(entry, ruleId = '', like = null) {
   const linked = S.rules.find(r => r.id === ruleId);
   const e = entry || { id: uid(), date: today(), km: S.car.km, what: like ? like.what : linked ? linked.name : '', cost: like ? like.cost : null, note: like ? like.note : '', rule: linked ? ruleId : '', photo: '', photos: [], liters: null, full: false, missed: false };
@@ -540,16 +551,11 @@ function editLog(entry, ruleId = '', like = null) {
     `<label>Пункт из «Что пора»<select name="rule">${options}</select></label><div class="two">` +
     field('Дата', 'date', e.date, `type="date" required min="1950-01-01" max="${today()}"`) + field('Пробег, км', 'km', e.km, NUM) + '</div>' +
     field('Сколько стоило, ₽', 'cost', e.cost, NUM) + field('Заметка: где делали, что брали', 'note', e.note, 'maxlength="500"') +
-    `<label>Фото чека или детали, до ${MAXPH} на запись<input name="photo" type="file" accept="image/*" multiple></label>` +
-    pics(e).map((ph, i) => `<label class="check" style="margin-bottom:8px"><input type="checkbox" name="drop${i}"><img class="thumb" src="${ph}" alt="Фото ${i + 1}">убрать это фото</label>`).join('') +
+    photoField('Фото чека или детали', e) +
     (entry ? `<p><button type="button" class="small" data-again="${esc(e.id)}">Записать такую же сегодня</button></p>` : ''),
     async f => {
-      const all = pics(e).filter((_, i) => !f['drop' + i]);
-      const files = [...document.querySelector('#dlg [name=photo]').files].filter(x => x.size);
-      if (all.length + files.length > MAXPH) throw new Error('много');
-      for (const file of files) all.push(await shrink(file, 1200));
-      const was = entry ? e.km : null;
-      Object.assign(e, { what: f.what.trim(), rule: f.rule, date: date(f.date) || today(), km: num(f.km), cost: num(f.cost), note: f.note.trim(), photo: all[0] || '', photos: all.slice(1) });
+      const ph = await photoTake(e, f), was = entry ? e.km : null;
+      Object.assign(e, { what: f.what.trim(), rule: f.rule, date: date(f.date) || today(), km: num(f.km), cost: num(f.cost), note: f.note.trim(), ...ph });
       put('log', e);
       const now = linked && S.rules.find(x => x.id === linked.id);
       if (now && date(f.until)) now.until = date(f.until);
@@ -587,13 +593,13 @@ function putOn(t) {
   t.swap = '';
 }
 function editPart(part) {
-  const p = part || { id: uid(), name: '', code: '', note: '' };
+  const p = part || { id: uid(), name: '', code: '', note: '', photo: '', photos: [] };
   dialog(part ? 'Расходник' : 'Новый расходник',
     field('Что это', 'name', p.name, 'required maxlength="80" placeholder="например, масляный фильтр"') +
     field('Артикул или точное название', 'code', p.code, 'maxlength="80" autocapitalize="characters"') +
-    field('Заметка: где брали, сколько стоил', 'note', p.note, 'maxlength="300"') +
+    field('Заметка: где брали, сколько стоил', 'note', p.note, 'maxlength="300"') + photoField('Фото упаковки или этикетки', p) +
     '<p class="muted">Артикул спишите с упаковки или из заказ-наряда: приложение их не подсказывает.</p>',
-    f => { Object.assign(p, { name: f.name.trim(), code: f.code.trim(), note: f.note.trim() }); put('parts', p); },
+    async f => { const ph = await photoTake(p, f); Object.assign(p, { name: f.name.trim(), code: f.code.trim(), note: f.note.trim(), ...ph }); put('parts', p); },
     part && (() => drop('parts', part)));
 }
 function editTire(tire) {
@@ -653,7 +659,7 @@ $('form').addEventListener('submit', async e => {
   busy = true;
   const data = Object.fromEntries(new FormData(e.target));
   let after;
-  try { if (!await refresh()) throw new Error('нет машины'); after = await onOk(data); } catch (err) { alert(err.message === 'нет машины' ? 'Эту машину убрали в другой вкладке. Запись не сохранена.' : err.message === 'литры' ? 'Впишите, сколько литров залито.' : err.message === 'много' ? `К одной записи можно приложить до ${MAXPH} фото. Уберите лишние.` : 'Это фото не открылось. Попробуйте другое (JPG или PNG).'); return; } finally { busy = false; }
+  try { if (!await refresh()) throw new Error('нет машины'); after = await onOk(data); } catch (err) { alert(err.message === 'нет машины' ? 'Эту машину убрали в другой вкладке. Запись не сохранена.' : err.message === 'литры' ? 'Впишите, сколько литров залито.' : err.message === 'много' ? `Сюда можно приложить до ${MAXPH} фото. Уберите лишние.` : 'Это фото не открылось. Попробуйте другое (JPG или PNG).'); return; } finally { busy = false; }
   $('dlg').close();
   save();
   after?.();
@@ -905,6 +911,12 @@ $('wipe').onclick = () => { if (!noDemo() && confirm('Стереть все за
   }
   if (history.state?.tab && history.state.tab !== 'reportView') show(history.state.tab, true);
   render();
+  /* ярлыки значка на телефоне: долгое нажатие → «Заправка» или «Записать работу» */
+  const todo = new URLSearchParams(location.search).get('do');
+  if (todo) {
+    history.replaceState(history.state, '', location.pathname);
+    if (db && todo === 'fuel') editFuel(null); else if (db && todo === 'log') editLog(null);
+  }
   navigator.storage?.persist?.().catch(() => {});
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

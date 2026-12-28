@@ -1,2 +1,45 @@
-{"name":"Гараж: сервисная книжка","short_name":"Гараж","start_url":"./","scope":"./","display":"standalone","background_color":"#f2efe8","theme_color":"#f2efe8",
-"icons":[{"src":"/icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"/icons/icon-512.png","sizes":"512x512","type":"image/png"}]}
+{
+ "name": "Гараж: сервисная книжка",
+ "short_name": "Гараж",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#f2efe8",
+ "theme_color": "#f2efe8",
+ "icons": [
+  {
+   "src": "/icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "/icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Заправка",
+   "url": "./?do=fuel",
+   "icons": [
+    {
+     "src": "/icons/icon-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Записать работу",
+   "url": "./?do=log",
+   "icons": [
+    {
+     "src": "/icons/icon-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  }
+ ]
+}
