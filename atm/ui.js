@@ -68,13 +68,23 @@
   const sfx = name => { if (window.Sfx) window.Sfx.play(name); };
   const sndFlush = () => { if (snd) sfx(snd); snd = null; };
   const sndSet = name => { snd = name; Promise.resolve().then(sndFlush); };
-  function toast(text, kind, undo) {
+  function toast(text, kind, undo, go) {   // go — кнопка в плашке: { act, id, text }
     sndSet(kind === 'good' ? 'good' : 'bad');
     const el = $('#toast');
     el.textContent = text; el.className = kind || 'bad'; el.style.display = 'block';
-    if (undo) { const b = document.createElement('button'); b.dataset.act = 'undo'; b.textContent = 'Отменить'; el.append(b); }
+    const b0 = undo ? { act: 'undo', text: 'Отменить' } : go;
+    if (b0) { const x = document.createElement('span'), b = document.createElement('button'); x.textContent = text; b.dataset.act = b0.act; if (b0.id != null) b.dataset.id = b0.id; b.textContent = b0.text; el.replaceChildren(x, b); el.style.display = 'flex'; }
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { el.style.display = 'none'; }, undo ? 6000 : 2600);
+    toastTimer = setTimeout(() => { el.style.display = 'none'; }, b0 ? 6000 : 2600);
+  }
+  // Итог раздачи: сколько отдано, что мешает остальным и кнопка, которая это решает.
+  const WHY = { part: 'нет детали', hours: 'не хватает часов', skill: 'не хватает навыка', cert: 'нужен сертификат', van: 'нет фургона', crew: 'все заняты' };
+  function autoToast(n) {
+    const w = G.whyLeft(s), why = Object.keys(WHY).filter(k => w[k]).sort((a, b) => w[b] - w[a]), f = w.part ? G.partsFix(s) : null;
+    if (!w.n) return toast(n ? 'Назначено заявок: ' + n : s.tickets.length ? 'Все заявки уже розданы' : 'Новых заявок нет', 'good');
+    const hot = w.part ? G.problems(s).findIndex(p => p.k === 'part' && G.partNeed(s, p.part).hot) : -1;   // срок сегодня: завтрашний заказ не спасёт, в окне детали есть курьер
+    const go = hot >= 0 ? { act: 'prob', id: hot, text: 'Нужна сегодня' } : f && f.n && f.can ? { act: 'partsfix', text: 'Заказать ' + usd(f.cost) } : why[0] === 'part' ? { act: 'go', id: 'store', text: 'Склад' } : { act: 'go', id: 'staff', text: 'Мастера' };
+    toast(`${n ? 'Назначено: ' + n + '. ' : ''}Без мастера: ${w.n} — ${why.map(k => WHY[k] + (why.length > 1 ? ' ' + w[k] : '')).join(', ')}`, n ? 'good' : 'bad', false, go);
   }
   // Покупка деталей с отменой: list — [{ part, n, rush }]. Не хватает на всё — берём, на сколько хватает.
   function buyList(list) {
@@ -465,7 +475,9 @@
       }).join('');
       const ups = Object.entries(G.UPGRADES).map(([k, u]) => `<div class="card"><div class="row top">${ic(uic[k], 36)}<div class="grow"><h3>${u.name}</h3><div class="dim">${u.desc}</div></div></div>
         <div class="acts">${s.upgrades[k] ? `<span class="good">${ic('check', 18)}Есть</span>` + (k === 'dispatcher' ? btn('room', 'Приказ: ' + G.ORDERS[G.orderView(s).order].name.toLowerCase(), 'disp') : '') : btn('upg', 'Купить ' + usd(u.cost), k)}</div></div>`).join('');
-      const T = G.TRUST, clients = G.clientList(s).map(c => `<div class="cl"><div class="row"><span class="grow">${esc(c.name)}</span>${c.away ? `<span class="small bad nowrap">ушёл на ${c.away} дн.</span>` : c.probe ? `<span class="small acc nowrap">новый · испытание ${c.probe} дн.</span>` : c.loyal ? `<span class="small good">${ic('heart', 18)}постоянный</span>` : c.low ? '<span class="small bad">на грани</span>' : c.isNew ? '<span class="small dim">новый</span>' : ''}<b>${c.away ? '—' : c.t}</b></div>${bar(c.away ? 0 : c.t, c.loyal ? 'var(--good)' : c.low ? 'var(--bad)' : '')}${G.knowOf(s, c.name) ? `<div class="small dim">${G.knowOf(s, c.name)}</div>` : ''}</div>`).join('');
+      const T = G.TRUST, row = c => `<div class="cl"><div class="row"><span class="grow">${esc(c.name)}</span>${c.away ? `<span class="small bad nowrap">ушёл на ${c.away} дн.</span>` : c.probe ? `<span class="small acc nowrap">новый · испытание ${c.probe} дн.</span>` : c.loyal ? `<span class="small good">${ic('heart', 18)}постоянный</span>` : c.low ? '<span class="small bad">на грани</span>' : c.isNew ? '<span class="small dim">новый</span>' : ''}<b>${c.away ? '—' : c.t}</b></div>${bar(c.away ? 0 : c.t, c.loyal ? 'var(--good)' : c.low ? 'var(--bad)' : '')}${G.knowOf(s, c.name) ? `<div class="small dim">${G.knowOf(s, c.name)}</div>` : ''}</div>`,
+        list0 = G.clientList(s), usual = list0.filter(c => !c.away && !c.probe && !c.loyal && !c.low && !c.isNew && !G.knowOf(s, c.name)), few = usual.length < 4,
+        clients = list0.filter(c => few || !usual.includes(c)).map(row).join('') + (few ? '' : `<details class="hsec usual"><summary>${ic('person', 18)}<b>${usual.length === list0.length ? 'Все клиенты' : 'Остальные'}</b><span class="dim">${usual.length}, доверие ${[...new Set([Math.min(...usual.map(c => c.t)), Math.max(...usual.map(c => c.t))])].join('–')}</span></summary>${usual.map(row).join('')}</details>`);
       const lw = s.lastWeek, max = Math.max(1, ...s.history.map(Math.abs));
       // Цель игры: две шкалы и срок при нынешнем темпе (среднее за последние недели, не больше четырёх).
       const worth = Math.round(s.cash - s.loan), WC = G.RULES.WIN_CASH, WR = G.RULES.WIN_REP, H = s.history, back = Math.min(4, H.length - 1);
@@ -1505,7 +1517,7 @@ ${chart}
     else if (name === 'qfirst') { const err = G.queueFirst(s, n); toast(err || 'Эта заявка теперь первая', err ? '' : 'good'); }
     else if (name === 'qdue') { const err = G.queueByDue(s, n); toast(err || 'Очередь выстроена по срокам', err ? '' : 'good'); }
     else if (name === 'latelist') { const F = G.forecast(s); open({ kind: 'tickets', title: ic('clock') + ' Не успеть к сроку', ids: s.tickets.filter(t => (F[t.id] || {}).late).map(t => t.id) }); }
-    else if (name === 'probauto') { const f = () => s.tickets.filter(t => !t.tech).length, was = f(); G.autoAssign(s); const k = was - f(); toast(k ? 'Назначено заявок: ' + k : 'Назначить некого: нет свободных часов, деталей или навыка', k ? 'good' : 'bad'); }
+    else if (name === 'probauto') { const f = () => s.tickets.filter(t => !t.tech).length, was = f(); G.autoAssign(s); const k = was - f(); autoToast(k); }
     else if (name === 'partsfix') { const f = G.partsFix(s), err = G.partsFixDo(s); if (err) toast(err); else toast((f.n ? 'Заказано деталей: ' + f.n + ' — приедут завтра' : 'Запас поставлен') + (f.keep && f.n ? '. Склад будет держать запас' : ''), 'good'); }
     else if (name === 'keepmiss') { const got = G.keepMissing(s); if (got.length) toast('Склад будет держать запас: ' + got.join(', '), 'good'); }
     else if (name === 'help') open({ kind: 'help' });
@@ -1605,7 +1617,7 @@ ${chart}
     const free = s.tickets.filter(t => !t.tech).length;
     G.autoAssign(s); save(); render();
     const n = free - s.tickets.filter(t => !t.tech).length;
-    toast(n ? `Назначено заявок: ${n}` : 'Назначить некого: нет свободных часов, деталей или навыка', n ? 'good' : 'bad');
+    autoToast(n);
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden && anim) anim.stop(); setTicker(); });
   let rz;

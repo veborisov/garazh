@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.71';
+  const VERSION = '0.72';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -1350,6 +1350,17 @@
       }
       if (best) assign(s, t.id, best.id);
     }
+  }
+  // Почему заявки остались без мастера: первая причина, которую надо снять. Состояние не меняет.
+  function whyLeft(s) {
+    const crew = s.staff.filter(p => !p.course && !p.rest && !p.proj && !p.with), go = crew.filter(p => hasVan(s, p)), out = { n: 0, part: 0, crew: 0, van: 0, cert: 0, skill: 0, hours: 0 };
+    for (const t of s.tickets) {
+      if (t.tech) continue;
+      out.n++;
+      const ok = go.filter(p => !t.cert || p.cert);
+      out[t.part && s.parts[t.part] < 1 ? 'part' : !crew.length ? 'crew' : !go.length ? 'van' : !ok.length ? 'cert' : !ok.some(p => chance(p, t) >= 0.45) ? 'skill' : 'hours']++;
+    }
+    return out;
   }
   // Купленный диспетчер: раздаёт по приказу и, если велено, занимает свободные часы осмотрами.
   function autoPm(s) {
@@ -3330,7 +3341,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
   const api = {
     DESK, deskOpen, deskClose, deskView, hallPay, partKeys,
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, LEAD, clientOn, liveClients, leadView, leadTake, leadDecline, ZONES, COURSES, OFFICES, UPGRADES, COMFORT, comfortBuy, comfortView, courseCost, CONTRACTS, VAN_PRICE,
-    newGame, nextDay, bookView, assign, forecast, queueFirst, queueByDue, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
+    newGame, nextDay, bookView, assign, forecast, queueFirst, queueByDue, autoAssign, whyLeft, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partNeed, unbuy, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
     LIVERY, liveryOf, liveryCost, markOpen, setLivery, TALE, TALES, talePick, taleView, taleOf, NIGHT, dutySet, dutyNext, dutySpread, dutyView, planOff, planSpread, planClear, planView, CUP, cupEnter, cupSkip, cupDrill, cupPlay, cupView, HOT, HOTS, hotTake, hotSkip, hotBuy, hotView, spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, vanInfo, bossOptions, bossDo, STARTS, SPRINT, sprintView, debtLimit, BENCH, benchLots, benchBlock, benchBuy, benchView, benchProbe, benchSwap, benchOut, DIAG, diagView, diagProbe, diagName, TALK, talkView, talkSay, talkEnd, knowOf, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, keepMissing, partsFix, partsFixDo, AWARDS, awardView, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, isLoyal, trustAdd, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, STAR, STARS, starView, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
   };
