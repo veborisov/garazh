@@ -217,6 +217,7 @@ function read() {
   });
 }
 function save(kept) {
+  if (undoSnap) dropUndo(); // «Вернуть» откатывает записи целиком: после любой новой правки снимок устарел
   if (demo) { render(); return; } // пример живёт только на экране
   if (!kept) S.backup.dirty = true;
   render();
@@ -263,13 +264,14 @@ function render() {
   const rank = { bad: 0, soon: 1, ok: 2, none: 3 };
   const label = { bad: 'пора', soon: 'скоро', ok: 'в порядке', none: 'нет данных' };
   const list = S.rules.map(r => ({ r, s: status(r, S.log, S.car.km, today()) })).sort((a, b) => rank[a.s.level] - rank[b.s.level]);
-  const p = pace(S.log, S.car), cnt = l => list.filter(x => x.s.level === l).length;
+  const swaps = S.tires.filter(t => !t.on && t.swap).map(t => { const left = days(today(), t.swap); return { t, left, lv: left <= 0 ? 'bad' : left <= 30 ? 'soon' : '' }; });
+  const p = pace(S.log, S.car), cnt = l => list.filter(x => x.s.level === l).length + swaps.filter(x => x.lv === l).length;
   const sumBits = [cnt('bad') ? `<span class="bad">Пора: ${cnt('bad')}</span>` : '', cnt('soon') ? `<span class="soon">Скоро: ${cnt('soon')}</span>` : '', cnt('ok') ? `<span class="ok">В порядке: ${cnt('ok')}</span>` : '', cnt('none') ? `<span class="none">Нет данных: ${cnt('none')}</span>` : ''].filter(Boolean);
   /* когда ничего не пора — говорим это прямо и называем ближайшее дело: по дате срока или по прогнозу из темпа */
   const calm = !cnt('bad') && !cnt('soon') && cnt('ok') > 0;
-  const near = list.filter(x => x.s.level === 'ok').map(x => { const f = foreDate(x.s.leftKm, p); const byKm = f && (!x.s.nextDate || f < x.s.nextDate); return { name: x.r.name, d: byKm ? f : x.s.nextDate, t: byKm ? forecast(x.s.leftKm, p, today()).replace('при вашем темпе — ', '') : 'до ' + ru(x.s.nextDate) }; }).filter(x => x.d && x.d > today()).sort((a, b) => a.d.localeCompare(b.d))[0];
+  const near = list.filter(x => x.s.level === 'ok').map(x => { const f = foreDate(x.s.leftKm, p); const byKm = f && (!x.s.nextDate || f < x.s.nextDate); return { name: x.r.name, d: byKm ? f : x.s.nextDate, t: byKm ? forecast(x.s.leftKm, p, today()).replace('при вашем темпе — ', '') : 'до ' + ru(x.s.nextDate) }; }).concat(swaps.map(x => ({ name: 'смена шин «' + x.t.name + '»', d: x.t.swap, t: ru(x.t.swap) }))).filter(x => x.d && x.d > today()).sort((a, b) => a.d.localeCompare(b.d))[0];
   $('sum').innerHTML = calm ? `<span class="ok" style="white-space:normal">Сейчас ничего не пора.</span>${near ? ` Ближайшее: ${esc(near.name)}, ${near.t}.` : ''}${cnt('none') ? ` <span class="none">Нет данных: ${cnt('none')}</span>` : ''}` : sumBits.join(' · ');
-  $('sum').hidden = !calm && list.length < 2;
+  $('sum').hidden = !calm && list.length + swaps.filter(x => x.lv).length < 2;
   const hint = [];
   const kmAge = S.car.kmDate ? days(S.car.kmDate, today()) : null;
   if (S.car.km === null && S.rules.some(r => r.km)) hint.push('Впишите пробег: по нему считаются сроки в километрах.');
@@ -277,8 +279,7 @@ function render() {
   if (p && p.perDay > 0) hint.push(`Ваш темп: около ${nf(Math.round(p.perDay * 30.4 / 10) * 10)} км в месяц, по записям за ${p.span} дн.`);
   $('kmHint').textContent = hint.join(' ');
   $('kmHint').hidden = !hint.length;
-  $('tireDue').innerHTML = S.tires.filter(t => !t.on && t.swap && days(today(), t.swap) <= 30).map(t => {
-    const left = days(today(), t.swap), lv = left <= 0 ? 'bad' : 'soon';
+  $('tireDue').innerHTML = swaps.filter(x => x.lv).map(({ t, left, lv }) => {
     return `<div class="card ${lv}"><div class="row"><div><b>Смена шин: ${esc(t.name)}</b><span class="muted">${left < 0 ? 'вы наметили на ' + ru(t.swap) + ', дата прошла' : left === 0 ? 'вы наметили на сегодня' : 'вы наметили на ' + ru(t.swap) + ', осталось ' + left + ' дн.'}</span></div><span class="st ${lv}">${label[lv]}</span></div>
 <div class="actions"><button class="small" data-puton="${esc(t.id)}">Поставили на машину</button><button class="small" data-tire="${esc(t.id)}">Изменить</button></div></div>`;
   }).join('');
@@ -570,11 +571,12 @@ function offerUndo(text, snap, act) {
   clearTimeout(undoTimer);
   undoTimer = setTimeout(() => { $('toast').hidden = true; undoSnap = ''; }, snap ? 9000 : 2500);
 }
+function dropUndo() { undoSnap = ''; clearTimeout(undoTimer); $('toast').hidden = true; }
 $('undo').onclick = () => {
   if (!undoSnap) return;
   const wasDemo = !!demo;
   S = clean(JSON.parse(undoSnap));
-  undoSnap = ''; clearTimeout(undoTimer); $('toast').hidden = true;
+  dropUndo();
   if (wasDemo) render(); else save();
 };
 $('del').onclick = () => { const snap = JSON.stringify(S); onDel(); $('dlg').close(); save(); offerUndo('Удалено.', snap); };
@@ -653,8 +655,8 @@ function demoState() {
   d.backup = { date: '', dirty: false, snooze: today() };
   return d;
 }
-$('demoOn').onclick = $('demoOn2').onclick = () => { if (demo) return; demo = S; S = demoState(); filter = 'all'; show('due'); render(); };
-$('demoOff').onclick = () => { S = demo; demo = null; filter = 'all'; show('due'); render(); };
+$('demoOn').onclick = $('demoOn2').onclick = () => { if (demo) return; dropUndo(); demo = S; S = demoState(); filter = 'all'; show('due'); render(); };
+$('demoOff').onclick = () => { dropUndo(); /* снимок примера не должен попасть в свои записи */ S = demo; demo = null; filter = 'all'; show('due'); render(); };
 const noDemo = () => { if (demo) alert('Сейчас открыт пример с выдуманными записями. Сначала уберите его кнопкой вверху.'); return !!demo; };
 
 $('addRule').onclick = () => editRule(null);
