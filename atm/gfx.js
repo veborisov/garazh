@@ -235,7 +235,9 @@
     hq1: 'd02e2 e04ea c1622 c5622 c9622 c1a22 c9a22 t5a34 y3083 k41 k61 k81',
     hq2: 'B03ib c1522 c4522 c7522 ca522 cd522 c1922 c4922 cd922 k7a44 y2093 W03i',
     van: 'w01f8 wf366 cg443 o05l d09l k3933 kg933 g4a gha y3232',
-    car: 'w0075 w7243 c822 o03b k1522 k7522',
+    car: 'w0075 W0071 w7243 c822 o03b ya4 k1522 k7522 G16 G86',
+    carU: 'k0612 k6612 w1058 W1151 G3324 o155 r16 r56 d175',
+    carD: 'k0612 k6612 w1058 c2132 W1151 o145 y16 y56 G263 d175',
     ok7: 'n0312 n1412 n2512 n3412 n4312 n5212 n6112',
     fail7: 'r00 r11 r22 r33 r44 r55 r66 r60 r51 r42 r24 r15 r06',
     go7: 'y03 y33 y63',
@@ -285,59 +287,384 @@
     return L;
   }
 
+  // Место здания клиента из списка CLIENTS (L.pos ждёт заявку с полем client).
+  const cpos = (L, c) => L.pos({ client: c.name, miles: c.miles, zone: c.zone });
+  // ---------- Город: река, сеть улиц, районы ----------
+  // Улицы в единицах карты (168×120): h — шоссе, s — улица, l — просёлок; дальше точки ломаной. Пересечения находятся сами.
+  const STREETS = [
+    ['h', 0, 56, 60, 56, 75, 71, 97, 71], ['h', 94, 71, 108, 85, 108, 121], ['h', 108, 116, 168, 116],
+    ['s', 0, 38, 14, 38, 24, 28, 168, 28], ['s', 40, 28, 40, 104], ['s', 18, 104, 108, 104], ['l', 18, 56, 18, 104],
+    ['s', 40, 80, 60, 80, 60, 104], ['l', 40, 98, 60, 98], ['s', 64, 28, 64, 56], ['s', 97, 28, 97, 71],
+    ['s', 123, 28, 123, 68], ['s', 123, 48, 168, 48], ['s', 144, 28, 144, 116], ['s', 97, 68, 168, 68],
+    ['s', 108, 98, 124, 98, 130, 92, 144, 92],
+    ['l', 0, 76, 40, 76], ['l', 18, 90, 40, 90], ['l', 29, 76, 29, 104], ['l', 144, 82, 168, 82],
+  ];
+  const RIVER = [[54, 8], [53, 19], [57, 30], [51, 42], [53, 52], [59, 62], [66, 70], [68, 80], [76, 88], [86, 96], [90, 108], [87, 124]];
+  const RW = { h: 5, s: 3, l: 2 };
+  const shoreU = x => 20 + 2.5 * Math.sin(x / 21) + 1.2 * Math.sin(x / 7);
+  const ZIDS = ['center', 'east', 'parma', 'lake', 'akron'];
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const nets = {};
+  // Всё, что не зависит от сезона: рельеф по точкам, граф улиц, кратчайшие пути. Считается один раз на ширину холста.
+  function city(L) {
+    if (nets[L.W]) return nets[L.W];
+    const u = L.u, W = L.W, H = L.mapH, P = v => Math.round(v * u);
+    const ter = new Uint8Array(W * H), dz = new Uint8Array(W * H);   // ter: 0 суша, 1 озеро, 2 песок, 3 река, 4 причал
+    const shore = [];
+    for (let x = 0; x < W; x++) {
+      const xu = x / u, sh = Math.round(shoreU(xu) * u), sand = xu > 2 && xu < 31 ? Math.round(2 + 3 * u * Math.min(1, (xu - 2) / 4, (31 - xu) / 4)) : 2;
+      const quay = xu >= 35 && xu <= 50 ? Math.round(12 * u) : 1e9;
+      shore.push(sh);
+      for (let y = 0; y < H && y < sh + sand; y++) ter[y * W + x] = y >= quay ? 4 : y < sh ? 1 : 2;
+    }
+    // река: сглаженная ломаная, к устью шире; рядом с ней долина (лес)
+    const valley = new Uint8Array(W * H), rp = [];
+    for (let i = 0; i + 1 < RIVER.length; i++) {
+      const p0 = RIVER[Math.max(0, i - 1)], p1 = RIVER[i], p2 = RIVER[i + 1], p3 = RIVER[Math.min(RIVER.length - 1, i + 2)];
+      for (let t = 0; t < 1; t += 0.04) {
+        const t2 = t * t, t3 = t2 * t, cr = k => 0.5 * (2 * p1[k] + (p2[k] - p0[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * t3);
+        rp.push([cr(0) * u, cr(1) * u]);
+      }
+    }
+    const disc = (arr, cx, cy, r, v, only) => { for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(H - 1, Math.ceil(cy + r)); y++) for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(W - 1, Math.ceil(cx + r)); x++) if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r && (!only || arr[y * W + x] === 0)) arr[y * W + x] = v; };
+    for (const [x, y] of rp) { const yu = y / u; disc(ter, x, y, (yu < 40 ? 3.1 : yu < 80 ? 2.6 : 2.2) * Math.max(1, u * 0.9), 3, true); if (yu > 62) disc(valley, x, y, 10 * u, 1); }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let b1 = 0, d1 = 1e9, b2 = 0, d2 = 1e9;
+      ZIDS.forEach((z, i) => { const d = Math.hypot(x - ZANCHOR[z][0] * u, y - ZANCHOR[z][1] * u); if (d < d1) { b2 = b1; d2 = d1; b1 = i; d1 = d; } else if (d < d2) { b2 = i; d2 = d; } });
+      let z = BAYER[(y & 3) * 4 + (x & 3)] / 16 < 0.5 * (1 - (d2 - d1) / (7 * u)) ? b2 : b1;
+      if (z === 3 && y > 59 * u) z = y > (72 + BAYER[(y & 3) * 4 + (x & 3)] / 4) * u ? 2 : 5;                        // 5 — поля за шоссе
+      if (valley[y * W + x] && z !== 0 && z !== 5 && (z !== 1 || y > 74 * u)) z = 6;   // 6 — долина реки
+      dz[y * W + x] = z;
+    }
+    // граф улиц
+    const segs = [];
+    for (const st of STREETS) for (let i = 1; i + 3 < st.length; i += 2) segs.push({ t: st[0], ax: P(st[i]), ay: P(st[i + 1]), bx: P(st[i + 2]), by: P(st[i + 3]) });
+    const cuts = segs.map(s => [{ t: 0, x: s.ax, y: s.ay }, { t: 1, x: s.bx, y: s.by }]);
+    for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
+      const a = segs[i], b = segs[j], dx1 = a.bx - a.ax, dy1 = a.by - a.ay, dx2 = b.bx - b.ax, dy2 = b.by - b.ay, den = dx1 * dy2 - dy1 * dx2;
+      if (!den) continue;
+      const t = ((b.ax - a.ax) * dy2 - (b.ay - a.ay) * dx2) / den, q = ((b.ax - a.ax) * dy1 - (b.ay - a.ay) * dx1) / den;
+      const e1 = 0.6 / Math.hypot(dx1, dy1), e2 = 0.6 / Math.hypot(dx2, dy2);
+      if (t < -e1 || t > 1 + e1 || q < -e2 || q > 1 + e2) continue;
+      const pt = { x: Math.round(a.ax + dx1 * t), y: Math.round(a.ay + dy1 * t) };
+      cuts[i].push({ t: Math.max(0, Math.min(1, t)), x: pt.x, y: pt.y }); cuts[j].push({ t: Math.max(0, Math.min(1, q)), x: pt.x, y: pt.y });
+    }
+    const nodes = [], idx = {};
+    const node = (x, y) => { const k = x + ',' + y; if (idx[k] == null) { idx[k] = nodes.length; nodes.push({ x, y, e: [] }); } return idx[k]; };
+    const link = (a, b, t) => { if (a === b || nodes[a].e.some(e => e.to === b)) return; const len = Math.hypot(nodes[a].x - nodes[b].x, nodes[a].y - nodes[b].y); nodes[a].e.push({ to: b, len, t }); nodes[b].e.push({ to: a, len, t }); };
+    segs.forEach((s, i) => {
+      const c = cuts[i].sort((p, q) => p.t - q.t);
+      for (let k = 1; k < c.length; k++) {
+        const a = c[k - 1], b = c[k], n = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 4));
+        let prev = node(a.x, a.y);
+        for (let m = 1; m <= n; m++) { const cur = m === n ? node(b.x, b.y) : node(Math.round(a.x + (b.x - a.x) * m / n), Math.round(a.y + (b.y - a.y) * m / n)); link(prev, cur, s.t); prev = cur; }
+      }
+    });
+    const near = (x, y) => { let best = 0, bd = 1e9; for (let i = 0; i < nodes.length; i++) { const d = (nodes[i].x - x) * (nodes[i].x - x) + (nodes[i].y - y) * (nodes[i].y - y); if (d < bd) { bd = d; best = i; } } return best; };
+    const routes = {};
+    // Кратчайший путь по улицам между двумя узлами (Дейкстра); по шоссе чуть охотнее.
+    const route = (a, b) => {
+      const key = a + '>' + b; if (routes[key]) return routes[key];
+      const dist = new Float64Array(nodes.length).fill(1e9), from = new Int32Array(nodes.length).fill(-1), done = new Uint8Array(nodes.length);
+      dist[a] = 0;
+      for (;;) {
+        let c = -1, cd = 1e9; for (let i = 0; i < nodes.length; i++) if (!done[i] && dist[i] < cd) { cd = dist[i]; c = i; }
+        if (c < 0 || c === b) break;
+        done[c] = 1;
+        for (const e of nodes[c].e) { const d = cd + e.len * (e.t === 'h' ? 0.8 : e.t === 'l' ? 1.3 : 1); if (d < dist[e.to]) { dist[e.to] = d; from[e.to] = c; } }
+      }
+      const path = []; for (let c = b; c >= 0; c = from[c]) path.unshift(c);
+      return (routes[key] = path[0] === a ? path : [a, b]);
+    };
+    // Подъезд к зданию: ближайший узел улицы; если улица не вплотную — короткий заезд от двери.
+    const doors = {}, door = q => doors[q.x + ',' + q.y] || (doors[q.x + ',' + q.y] = door0(q)), door0 = q => { const n = near(q.x, q.y + 2), N = nodes[n], dx = Math.max(q.x - 7 - N.x, 0, N.x - q.x - 6), dy = Math.max(q.y - 15 - N.y, 0, N.y - q.y - 2); return { n, x: N.x, y: N.y, spur: Math.hypot(dx, dy) > 4 }; };
+    // редкие машины: от одного края карты до другого
+    const exits = []; nodes.forEach((n, i) => { if (n.e.length === 1 && (n.x <= 1 || n.x >= W - 2 || n.y >= H - 2)) exits.push(i); });
+    const cars = [];
+    for (let i = 0; i < 4 && exits.length > 1; i++) {
+      const a = exits[i % exits.length], b = exits[(i * 2 + 3) % exits.length]; if (a === b) continue;
+      const pts = route(a, b).map(n => nodes[n]), cum = [0];
+      for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y));
+      cars.push({ pts, cum, off: hash(i * 17 + 5) % 400, col: ['#c9777a', '#c9a23a', '#b9c6d2', '#6f9fc4', '#d9c9a3', '#8aa890'][i] });
+    }
+    return (nets[L.W] = { ter, dz, shore, segs, nodes, near, route, door, cars, P });
+  }
+
+  const SPRTOP = { shop: 3, diner: 4, gas: 3, pharmacy: 4, bowling: 4, truck: 5 };
   const grounds = {};
   // Земля по сезону: осенью рыжие деревья, зимой снег и лёд у берега, весной светлая зелень.
-  const TREES = { fall: [['#b55f24', '#e8823a'], ['#8f5f14', '#f2b134'], ['#5e2020', '#a83e48'], [PAL.M, PAL.m]], winter: [['#2f5f3c', '#e6edf3'], ['#3a4658', '#b9c6d2']], spring: [[PAL.M, '#4cc38a'], [PAL.M, PAL.m]], summer: [[PAL.M, PAL.m]] };
+  const TREES = { fall: [['#8f4a1c', '#d9762f'], ['#8f5f14', '#e0a32e'], ['#5e2020', '#a83e48'], [PAL.M, PAL.m]], winter: [['#2f5f3c', '#e6edf3'], ['#56606e', '#c9d4de']], spring: [[PAL.M, '#4cc38a'], [PAL.M, PAL.m], ['#a8628a', '#e9b4cf']], summer: [[PAL.M, PAL.m], ['#2a5536', '#4a8a56']] };
+  const DZCOL = [[72, 80, 94], [56, 86, 66], [66, 98, 62], [62, 100, 92], [100, 86, 64], [84, 104, 64], [46, 78, 58]];
+  const FIELDS = [[2, 60, 14, 12, 0], [21, 60, 17, 8, 1], [21, 69, 9, 5, 2], [150, 52, 16, 13, 1], [150, 71, 16, 9, 0]];
+  const HILLS = [[157, 90, 20, 7], [160, 106, 16, 6], [132, 82, 22, 7], [116, 80, 14, 5], [96, 92, 16, 6], [76, 114, 14, 5]];
   function ground(L, season) {
     season = TREES[season] ? season : 'summer';
     const key = L.W + season, winter = season === 'winter';
     if (grounds[key]) return grounds[key];
     const c = document.createElement('canvas');
     c.width = L.W; c.height = L.mapH;
-    const ctx = c.getContext('2d'), img = ctx.createImageData(L.W, L.mapH), u = L.u;
-    const zoneAt = (x, y) => { let best = null, bd = 1e9; for (const z in ZANCHOR) { const dx = x - ZANCHOR[z][0] * u, dy = y - ZANCHOR[z][1] * u, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = z; } } return best; };
-    const shore = x => Math.round((19 + 4 * Math.sin(x / (21 * u)) + 2 * Math.sin(x / (7 * u))) * u);
-    for (let y = 0; y < L.mapH; y++) for (let x = 0; x < L.W; x++) {
+    const ctx = c.getContext('2d'), W = L.W, H = L.mapH, img = ctx.createImageData(W, H), D = img.data, u = L.u, C = city(L), P = C.P;
+    const tint = col => winter ? col.map((v, j) => Math.round(v * 0.42 + [204, 214, 226][j] * 0.58)) : season === 'fall' ? [col[0] * 1.08 + 6, col[1] * 0.96, col[2] * 0.88] : season === 'spring' ? [col[0] * 0.95, col[1] * 1.07, col[2] * 0.98] : col;
+    const zc = DZCOL.map(tint);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, t = C.ter[i], h = hash((x >> 1) * 131 + y * 7919);
       let col;
-      const sh = shore(x);
-      if (y < sh) col = winter && y >= sh - 3 - (hash(x >> 1) % 3) ? [191, 225, 247] : (x + y * 3) % 11 === 0 ? [58, 124, 182] : [40, 98, 152];
-      else if (y < sh + 2) col = [206, 186, 132];
+      if (t === 1) {
+        const d = C.shore[x] - y;
+        col = winter && d <= 3 + h % 3 ? [191, 225, 247] : d <= 1 ? (h % 3 ? [112, 170, 214] : [191, 225, 247]) : d <= 3 + (x >> 2) % 2 ? [58, 124, 182] : y < 7 * u ? [34, 88, 140] : [40, 98, 152];
+        if (d > 3 && (x + y * 5) % 13 < 3 && y % 3 === 0) col = winter ? [70, 130, 180] : [58, 124, 182];
+      } else if (t === 2) col = winter ? [214, 222, 230] : h % 7 === 0 ? [190, 172, 128] : [217, 201, 163];
+      else if (t === 3) col = winter ? (h % 4 ? [150, 192, 224] : [191, 225, 247]) : (x + y * 3) % 9 === 0 ? [70, 136, 190] : [46, 108, 164];
+      else if (t === 4) col = winter ? [176, 188, 200] : h % 9 === 0 ? [122, 136, 150] : [139, 155, 171];
       else {
-        const z = zoneAt(x, y);
-        col = ZCOL[z];
-        if (zoneAt(x + 1, y) !== z || zoneAt(x, y + 1) !== z) col = col.map(v => v * 0.6);
-        else if (hash(x * 131 + y * 7919) % 9 === 0) col = col.map(v => v * 0.88);
-        if (winter) col = col.map((v, j) => Math.round(v * 0.5 + [196, 208, 220][j] * 0.5));
-        else if (season === 'fall') col = [col[0] * 1.08 + 6, col[1] * 0.97, col[2] * 0.9];
-        else if (season === 'spring') col = [col[0] * 0.96, col[1] * 1.06, col[2] * 0.98];
+        col = zc[C.dz[i]];
+        const k = h % 23; if (k === 0) col = col.map(v => v * 1.1); else if (k === 1 || k === 2) col = col.map(v => v * 0.9);
+        // берег реки и кромка песка темнее: вода читается без обводки
+        if ((x + 1 < W && C.ter[i + 1] === 3) || (x > 0 && C.ter[i - 1] === 3) || (y + 1 < H && C.ter[i + W] === 3) || (y > 0 && C.ter[i - W] === 3)) col = col.map(v => v * 0.72);
       }
-      const i = (y * L.W + x) * 4;
-      img.data[i] = col[0]; img.data[i + 1] = col[1]; img.data[i + 2] = col[2]; img.data[i + 3] = 255;
+      const o = i * 4; D[o] = col[0]; D[o + 1] = col[1]; D[o + 2] = col[2]; D[o + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);
-    // дороги от базы к клиентам
-    ctx.fillStyle = winter ? '#4a5565' : '#28313d';
-    for (const cl of G.CLIENTS) {
-      if (cl.branch) continue;
-      const p = L.pos({ client: cl.name, miles: cl.miles, zone: cl.zone });
-      const n = Math.max(Math.abs(p.x - L.hq.x), Math.abs(p.y - L.hq.y));
-      for (let i = 0; i <= n; i++) ctx.fillRect(Math.round(L.hq.x + (p.x - L.hq.x) * i / n), Math.round(L.hq.y + (p.y - L.hq.y) * i / n), 2, 2);
+    const R = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
+    const sh = (x, y, w, h) => R(x, y, w, h, 'rgba(8,12,24,.26)');
+    const SNOW = '#e6edf3', lights = [], smoke = [];
+    // занято: 1 вода и песок, 2 дорога, 3 постройка
+    const occ = new Uint8Array(W * H);
+    for (let i = 0; i < W * H; i++) if (C.ter[i]) occ[i] = 1;
+    const take = (x, y, w, h, v) => { for (let yy = Math.max(0, y); yy < Math.min(H, y + h); yy++) for (let xx = Math.max(0, x); xx < Math.min(W, x + w); xx++) if (!occ[yy * W + xx]) occ[yy * W + xx] = v || 3; };
+    const free = (x, y, w, h) => { if (x < 0 || y < 0 || x + w > W || y + h > H) return false; for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (occ[yy * W + xx]) return false; return true; };
+    const zat = (x, y) => C.dz[Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x))];
+
+    // поля за шоссе и холмы Акрона лежат под дорогами
+    const FCOL = winter ? [['#c9d4de', '#b9c6d2'], ['#d4dde6', '#c2ccd6'], ['#b9c0c4', '#a8aeb0']] : season === 'fall' ? [['#a8924a', '#94803e'], ['#7a8a4a', '#6c7a40'], ['#6b5a44', '#5e4e3c']] : [['#84904e', '#7a8648'], ['#5c8c52', '#54824a'], ['#6a6048', '#605640']];
+    for (const [fx, fy, fw, fh, k] of FIELDS) {
+      const x = P(fx), y = P(fy), w = P(fx + fw) - x, h = P(fy + fh) - y;
+      R(x, y, w, h, FCOL[k][0]);
+      if (k === 1) for (let xx = x + 1; xx < x + w; xx += 2) R(xx, y, 1, h, FCOL[k][1]); else for (let yy = y + 1; yy < y + h; yy += 2) R(x, yy, w, 1, FCOL[k][1]);
+      R(x, y + h, w, 1, 'rgba(8,12,24,.2)'); take(x - 1, y - 1, w + 2, h + 2, 4);
     }
-    // деревья
-    for (let i = 0; i < 46 * u * u; i++) {
-      const x = hash(i * 3 + 1) % (L.W - 4), y = hash(i * 3 + 2) % (L.mapH - 6);
-      if (y < shore(x) + 6) continue;
-      const z = zoneAt(x, y);
-      if (z === 'center' || (z === 'akron' && i % 2)) continue;
-      const tc = TREES[season][hash(i * 7 + 5) % TREES[season].length];
-      ctx.fillStyle = tc[0]; ctx.fillRect(x, y, 3, 3); ctx.fillStyle = tc[1]; ctx.fillRect(x, y, 2, 2); ctx.fillStyle = PAL.T; ctx.fillRect(x + 1, y + 3, 1, 1);
+    for (const [hx, hy, hw, hh] of HILLS) {
+      const cx = P(hx), by = P(hy), w = Math.round(hw * Math.max(1, u * 0.9)), h = hh;
+      for (let j = 0; j < h; j++) {
+        const half = Math.round(w / 2 * Math.sqrt(1 - Math.pow((h - 1 - j) / h, 2)));
+        R(cx - half, by - h + j, half * 2, 1, 'rgba(255,240,200,.10)');
+        R(cx + Math.round(half * 0.25), by - h + j, half - Math.round(half * 0.25), 1, 'rgba(8,12,24,.2)');
+        if (j < 2) R(cx - half + 1, by - h + j, Math.max(1, half - 1), 1, winter ? 'rgba(255,255,255,.5)' : 'rgba(255,240,200,.12)');
+      }
+      R(cx - (w >> 1) + 1, by, w, 1, 'rgba(8,12,24,.16)');
     }
-    for (const cl of G.CLIENTS) {
-      if (cl.late || cl.branch) continue;   // пришедших позже рисует drawScene: они есть не в каждой партии
-      const p = L.pos({ client: cl.name, miles: cl.miles, zone: cl.zone });
+
+    // улицы: сначала полотно, потом разметка шоссе; над водой — мосты
+    const road = new Uint8Array(W * H), RC = winter ? { h: '#5a6474', s: '#4c5666', l: '#b0a898' } : { h: '#3b4554', s: '#2c3440', l: '#8f7f62' };
+    const line = (s, fn) => { const n = Math.max(Math.abs(s.bx - s.ax), Math.abs(s.by - s.ay)) || 1; for (let i = 0; i <= n; i++) fn(Math.round(s.ax + (s.bx - s.ax) * i / n), Math.round(s.ay + (s.by - s.ay) * i / n), i); };
+    for (const t of ['l', 's', 'h']) for (const s of C.segs) {
+      if (s.t !== t) continue;
+      const w = RW[t], o = w >> 1;
+      line(s, (x, y) => { for (let yy = y - o; yy < y - o + w; yy++) for (let xx = x - o; xx < x - o + w; xx++) if (xx >= 0 && yy >= 0 && xx < W && yy < H) { road[yy * W + xx] = t === 'h' ? 3 : t === 's' ? 2 : 1; occ[yy * W + xx] = 2; } });
+    }
+    // точки одного цвета подряд красим одним прямоугольником: земля строится быстрее
+    for (let y = 0; y < H; y++) {
+      let run = null, rx = 0;
+      const flush = x => { if (run) R(rx, y, x - rx, 1, run); run = null; };
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x, r = road[i], wet = C.ter[i] === 3 || C.ter[i] === 1;
+        let col = null;
+        if (r) col = wet ? (r === 1 ? '#8a7a5c' : '#6c7888') : RC[r === 3 ? 'h' : r === 2 ? 's' : 'l'];
+        else if (!wet) { if (y > 0 && road[i - W] > 1 && !C.ter[i]) col = 'rgba(8,12,24,.2)'; }
+        // перила моста и тень на воде
+        else if ((x > 0 && road[i - 1]) || (x + 1 < W && road[i + 1]) || (y > 0 && road[i - W]) || (y + 1 < H && road[i + W])) col = '#b9c6d2';
+        else if (y > 1 && road[i - 2 * W]) col = 'rgba(8,12,24,.3)';
+        if (col !== run) { flush(x); run = col; rx = x; }
+      }
+      flush(W);
+    }
+    for (const s of C.segs) if (s.t === 'h') line(s, (x, y, i) => { if (i % 6 < 3) R(x, y, 1, 1, winter ? '#d9c9a3' : '#c9a23a'); });
+
+    // места клиентов и баз: площадка у дороги, постройки туда не лезут
+    const spots = G.CLIENTS.map(cl => [cl, cpos(L, cl)]).concat([[{ hq: 1 }, L.hq], [{ br: 1, late: 1 }, L.br]]);
+    for (const [cl, p] of spots) {
+      const d = C.door(p), hw = cl.hq ? 10 : 7;
+      R(p.x - hw, p.y - 3, hw * 2, 5, winter ? '#aab4c0' : '#4c5868'); R(p.x - hw, p.y + 1, hw * 2, 1, winter ? '#96a0ac' : '#3e4856');
+      if (!cl.hq) for (let xx = p.x - hw + 2; xx < p.x + hw - 1; xx += 3) R(xx, p.y, 1, 1, winter ? '#e6edf3' : '#8b9bab');
+      if (d.spur && !cl.late && !cl.branch) spur(ctx, p, d, winter);
+    }
+    // Постройка встаёт, если не задевает воду и дороги, а её подножие никем не занято; рисуется потом, от дальних к ближним.
+    // Высотка может стоять за зданием клиента и выглядывать над крышей, остальное клиентов не касается.
+    const draws = [];
+    const clear = (x, y, w, h, hard) => { if (x < 0 || y < 0 || x + w > W || y + h > H) return false; for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) { const v = occ[yy * W + xx]; if (v === 1 || v === 2 || v === 4 || (hard && v)) return false; } return true; };
+    const nearSpot = (x, top, w, by, tall) => spots.some(([cl, p]) => { const hw = cl.hq ? 11 : 8; return x < p.x + hw && x + w > p.x - hw && top < p.y + 4 && by > p.y - 16 && !(tall && by <= p.y - 5 && top <= p.y - 18); });
+    const placeB = (x, by, w, h, fh, pad, fn) => {
+      if (!clear(x - pad - 1, by - h - pad - 1, w + 2 * pad + 2, h + 2 * pad + 2) || !free(x - pad - 1, by - fh - pad, w + 2 * pad + 2, fh + 2 * pad + 1) || nearSpot(x - pad, by - h - pad, w + 2 * pad, by + pad, fh < h)) return false;
+      take(x - pad, by - fh - pad, w + 2 * pad, fh + 2 * pad + 1); draws.push([by, fn]); return true;
+    };
+    const placeT = (x, by, w, h, fn) => { if (!clear(x, by - h, w, h + 1, true) || nearSpot(x, by - h, w, by)) return false; take(x, by - 2, w, 2); draws.push([by, fn]); return true; };
+
+    // ---- постройки: приглушённые, мельче клиентов, свет слева сверху ----
+    const roofSnow = (x, y, w) => { if (winter) R(x, y, w, 1, SNOW); };
+    const tower = (x, by, w, h, s) => {
+      const cs = [['#5a6b80', '#44536a'], ['#4e5e74', '#3a485c'], ['#65758a', '#4c5b70'], ['#506680', '#3c4f66'], ['#6a6f84', '#4e5368']][s % 5];
+      R(x, by - h, w, h, cs[0]); R(x + w - 2, by - h, 2, h, cs[1]); R(x, by - h, w, 1, '#8494a8');
+      for (let yy = by - h + 2; yy < by - 1; yy += 2) for (let xx = x + 1; xx < x + w - 2; xx += 2) { const on = hash(s * 31 + xx * 7 + yy) % 3; R(xx, yy, 1, 1, on ? '#8fa6bd' : '#35425a'); if (on === 1) lights.push([xx, yy]); }
+      if (s % 3 === 0) R(x + 1 + s % 2, by - h - 2, 1, 2, '#8b9bab');
+      if (s % 4 === 1) R(x + 1, by - h - 1, w - 3, 1, cs[1]);
+      roofSnow(x, by - h, w); sh(x + w, by - 4, 2, 4); sh(x + 1, by, w + 1, 1);
+    };
+    const brick = (x, by, w, h, s) => {
+      const cs = [['#7d5446', '#5e3c32'], ['#73503f', '#573a2e'], ['#8a6250', '#684838'], ['#6e4a48', '#523636']][s % 4];
+      R(x, by - h, w, h, cs[0]); R(x + w - 1, by - h, 1, h, cs[1]); R(x, by - h, w, 1, '#3a2a2e');
+      for (let yy = by - h + 2; yy < by - 1; yy += 2) for (let xx = x + 1; xx < x + w - 1; xx += 2) { R(xx, yy, 1, 1, '#c2b08a'); if (hash(s * 13 + xx + yy * 5) % 2) lights.push([xx, yy]); }
+      R(x + (w >> 1), by - 2, 1, 2, '#2b2024');
+      roofSnow(x, by - h, w); sh(x + w, by - 3, 1, 3); sh(x + 1, by, w, 1);
+    };
+    const house = (x, by, s, plain) => {
+      const roofs = [['#a8604e', '#8a4a3c'], ['#6a6494', '#524c78'], ['#4f7f8c', '#3c6672'], ['#94743e', '#785c30'], ['#7d5446', '#5e3c32'], ['#5f7a5a', '#4a6246']], walls = ['#d2c8ac', '#bfb596', '#b4bec2', '#cdbfa6'];
+      const rf = plain ? [['#5a7fa0', '#46688a'], ['#a8604e', '#8a4a3c'], ['#8b9bab', '#6c7a88']][s % 3] : roofs[s % 6], wl = plain ? '#dfe6ea' : walls[(s >> 3) % 4];
+      R(x, by - 3, 5, 3, wl); R(x + 4, by - 3, 1, 3, '#9a9482'); R(x, by - 4, 5, 1, rf[1]); R(x, by - 5, 5, 1, rf[0]); R(x + 1, by - 6, 3, 1, rf[0]);
+      R(x + 1 + (s & 1) * 2, by - 2, 1, 2, '#3a2a2e'); R(x + 3 - (s & 1) * 2, by - 2, 1, 1, '#7fa6c0'); lights.push([x + 3 - (s & 1) * 2, by - 2]);
+      if (winter) { R(x, by - 5, 5, 1, SNOW); R(x + 1, by - 6, 3, 1, SNOW); }
+      sh(x + 5, by - 2, 1, 2); sh(x + 1, by, 5, 1);
+    };
+    const yard = (x, by, s) => {   // двор с забором вокруг домика
+      R(x - 1, by - 7, 8, 9, winter ? 'rgba(255,255,255,.18)' : 'rgba(150,200,110,.2)');
+      for (let xx = x - 1; xx < x + 7; xx += 2) R(xx, by + 1, 1, 1, '#b8ae90');
+      for (let yy = by - 7; yy < by + 2; yy += 2) R(s & 4 ? x + 6 : x - 1, yy, 1, 1, '#b8ae90');
+    };
+    const factory = (x, by, w, s) => {
+      const b = ['#6e6258', '#5c5650', '#75605a'][s % 3];
+      R(x, by - 6, w, 6, b); R(x + w - 2, by - 6, 2, 6, 'rgba(8,12,24,.25)');
+      for (let xx = x; xx + 2 < x + w; xx += 3) { R(xx, by - 7, 2, 1, '#8f867c'); R(xx, by - 8, 1, 1, '#8f867c'); if (winter) R(xx, by - 8, 1, 1, SNOW); }
+      for (let xx = x + 1; xx < x + w - 2; xx += 2) { R(xx, by - 4, 1, 1, '#b89a52'); lights.push([xx, by - 4]); }
+      R(x + 1, by - 2, 3, 2, '#3a3636');
+      const cx = x + w - 4; R(cx, by - 13, 2, 7, '#8a5f52'); R(cx, by - 13, 2, 1, '#c9d0d6'); R(cx, by - 10, 2, 1, '#c9d0d6'); R(cx + 1, by - 12, 1, 6, 'rgba(8,12,24,.25)');
+      smoke.push([cx, by - 14]); sh(x + w, by - 4, 2, 4); sh(x + 1, by, w + 1, 1);
+    };
+    const shed = (x, by, w, s) => { R(x, by - 4, w, 4, ['#7a8794', '#84807a', '#6f8088'][s % 3]); R(x, by - 4, w, 1, winter ? SNOW : '#a0acb8'); R(x + w - 1, by - 3, 1, 3, 'rgba(8,12,24,.25)'); R(x + 1, by - 2, 2, 2, '#3a4250'); sh(x + w, by - 2, 1, 2); sh(x + 1, by, w, 1); };
+    const barn = (x, by) => { R(x, by - 4, 6, 4, '#8f4a44'); R(x + 5, by - 4, 1, 4, '#6e3834'); R(x, by - 5, 6, 1, winter ? SNOW : '#b9ad8e'); R(x + 1, by - 6, 4, 1, winter ? SNOW : '#b9ad8e'); R(x + 2, by - 2, 2, 2, '#4a2a28'); R(x + 7, by - 7, 2, 7, '#aab4be'); R(x + 7, by - 8, 2, 1, winter ? SNOW : '#8b9bab'); R(x + 8, by - 7, 1, 7, '#8894a0'); sh(x + 9, by - 2, 1, 2); sh(x + 1, by, 9, 1); };
+    const tc = s => TREES[season][hash(s * 7 + 5) % TREES[season].length], TRUNK = '#4a3226';
+    const tree = (x, by, s) => {
+      const [c0, c1] = tc(s);
+      if (winter && s % 3) { R(x + 2, by - 6, 1, 6, '#5e5048'); R(x + 1, by - 5, 3, 1, '#5e5048'); R(x, by - 4, 1, 1, '#5e5048'); R(x + 4, by - 6, 1, 1, '#5e5048'); R(x + 1, by - 6, 1, 1, SNOW); R(x + 3, by - 5, 1, 1, SNOW); sh(x + 3, by - 1, 2, 1); return; }
+      R(x + 1, by - 7, 3, 1, c0); R(x, by - 6, 5, 3, c0); R(x + 1, by - 3, 3, 1, c0);
+      R(x + 1, by - 7, 2, 1, c1); R(x, by - 6, 3, 1, c1); R(x, by - 5, 2, 1, c1); R(x + 2, by - 4, 1, 1, c1);
+      R(x + 2, by - 2, 1, 2, TRUNK); sh(x + 3, by - 1, 3, 1);
+    };
+    const sapling = (x, by, s) => {
+      const [c0, c1] = tc(s);
+      if (winter && s % 3) { R(x + 1, by - 4, 1, 4, '#5e5048'); R(x, by - 3, 3, 1, '#5e5048'); R(x, by - 4, 1, 1, SNOW); sh(x + 2, by - 1, 1, 1); return; }
+      R(x, by - 4, 3, 2, c0); R(x + 1, by - 5, 1, 1, c1); R(x, by - 4, 2, 1, c1); R(x + 1, by - 2, 1, 2, TRUNK); sh(x + 2, by - 1, 2, 1);
+    };
+    const bush = (x, by, s) => { const [c0, c1] = tc(s); R(x, by - 2, 3, 2, c0); R(x, by - 2, 2, 1, winter ? SNOW : c1); };
+
+    // ---- приметы районов ----
+    // Центр: площадь с фонтаном
+    { const x = P(82), y = P(30) + 1, w = P(95) - x, h = Math.max(7, P(38) - y);
+      if (clear(x, y, w, h)) {
+        R(x, y, w, h, winter ? '#b4bec8' : '#8490a2'); for (let yy = y; yy < y + h; yy += 2) for (let xx = x + (yy & 2 ? 1 : 0); xx < x + w; xx += 4) R(xx, yy, 1, 1, winter ? '#c6d0da' : '#909cae');
+        R(x, y + h, w, 1, 'rgba(8,12,24,.2)');
+        const fx = x + (w >> 1) - 2, fy = y + (h >> 1) - 1; R(fx, fy, 5, 3, '#c9d4de'); R(fx + 1, fy - 1, 3, 5, '#c9d4de'); R(fx + 1, fy, 3, 3, winter ? '#bfe1f7' : '#5aa9e6'); R(fx + 2, fy + 1, 1, 1, '#e6edf3');
+        take(x, y, w, h);
+        sapling(x + 1, y + 5, 3); sapling(x + w - 4, y + 5, 4);
+      } }
+    // Берег Эри: порт на причале, маяк, пляж с зонтиками
+    { const x0 = P(35), x1 = P(50), y0 = Math.round(12 * u);
+      R(x0, y0, x1 - x0 + 1, 1, '#5c6b7a'); R(x0, y0, 1, C.shore[x0] - y0, '#5c6b7a');
+      const boxes = ['#a85a48', '#4a7a9a', '#b99a4a', '#5f8a6a'];
+      for (let i = 0; i < 8; i++) { const bx = x0 + 3 + (i % 4) * 4, byy = y0 + 4 + (i >> 2) * 3; R(bx, byy, 3, 2, boxes[(i * 3 + (i >> 2)) % 4]); R(bx, byy + 1, 3, 1, 'rgba(8,12,24,.25)'); }
+      for (const cx of [x0 + 5, x0 + 12]) { R(cx, y0 - 5, 1, 7, '#c9861f'); R(cx - 3, y0 - 5, 7, 1, '#c9861f'); R(cx - 3, y0 - 4, 1, 2, '#3a4250'); R(cx + 2, y0 - 6, 1, 1, '#c9861f'); }
+      shed(x1 - 9, C.shore[x1 - 5] + 1, 7, 1);
+      // сухогруз у причала
+      const sx = x0 + 1, sy = y0 - 4; R(sx, sy, 15, 3, '#7a3a40'); R(sx + 1, sy + 3, 13, 1, '#2b2430'); R(sx + 10, sy - 3, 4, 3, '#dfe6ea'); R(sx + 11, sy - 2, 2, 1, '#3e5468'); R(sx + 11, sy - 5, 1, 2, '#e8823a'); R(sx + 2, sy - 1, 3, 1, '#4a7a9a'); R(sx + 6, sy - 1, 3, 1, '#b99a4a');
+      // маяк на мысу причала
+      const lx = x1 - 2, ly = y0 + 1; R(lx - 1, ly - 2, 5, 2, '#5c6b7a'); R(lx, ly - 9, 3, 7, '#e6edf3'); R(lx, ly - 7, 3, 1, '#c8474c'); R(lx, ly - 4, 3, 1, '#c8474c'); R(lx + 2, ly - 9, 1, 7, 'rgba(8,12,24,.2)'); R(lx - 1, ly - 10, 5, 1, '#3a4250'); R(lx, ly - 12, 3, 2, '#fbe08a'); R(lx + 1, ly - 13, 1, 1, '#c8474c');
+      c.beacon = [lx + 1, ly - 11];
+      const um = ['#e5696b', '#e6edf3', '#f2b134', '#5aa9e6'];
+      if (!winter) for (let i = 0, xx = P(6); xx < P(29); xx += 5 + hash(i) % 3, i++) { const yy = C.shore[xx] + 2 + hash(i * 5 + 1) % 2; if (C.ter[yy * W + xx] !== 2 || occ[yy * W + xx] > 1) continue; R(xx - 1, yy - 2, 3, 1, um[i % 4]); R(xx, yy - 3, 1, 1, um[i % 4]); R(xx, yy - 1, 1, 2, '#8a7a5c'); R(xx + 1, yy + 1, 2, 1, 'rgba(8,12,24,.2)'); }
+      // дощатый пирс
+      const px = P(27), py = C.shore[px]; R(px, py - 8, 2, 10, '#8a5a3c'); for (let yy = py - 8; yy < py + 2; yy += 2) R(px, yy, 2, 1, '#a8744e'); R(px - 1, py - 8, 4, 1, '#8a5a3c'); R(px + 3, py - 6, 2, 1, '#e6edf3'); R(px + 3, py - 5, 3, 1, '#a85a48');
+    }
+    // Ист-Сайд: парк с прудом
+    { const x = P(126), y = P(31), w = P(141) - x, h = P(45) - y;
+      if (clear(x, y, w, h)) {
+        R(x, y, w, h, winter ? 'rgba(255,255,255,.2)' : 'rgba(140,210,120,.22)');
+        const cx = x + (w >> 1), cy = y + (h >> 1);
+        R(x, cy, w, 1, winter ? '#c9d4de' : '#b9a878'); R(cx, y, 1, h, winter ? '#c9d4de' : '#b9a878');
+        const px = x + 2, py = cy + 2, pw = Math.max(5, (w >> 1) - 4); R(px, py, pw, 3, winter ? '#bfe1f7' : '#4a90c8'); R(px + 1, py - 1, pw - 2, 5, winter ? '#bfe1f7' : '#4a90c8'); R(px + 1, py, 2, 1, '#8cc4ee');
+        R(cx + 3, y + 2, 3, 3, '#dfe6ea'); R(cx + 3, y + 1, 3, 1, '#a8604e'); R(cx + 4, y + 3, 1, 2, '#5c6b7a');
+        take(px - 1, py - 2, pw + 2, 7); take(cx + 2, y, 5, 6); take(x, cy, w, 1); take(cx, y, 1, h);
+        for (let i = 0; i < 14; i++) { const tx = x + hash(i * 3 + 90) % (w - 5), ty = y + 7 + hash(i * 3 + 91) % (h - 7); placeT(tx, ty, 5, 7, () => tree(tx, ty, i + 40)); }
+        take(x, y, w, h);
+      } }
+
+    // ---- дома вдоль улиц ----
+    const lot = (z, s) => {
+      const r = s % 10;
+      if (z === 0) return { w: 5 + s % 3, h: 8 + (s >> 3) % 8, k: 'tower' };
+      if (z === 1) return r < 8 ? { w: 6 + s % 4, h: 5 + (s >> 3) % 3, k: 'brick' } : null;
+      if (z === 2) return r < 8 ? { w: 5, h: 6, k: 'house', pad: 2 } : null;
+      if (z === 3) return r < 5 ? { w: 5, h: 6, k: 'cot', pad: 1 } : null;
+      if (z === 4) return r < 3 ? { w: 11 + s % 3, h: 13, k: 'factory' } : r < 6 ? { w: 6 + s % 3, h: 4, k: 'shed' } : r < 9 ? { w: 5, h: 6, k: 'house', pad: 1 } : null;
+      if (z === 5) return r < 2 ? { w: 9, h: 8, k: 'barn' } : null;
+      return null;
+    };
+    let serial = 0;
+    const put1 = (b, x, by, s) => {
+      const pad = b.pad || 0;
+      return placeB(x, by, b.w, b.h, b.k === 'tower' ? 4 : b.k === 'factory' ? 7 : b.h, pad, () => {
+      if (b.k === 'tower') tower(x, by, b.w, b.h, s); else if (b.k === 'brick') brick(x, by, b.w, b.h, s); else if (b.k === 'factory') factory(x, by, b.w, s); else if (b.k === 'shed') shed(x, by, b.w, s); else if (b.k === 'barn') barn(x, by);
+      else { if (b.k === 'house' && pad > 1) yard(x, by, s); house(x, by, s, b.k === 'cot'); }
+      });
+    };
+    for (const [i, fx, fy] of [[0, 112, 113], [1, 126, 112], [2, 150, 103], [3, 128, 88], [4, 112, 94], [5, 158, 96], [6, 134, 106], [7, 150, 90], [8, 116, 88], [9, 131, 78]]) put1({ w: 11 + i % 3, h: 13, k: 'factory' }, P(fx), P(fy), i + 1);
+    for (const sg of C.segs) {
+      const hor = sg.ay === sg.by, ver = sg.ax === sg.bx; if (!hor && !ver) continue;
+      const o = (RW[sg.t] >> 1) + 2, a = hor ? Math.min(sg.ax, sg.bx) : Math.min(sg.ay, sg.by), e = hor ? Math.max(sg.ax, sg.bx) : Math.max(sg.ay, sg.by);
+      for (const side of [-1, 1]) for (let t = a + 2; t < e - 3;) {
+        const s = hash(++serial * 2654435 + 11), x0 = hor ? t : sg.ax, y0 = hor ? sg.ay : t, b = lot(zat(hor ? x0 : x0 + side * (o + 3), hor ? y0 + side * (o + 3) : y0), s);
+        if (!b) { t += 4 + s % 4; continue; }
+        const x = hor ? t : side < 0 ? sg.ax - o - b.w + 1 - (b.pad || 0) : sg.ax + o + (b.pad || 0), by = hor ? (side < 0 ? sg.ay - o + 1 - (b.pad || 0) : sg.ay + o + b.h + (b.pad || 0)) : t + b.h;
+        if (put1(b, x, by, s)) t += (hor ? b.w : b.h) + 1 + 2 * (b.pad || 0) + (b.k === 'tower' || b.k === 'brick' ? s % 2 : 1 + s % 3); else t += 2;
+      }
+    }
+    // ---- середина кварталов и зелень ----
+    for (let y = 8; y < H; y += 3) for (let x = 1; x < W - 5; x += 3) {
+      const s = hash(x * 7349 + y * 92821 + 3), z = zat(x + 2, y - 2), r = s % 100, xx = x + (s >> 8) % 2, yy = y + (s >> 10) % 2;
+      if (z === 0) { if (r < 60) put1({ w: 4 + s % 4, h: 8 + (s >> 3) % 9, k: 'tower' }, xx, yy, s); else if (r < 72) placeT(xx, yy, 3, 5, () => sapling(xx, yy, s)); continue; }
+      if (z === 1 && r < 22) { if (put1({ w: 6 + s % 3, h: 5 + (s >> 3) % 2, k: 'brick' }, xx, yy, s)) continue; }
+      if (z === 2 && r < 45) { if (put1({ w: 5, h: 6, k: 'house', pad: 2 }, xx, yy, s) || put1({ w: 5, h: 6, k: 'house', pad: 1 }, xx, yy, s)) continue; }
+      if (z === 4 && r < 8) { if (put1({ w: 5, h: 6, k: 'house', pad: 1 }, xx, yy, s)) continue; }
+      const dens = [0, 30, 26, 30, 14, 10, 78][z];
+      if (r >= 100 - dens) {
+        const big = (s >> 12) % 3 > 0 || z === 6;
+        if (!big || !placeT(xx, yy, 5, 7, () => tree(xx, yy, s))) placeT(xx, yy, 3, 5, () => sapling(xx, yy, s));
+      } else if (r < 6 && z !== 0) placeT(xx, yy, 3, 2, () => bush(xx, yy, s));
+    }
+    draws.sort((a, b) => a[0] - b[0]).forEach(d => d[1]());
+    // фонари вдоль улиц: днём столбик, вечером светят
+    const lamps = [];
+    C.nodes.forEach((n, i) => { if (i % 5 || !n.e.length || n.e[0].t === 'l') return; const hor = Math.abs(C.nodes[n.e[0].to].x - n.x) > Math.abs(C.nodes[n.e[0].to].y - n.y), o = (RW[n.e[0].t] >> 1) + 1, lx = hor ? n.x : n.x - o, ly = hor ? n.y - o : n.y; if (lx < 1 || ly < 2 || C.ter[ly * W + lx] || road[ly * W + lx]) return; lamps.push([lx, ly]); R(lx, ly - 1, 1, 2, '#1a222d'); R(lx, ly - 2, 1, 1, '#b9c6d2'); });
+
+    for (const [cl, p] of spots) {
+      if (cl.hq || cl.late || cl.branch) continue;   // пришедших позже рисует drawScene: они есть не в каждой партии
+      sh(p.x + 6, p.y - 5, 2, 5); sh(p.x - 5, p.y, 12, 1);
       put(ctx, SPR[cl.kind], p.x - 6, p.y - 14);
+      if (winter && SPRTOP[cl.kind]) R(p.x - 6, p.y - 14 + SPRTOP[cl.kind], 12, 1, SNOW);
     }
+    R(L.hq.x - 2, L.hq.y + 1, 5, 1, PAL.y);
+    // вечерние огни одной картинкой: окна и фонари
+    const n = document.createElement('canvas'); n.width = W; n.height = H;
+    const nx = n.getContext('2d');
+    nx.fillStyle = 'rgba(251,224,138,.16)'; for (const [x, y] of lamps) { nx.fillRect(x - 2, y - 3, 5, 5); nx.fillRect(x - 1, y - 4, 3, 7); nx.fillRect(x - 3, y - 2, 7, 3); }
+    nx.fillStyle = '#fbe08a'; for (const [x, y] of lamps) nx.fillRect(x, y - 2, 1, 1);
+    nx.fillStyle = '#f2c14e'; for (const [x, y] of lights) nx.fillRect(x, y, 1, 1);
+    c.night = n; c.smoke = smoke;
     return (grounds[key] = c);
+  }
+  // Заезд от улицы к двери здания.
+  function spur(ctx, p, d, winter) {
+    ctx.fillStyle = winter ? '#4c5666' : '#2c3440';
+    // уголком: вдоль фасада до улицы, потом по прямой к ней — два прямоугольника
+    const y = p.y + 1, x0 = Math.min(p.x, d.x), y0 = Math.min(y, d.y);
+    ctx.fillRect(x0, y, Math.abs(d.x - p.x) + 2, 2); ctx.fillRect(d.x, y0, 2, Math.abs(d.y - y) + 2);
   }
 
   // Кто где стоит. Возвращает список { p, x, y, pose, where } — нужен и рисованию, и странице (зоны касания).
@@ -458,9 +785,11 @@
     for (const p of snap.staff) {
       const trips = rep.trips.filter(t => t.tech === p.id && t.res !== 'part');
       if (!trips.length) continue;
-      const h = L.home(p), pts = [{ x: h.x, y: h.y }];
-      for (const t of trips) { const q = L.pos(t); pts.push({ x: q.x, y: q.y, stop: t }); }
-      pts.push({ x: h.x, y: h.y });
+      const C = city(L), hn = C.door(L.home(p)).n, pts = [{ x: C.nodes[hn].x, y: C.nodes[hn].y }];
+      let at = hn;
+      const drive = (to, stop, q) => { const path = C.route(at, to); for (let i = 1; i < path.length; i++) pts.push({ x: C.nodes[path[i]].x, y: C.nodes[path[i]].y }); if (stop) { if (path.length < 2) pts.push({ x: C.nodes[to].x, y: C.nodes[to].y }); const e = pts[pts.length - 1]; e.stop = stop; e.mx = q.x; e.my = q.y; } at = to; };
+      for (const t of trips) { const q = L.pos(t); drive(C.door(q).n, t, q); }
+      drive(hn);
       const cum = [0];
       for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y) + (pts[i].stop ? 14 : 0));
       const total = cum[cum.length - 1];
@@ -473,27 +802,28 @@
   function drawAnim(ctx, L, anim) {
     for (const v of anim.vans) {
       const d = anim.u * v.total;
-      let x = v.pts[0].x, y = v.pts[0].y, dir = 1;
+      let x = v.pts[0].x, y = v.pts[0].y, dir = 1, vert = 0;
       for (let i = 1; i < v.pts.length; i++) {
         const a = v.pts[i - 1], b = v.pts[i], wait = b.stop ? 14 : 0, seg = v.cum[i] - v.cum[i - 1] - wait;
         if (d >= v.cum[i]) { x = b.x; y = b.y; continue; }
         const k = Math.min(1, (d - v.cum[i - 1]) / Math.max(1, seg));
-        x = a.x + (b.x - a.x) * k; y = a.y + (b.y - a.y) * k; dir = b.x >= a.x ? 1 : -1;
+        x = a.x + (b.x - a.x) * k; y = a.y + (b.y - a.y) * k; dir = b.x >= a.x ? 1 : -1; vert = Math.abs(b.y - a.y) > Math.abs(b.x - a.x) ? (b.y > a.y ? 1 : -1) : 0;
         break;
       }
       for (let i = 1; i < v.pts.length - 1; i++) {
         const b = v.pts[i], arrive = v.cum[i] - 14;
-        if (d < arrive) continue;
-        const t = b.stop, sx = b.x - 4, sy = b.y - 25;
+        if (!b.stop || d < arrive) continue;
+        const t = b.stop, sx = b.mx - 4, sy = b.my - 25;
         ctx.fillStyle = PAL.K; ctx.fillRect(sx - 1, sy - 1, 9, 9);
         put(ctx, t.res === 'ok' ? SPR.ok7 : t.res === 'fail' ? SPR.fail7 : SPR.go7, sx, sy);
         const age = d - arrive;
-        if (t.res === 'ok' && age < 30) { const str = '+' + t.pay, tx = Math.max(1, Math.min(L.W - str.length * 4 - 1, b.x - str.length * 2)), ty = sy - 8 - Math.round(age / 4); ctx.fillStyle = PAL.K; ctx.fillRect(tx - 1, ty - 1, str.length * 4 + 1, 7); text(ctx, str, tx, ty, PAL.n); }
+        if (t.res === 'ok' && age < 30) { const str = '+' + t.pay, tx = Math.max(1, Math.min(L.W - str.length * 4 - 1, b.mx - str.length * 2)), ty = sy - 8 - Math.round(age / 4); ctx.fillStyle = PAL.K; ctx.fillRect(tx - 1, ty - 1, str.length * 4 + 1, 7); text(ctx, str, tx, ty, PAL.n); }
       }
       if (anim.u < 1) {
-        const vx = Math.round(x) - 5, vy = Math.round(y) - 6;
-        put(ctx, SPR.car, vx, vy, dir < 0 ? 11 : 0);
-        ctx.fillStyle = look(v.p).shirt[0]; ctx.fillRect(vx + (dir < 0 ? 5 : 2), vy - 1, 4, 1);
+        // фургон повёрнут по ходу: вбок, от нас (вверх по карте) или к нам
+        ctx.fillStyle = 'rgba(8,12,24,.3)';
+        if (vert) { const vx = Math.round(x) - 3, vy = Math.round(y) - 5; ctx.fillRect(vx + 1, vy + 8, 6, 1); put(ctx, vert < 0 ? SPR.carU : SPR.carD, vx, vy); ctx.fillStyle = look(v.p).shirt[0]; ctx.fillRect(vx + 2, vy - 1, 3, 1); }
+        else { const vx = Math.round(x) - 5, vy = Math.round(y) - 5; ctx.fillRect(vx + 1, vy + 7, 10, 1); put(ctx, SPR.car, vx, vy, dir < 0 ? 11 : 0); ctx.fillStyle = look(v.p).shirt[0]; ctx.fillRect(vx + (dir < 0 ? 5 : 2), vy - 1, 4, 1); }
       }
     }
   }
@@ -511,14 +841,14 @@
     ctx.translate(dx - 64, dy - 64); ctx.fillStyle = ctx.createPattern(im, 'repeat'); ctx.fillRect(0, 0, L.W + 64, L.mapH + 64); ctx.restore();
   }
 
-  // Место здания клиента из списка CLIENTS (L.pos ждёт заявку с полем client).
-  const cpos = (L, c) => L.pos({ client: c.name, miles: c.miles, zone: c.zone });
   // Свет дня в показе: тёплое утро, к вечеру сумерки и огни в окнах.
   function drawLight(ctx, L, u, s) {
     if (u < 0.2) { ctx.fillStyle = 'rgba(255,176,84,' + (0.2 * (1 - u / 0.2)).toFixed(3) + ')'; ctx.fillRect(0, 0, L.W, L.mapH); }
     if (u <= 0.68) return;
     const k = Math.min(1, (u - 0.68) / 0.3);
     ctx.fillStyle = 'rgba(20,18,58,' + (0.42 * k).toFixed(3) + ')'; ctx.fillRect(0, 0, L.W, L.mapH);
+    const gr = ground(L, G.seasonOf(s.day).id);
+    if (gr.night) { ctx.globalAlpha = Math.min(1, k * 1.6); ctx.drawImage(gr.night, 0, 0); ctx.globalAlpha = 1; }
     if (k < 0.45) return;
     ctx.fillStyle = PAL.y;
     for (const c of G.CLIENTS) { if (!G.clientOn(s, c)) continue; const q = cpos(L, c); ctx.fillRect(q.x - 3, q.y - 5, 1, 2); ctx.fillRect(q.x + 2, q.y - 5, 1, 2); }
@@ -526,27 +856,59 @@
     if (s.branch) ctx.fillRect(L.br.x + 2, L.br.y - 6, 2, 2);
   }
 
+  // Жизнь города поверх готовой земли: волны, лодка, огонь маяка, машины, дым труб. Только то, что движется.
+  let boatC = null;
+  // Парусник со следом — одной картинкой.
+  function boat() {
+    if (boatC) return boatC;
+    boatC = document.createElement('canvas'); boatC.width = 11; boatC.height = 8;
+    const x = boatC.getContext('2d'), R = (a, b, w, h, c) => { x.fillStyle = c; x.fillRect(a + 4, b + 3, w, h); };
+    R(-4, 4, 3, 1, '#8cc4ee'); R(0, 3, 7, 1, '#e6edf3'); R(1, 4, 5, 1, '#8a5a3c'); R(3, -3, 1, 6, '#5c3b28'); R(4, -2, 2, 4, '#e6edf3'); R(4, -3, 1, 1, '#e6edf3'); R(6, 0, 1, 2, '#e6edf3'); R(1, 0, 2, 2, '#e5696b');
+    return boatC;
+  }
+  function drawLife(ctx, L, C, gr, f, winter) {
+    const W = L.W, R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+    ctx.fillStyle = winter ? '#bfe1f7' : '#8cc4ee';
+    for (let i = 0; i < 3; i++) { const x = (i * 61 + f * 2) % W, y = 2 + (i * 5) % Math.max(3, Math.round(11 * L.u)); if (C.ter[y * W + x] === 1) ctx.fillRect(x, y, 3 - i % 2, 1); }
+    if (!winter) {   // парусник идёт вдоль берега, за ним след
+      const bx = (f + 40) % (W + 30) - 12, by = Math.round(5 * L.u) + (f >> 3) % 2;
+      ctx.drawImage(boat(), bx - 4, by - 3);
+    }
+    if (gr.beacon && f % 4 < 2) { const [x, y] = gr.beacon; R(f % 8 < 4 ? x - 5 : x - 1, y, 7, 1, '#fff6c8'); }
+    if (gr.smoke.length) {   // дым всех труб — одна картинка на каждую из девяти фаз, рисуется при первой надобности
+      const ph = f % 9, fr = gr.smokeF || (gr.smokeF = []);
+      if (!fr[ph]) {
+        let x0 = 1e9, x1 = 0, y0 = 1e9, y1 = 0; for (const [x, y] of gr.smoke) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 8); y0 = Math.min(y0, y - 9); y1 = Math.max(y1, y + 2); }
+        const sc = document.createElement('canvas'); sc.width = x1 - x0; sc.height = y1 - y0; const sx = sc.getContext('2d');
+        for (const [x, y] of gr.smoke) for (let j = 0; j < 3; j++) { const k = (ph + j * 3 + x) % 9; sx.fillStyle = k > 5 ? 'rgba(200,208,216,.4)' : 'rgba(200,208,216,.75)'; sx.fillRect(x - x0 + (k >> 1), y - y0 - k, k > 5 ? 3 : 2, 2); }
+        fr[ph] = [sc, x0, y0];
+      }
+      ctx.drawImage(fr[ph][0], fr[ph][1], fr[ph][2]);
+    }
+    for (const c of C.cars) {
+      const total = c.cum[c.cum.length - 1], d = (f * 2 + c.off) % (total + 120);
+      if (d >= total) continue;
+      let i = 1; while (c.cum[i] < d) i++;
+      const a = c.pts[i - 1], b = c.pts[i], k = (d - c.cum[i - 1]) / Math.max(1, c.cum[i] - c.cum[i - 1]), x = Math.round(a.x + (b.x - a.x) * k), y = Math.round(a.y + (b.y - a.y) * k);
+      if (Math.abs(b.x - a.x) >= Math.abs(b.y - a.y)) { const r = b.x > a.x, yy = y + (r ? 0 : -2); R(x - 2, yy, 4, 2, c.col); R(r ? x : x - 1, yy, 1, 1, '#1a222d'); }
+      else { const dn = b.y > a.y, xx = x + (dn ? -2 : 0); R(xx, y - 2, 2, 4, c.col); R(xx, dn ? y : y - 1, 2, 1, '#1a222d'); }
+    }
+  }
+
   function drawScene(ctx, L, s, f, anim) {
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(ground(L, G.seasonOf(s.day).id), 0, 0);
-    // блики на озере
-    ctx.fillStyle = '#8cc4ee';
-    for (let i = 0; i < 7; i++) { const x = (i * 41 + f * 2) % L.W, y = 2 + (i * 5) % Math.max(3, Math.round(12 * L.u)); ctx.fillRect(x, y, 3, 1); }
+    const season = G.seasonOf(s.day).id, gr = ground(L, season), C = city(L);
+    ctx.drawImage(gr, 0, 0);
+    drawLife(ctx, L, C, gr, f, season === 'winter');
+    const lotOf = (q, late) => { const d = C.door(q); if (d.spur) spur(ctx, q, d, season === 'winter'); if (!late) { ctx.fillStyle = 'rgba(8,12,24,.26)'; ctx.fillRect(q.x + 6, q.y - 5, 2, 5); } };
     // здания клиентов по контрактам стоят, пока есть заявка
     const extra = (anim ? anim.vans.flatMap(v => v.pts.filter(p => p.stop).map(p => p.stop)) : []).concat(s.tickets);
-    for (const t of extra) if (t.contract && !G.CLIENTS.some(c => c.name === t.client)) { const q = L.pos(t); put(ctx, SPR[CONTRACT_KIND[t.contract] || 'factory'], q.x - 6, q.y - 14); }
+    for (const t of extra) if (t.contract && !G.CLIENTS.some(c => c.name === t.client)) { const q = L.pos(t); lotOf(q); put(ctx, SPR[CONTRACT_KIND[t.contract] || 'factory'], q.x - 6, q.y - 14); }
     // клиенты, пришедшие позже; тот, кто ещё только просится, стоит полупрозрачным
     // мастерская в Акроне: дороги к соседям и само здание; пока её только предлагают — мерцает
     if (s.branch || s.branchTold) {
       const b = L.br;
-      if (s.branch) {
-        ctx.fillStyle = G.seasonOf(s.day).id === 'winter' ? '#4a5565' : '#28313d';
-        for (const c of G.CLIENTS) {
-          if (c.zone !== 'akron' || !G.clientOn(s, c)) continue;
-          const q = cpos(L, c), n = Math.max(Math.abs(q.x - b.x), Math.abs(q.y - b.y));
-          for (let i = 0; i <= n; i += 2) ctx.fillRect(Math.round(b.x + (q.x - b.x) * i / n), Math.round(b.y + (q.y - b.y) * i / n), 2, 2);
-        }
-      } else ctx.globalAlpha = f % 4 < 2 ? 0.35 : 0.6;
+      if (s.branch) lotOf(b, true); else ctx.globalAlpha = f % 4 < 2 ? 0.35 : 0.6;
       put(ctx, SPR.br, b.x - 6, b.y - 14);
       ctx.globalAlpha = 1;
       if (s.branch) { ctx.fillStyle = PAL.y; ctx.fillRect(b.x - 2, b.y + 1, 5, 1); }
@@ -556,7 +918,7 @@
       const on = G.clientOn(s, c), ask = !on && s.leadOffer && s.leadOffer.name === c.name;
       if (!on && !ask) continue;
       const q = cpos(L, c);
-      if (ask) ctx.globalAlpha = f % 4 < 2 ? 0.45 : 0.7;
+      if (ask) ctx.globalAlpha = f % 4 < 2 ? 0.45 : 0.7; else lotOf(q, true);
       put(ctx, SPR[c.kind], q.x - 6, q.y - 14);
       ctx.globalAlpha = 1;
     }
@@ -569,8 +931,7 @@
       else { ctx.fillStyle = PAL.r; ctx.fillRect(hx, hy, 2, 3); ctx.fillRect(hx + 3, hy, 2, 3); ctx.fillRect(hx + 1, hy + 1, 3, 3); ctx.fillRect(hx + 2, hy + 4, 1, 1); ctx.fillStyle = PAL.w; ctx.fillRect(hx, hy, 1, 1); }
     }
     const hq = SPR['hq' + s.office], hw = s.office === 2 ? 18 : 14;
-    put(ctx, hq, L.hq.x - (hw >> 1), L.hq.y - 14);
-    ctx.fillStyle = PAL.y; ctx.fillRect(L.hq.x - 2, L.hq.y + 1, 5, 1);
+    put(ctx, hq, L.hq.x - (hw >> 1), L.hq.y - 14);   // жёлтая черта у ворот базы уже на земле (ground)
     const busy = anim ? anim.vans.map(v => v.p.id) : [];
     const ppl = place(L, s).filter(w => !busy.includes(w.p.id)), fig = w => drawFigure(ctx, w.p, w.x, w.y, { f: f + w.p.id, pose: w.pose });
     ppl.filter(w => w.where === 'map').forEach(fig);
