@@ -98,6 +98,9 @@ summary{cursor:pointer;padding:10px 0;font-weight:600}
 #kmCard label{margin:0}#kmCard #kmHint{margin:8px 0 0}#kmCard .actions button{flex:1 1 auto}
 .slim{padding:0 14px;margin-bottom:6px}.slim summary{display:flex;flex-wrap:wrap;gap:0 10px;justify-content:space-between}.slim summary .muted{font-weight:400;margin-left:auto}.slim summary::after{content:'';width:8px;height:8px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);align-self:center;margin:-4px 4px 0 2px}.slim[open] summary::after{transform:rotate(225deg);margin-top:4px}.slim[open]{padding-bottom:14px}.slim>span{display:block}
 #carMore{margin-top:18px}
+#money{margin:14px 0 10px;padding:4px 14px}#money[open]{padding-bottom:14px}#money #chart{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.pics{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}.pic{padding:0;border-color:var(--line);overflow:hidden;line-height:0}.pic .photo{width:76px;height:76px;object-fit:cover;margin:0;border-radius:0}
+#view{width:min(96vw,1000px);padding:10px}#view img{display:block;max-width:100%;max-height:calc(92vh - 100px);max-height:calc(92dvh - 100px);margin:0 auto;border-radius:10px}#view .actions{align-items:center}#viewClose{margin-left:auto}
 #sum:not([hidden]){display:flex;flex-wrap:wrap;gap:2px 16px}
 #peek{margin:0 0 12px;border-top:1px solid var(--line)}#peek .row{padding:8px 0;border-bottom:1px solid var(--line)}#carMore summary{color:var(--muted);font-size:15px}
 .chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
@@ -128,7 +131,7 @@ header,nav,footer,.noprint,dialog{display:none!important}
 </style>
 </head>
 <body>
-<div class="wrap"><header><a href="./" id="home">Гараж</a><button class="small" id="theme" type="button"></button><span class="ver">v2.2</span></header></div>
+<div class="wrap"><header><a href="./" id="home">Гараж</a><button class="small" id="theme" type="button"></button><span class="ver">v2.3</span></header></div>
 <nav aria-label="Разделы"><div class="wrap" role="tablist">
 <button role="tab" data-tab="due" aria-selected="true">Что пора</button>
 <button role="tab" data-tab="log" aria-selected="false">Журнал</button>
@@ -177,14 +180,18 @@ header,nav,footer,.noprint,dialog{display:none!important}
 
 <section id="log" hidden>
 <h2 id="logTitle">Журнал</h2>
-<div class="actions"><button class="main" id="addLog">Записать работу или расход</button><button id="addFuel">Заправка</button></div>
-<p id="total" class="muted" style="margin-top:12px"></p>
-<div class="card" id="stats" hidden></div>
-<div class="card chart" id="chart" hidden></div>
-<p><button class="small" id="report" hidden>Отчёт о машине для себя или покупателя</button></p>
+<div class="actions"><button class="main" id="addLog">Записать работу</button><button id="addFuel">Заправка</button></div>
+<p id="noLog" class="muted" style="margin-top:12px">Записей пока нет. Запишите последнюю работу по чеку или по памяти: от неё посчитается следующий срок.</p>
+<details id="money" class="card"><summary id="moneySum"></summary>
+<p id="total"></p>
+<div id="stats" hidden></div>
+<div class="chart" id="chart" hidden></div>
+</details>
+<p id="reportRow"><button class="small" id="report" hidden>Отчёт о машине для себя или покупателя</button></p>
 <div class="chips" id="filter" hidden><button data-filter="all">Всё</button><button data-filter="work">Работы</button><button data-filter="fuel">Заправки</button></div>
 <input id="q" type="search" placeholder="Найти в журнале" aria-label="Найти в журнале" maxlength="60" hidden>
 <div id="entries"></div>
+<div class="actions"><button id="more" hidden></button></div>
 <p class="muted" id="noHits" hidden>Ничего не нашлось.</p>
 </section>
 
@@ -245,7 +252,9 @@ header,nav,footer,.noprint,dialog{display:none!important}
 <div id="toast" class="noprint" role="status" hidden><span id="toastText"></span><button class="small" id="toastAct" type="button" hidden></button><button class="small" id="undo" type="button">Вернуть</button></div>
 <dialog id="dlg"><form id="form" method="dialog"><h2 id="dlgTitle"></h2><div id="fields"></div>
 <div class="actions"><button class="main" value="ok">Сохранить</button><button type="button" id="cancel">Отмена</button><button type="button" id="del">Удалить</button></div></form></dialog>
+<dialog id="view" aria-label="Фото"><img id="viewImg" alt="">
+<div class="actions"><button id="viewPrev" aria-label="Предыдущее фото">‹</button><span id="viewN" role="status"></span><button id="viewNext" aria-label="Следующее фото">›</button><button class="main" id="viewClose">Закрыть</button></div></dialog>
 
-<script src="app.js?v=2.2"></script>
+<script src="app.js?v=2.3"></script>
 </body>
 </html>

@@ -294,6 +294,9 @@ async function shrink(file, side) {
 }
 
 /* ---------- экран ---------- */
+const PAGE = 40;
+let logMax = PAGE;
+const thumbs = (list, key, name) => list.length ? `<div class="pics">${list.map((ph, i) => `<button class="pic" data-pic="${esc(key)}:${i}" aria-label="Открыть фото ${i + 1} из ${list.length}: ${esc(name)}"><img class="photo" src="${ph}" alt=""></button>`).join('')}</div>` : '';
 const opened = new Set(); // какие строки развёрнуты: экран перерисовывается целиком
 document.addEventListener('toggle', e => { const k = e.target.dataset?.key; if (k && e.target.isConnected) opened[e.target.open ? 'add' : 'delete'](k); }, true);
 /* после перерисовки возвращаем фокус на ту же кнопку: иначе с клавиатуры каждый раз начинать сначала */
@@ -371,7 +374,10 @@ ${btns}</div>`;
   const y = today().slice(0, 4);
   const hasFuel = log.some(e => e.liters !== null);
   const part = year => nf(sum(year)) + ' ₽' + (sum(year, true) ? ` (из них топливо ${nf(sum(year, true))} ₽)` : '');
-  $('total').textContent = log.length ? `Расходы: за ${y} год ${part(y)}, всего ${part()}` : 'Записей пока нет.';
+  $('moneySum').textContent = `Расходы за ${y} год: ${nf(sum(y))}\u00a0₽`;
+  $('total').textContent = `За ${y} год ${part(y)}, всего по журналу ${part()}.`;
+  $('money').hidden = !log.length;
+  $('noLog').hidden = !!log.length;
   $('report').hidden = !log.length && !S.rules.length;
 
   const fs = fuelStats(S.log), kc = kmCost(S.log, S.car.km, today());
@@ -396,8 +402,12 @@ ${btns}</div>`;
   const hay = e => (e.what + ' ' + e.note + ' ' + ru(e.date) + ' ' + (e.km ?? '') + ' ' + (e.cost ?? '')).toLowerCase();
   const shown = log.filter(e => (filter === 'all' || (filter === 'fuel') === (e.liters !== null)) && words.every(w => hay(e).includes(w)));
   $('noHits').hidden = !(log.length && !shown.length);
-  $('entries').innerHTML = shown.map(e => {
-    const bits = [ru(e.date)];
+  /* длинный журнал рисуем порциями, годы разделяем заголовками */
+  const page = shown.slice(0, logMax), manyYears = new Set(shown.map(e => e.date.slice(0, 4))).size > 1;
+  $('more').hidden = shown.length <= logMax;
+  $('more').textContent = `Показать ещё (осталось ${nf(shown.length - page.length)})`;
+  $('entries').innerHTML = page.map((e, i) => {
+    const year = e.date.slice(0, 4), bits = [ru(e.date)];
     if (e.km !== null) bits.push(nf(e.km) + ' км');
     if (e.cost !== null) bits.push(nf(e.cost) + ' ₽');
     if (e.liters !== null) {
@@ -406,8 +416,8 @@ ${btns}</div>`;
       if (e.missed) bits.push('до неё были незаписанные');
       if (fs.per[e.id]) bits.push('расход ' + fx(fs.per[e.id], 1) + ' л/100 км');
     }
-    return `<div class="card"><div class="row"><div><b>${esc(e.what)}${e.liters !== null ? ' · ' + fx(e.liters, 2).replace(/,?0+$/, '') + ' л' : ''}</b><span class="muted">${bits.join(' · ')}</span></div><button class="small" data-log="${esc(e.id)}">Изменить</button></div>
-${e.note ? `<p class="muted">${esc(e.note)}</p>` : ''}${pics(e).map(ph => `<img class="photo" src="${ph}" alt="Фото к записи">`).join('')}</div>`;
+    return `${manyYears && (!i || page[i - 1].date.slice(0, 4) !== year) ? `<h3>${year}</h3>` : ''}<div class="card"><div class="row"><div><b>${esc(e.what)}${e.liters !== null ? ' · ' + fx(e.liters, 2).replace(/,?0+$/, '') + ' л' : ''}</b><span class="muted">${bits.join(' · ')}</span></div><button class="small" data-log="${esc(e.id)}">Изменить</button></div>
+${e.note ? `<p class="muted">${esc(e.note)}</p>` : ''}${thumbs(pics(e), 'log:' + e.id, e.what)}</div>`;
   }).join('');
 
   $('parts').innerHTML = S.parts.map(p => `<div class="card"><div class="row"><div><b>${esc(p.name)}</b>${p.code ? `<span class="code">${esc(p.code)}</span>` : ''}${p.note ? `<span class="muted">${esc(p.note)}</span>` : ''}</div><button class="small" data-part="${esc(p.id)}">Изменить</button></div>
@@ -669,7 +679,41 @@ $('undo').onclick = () => {
   if (wasDemo) render(); else save();
 };
 $('del').onclick = async () => { if (!await refresh()) { $('dlg').close(); return; } const snap = JSON.stringify(S); onDel(); $('dlg').close(); save(); offerUndo('Удалено.', snap); };
-$('q').oninput = e => { query = e.target.value.trim(); render(); };
+$('q').oninput = e => { query = e.target.value.trim(); logMax = PAGE; render(); };
+$('more').onclick = () => {
+  const n = logMax;
+  logMax += PAGE * 2;
+  render();
+  $('entries').querySelectorAll('[data-log]')[n]?.focus({ preventScroll: true }); // кнопка могла исчезнуть, продолжаем с первой новой записи
+};
+/* фото крупно: листается кнопками, стрелками и пальцем, закрывается Esc или «Назад» */
+let view = [], viewAt = 0;
+function showPic(i) {
+  viewAt = (i + view.length) % view.length;
+  $('viewImg').src = view[viewAt];
+  $('viewImg').alt = `Фото ${viewAt + 1} из ${view.length}`;
+  $('viewN').textContent = view.length > 1 ? `${viewAt + 1} из ${view.length}` : '';
+  $('viewPrev').hidden = $('viewNext').hidden = view.length < 2;
+}
+function openPic(key) {
+  const [kind, id, i] = key.split(':');
+  view = pics(S[kind].find(x => x.id === id));
+  showPic(+i);
+  $('view').showModal();
+}
+$('viewPrev').onclick = () => showPic(viewAt - 1);
+$('viewNext').onclick = () => showPic(viewAt + 1);
+$('viewClose').onclick = () => $('view').close();
+$('view').onclick = e => { if (e.target === $('view')) $('view').close(); };
+$('view').onclose = () => { $('viewImg').removeAttribute('src'); view = []; };
+$('view').onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d && view.length > 1) showPic(viewAt + d); };
+let touchX = null;
+$('viewImg').addEventListener('touchstart', e => { touchX = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+$('viewImg').addEventListener('touchend', e => {
+  const dx = touchX === null ? 0 : e.changedTouches[0].clientX - touchX;
+  touchX = null;
+  if (Math.abs(dx) > 50 && view.length > 1 && (visualViewport?.scale ?? 1) < 1.05) showPic(viewAt + (dx < 0 ? 1 : -1)); // при увеличении палец двигает снимок
+});
 
 /* ---------- действия ---------- */
 /* «Назад» на телефоне ведёт к «Что пора», а не закрывает приложение */
@@ -692,8 +736,9 @@ document.addEventListener('click', e => {
   else if (d.rule) editRule(S.rules.find(r => r.id === d.rule));
   else if (d.idea) { if ($('dlg').open) document.querySelector('#dlg [name=name]').value = d.idea; else editRule(null, d.idea); }
   else if (d.log) { const x = S.log.find(x => x.id === d.log); (x.liters !== null ? editFuel : editLog)(x); }
-  else if (d.car) { openCar(garage(), +d.car); save(true); }
-  else if (d.filter) { filter = d.filter; render(); }
+  else if (d.car) { logMax = PAGE; openCar(garage(), +d.car); save(true); }
+  else if (d.pic) openPic(d.pic);
+  else if (d.filter) { filter = d.filter; logMax = PAGE; render(); }
   else if (d.rep !== undefined) { repBuyer = !!d.rep; $('repCost').checked = !repBuyer; renderReport(); }
   else if (d.years !== undefined) { byYear = !!d.years; render(); }
   else if (d.again) { const x = S.log.find(x => x.id === d.again); $('dlg').close(); if (x) editLog(null, x.rule, x); }
