@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.52';
+  const VERSION = '0.53';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -1343,6 +1343,58 @@
     return null;
   }
 
+  // ---------- График: выходные наперёд. p.off — разовые дни, p.offW — день недели (0–4), который повторяется. ----------
+  const offOn = (p, day) => p.offW === (day - 1) % 5 ? 'week' : (p.off || []).includes(day) ? 'once' : '';
+  // Касание клетки: пусто → выходной в этот день → каждую неделю → пусто. Сегодняшняя клетка — обычный выходной.
+  function planOff(s, id, day) {
+    const p = s.staff.find(x => x.id === id);
+    if (!p) return 'Нет такого мастера';
+    if (!(day >= s.day)) return 'Этот день уже прошёл';
+    if (day === s.day) return rest(s, id);
+    const st = offOn(p, day), off = (p.off || []).filter(d => d > s.day && d !== day);
+    if (!st) off.push(day); else if (st === 'once') p.offW = (day - 1) % 5; else delete p.offW;
+    if (off.length) p.off = off; else delete p.off;
+    return null;
+  }
+  // Всем по одному дню в неделю, по очереди, чтобы не отдыхать толпой; в понедельник новых заявок больше, начинаем с конца недели.
+  function planSpread(s) { s.staff.forEach((p, i) => { p.offW = [4, 2, 3, 1, 0][i % 5]; delete p.off; }); }
+  function planClear(s) { for (const p of s.staff) { delete p.off; delete p.offW; } }
+  function planMorning(s, R) {
+    const out = [];
+    for (const p of s.staff) {
+      const st = offOn(p, s.day);
+      if (p.off) { p.off = p.off.filter(d => d > s.day); if (!p.off.length) delete p.off; }
+      if (!st || p.course || p.rest) continue;
+      p.rest = true; release(s, p); out.push(p.name);   // место в большом заказе остаётся за мастером: завтра вернётся туда же
+    }
+    if (out.length) { R.planOff = out; pairSync(s); }
+  }
+  // Пять рабочих дней с from: что случится и кто работает.
+  function planView(s, from) {
+    const days = [], days0 = s.day + (from || 0), C = cashInfo(s), h = s.hot, c = s.cup, P = s.project;
+    for (let d = days0; d < days0 + 5; d++) {
+      const M = [], add = (ic, text, kind, go) => M.push({ ic, text, kind: kind || '', go: go || '' });
+      const due = s.tickets.filter(t => t.due === d || (d === s.day && t.due < d)), free = due.filter(t => !t.tech).length;
+      if (due.length) add('ticket', 'Срок заявок: ' + due.length + (free ? ', без мастера ' + free : ''), free && d === s.day ? 'bad' : '', 'tickets');
+      if (h && h.day === d && !h.came) add('fire', hotOf(h).title + ': ' + (h.take ? 'горячих заявок ' + h.n : 'дежурство не взято'), h.take ? 'bad' : '', 'hot');
+      if (P && P.due === d) add('wrench', 'Последний день большого заказа: ' + P.client, 'bad', 'proj');
+      if (s.projOffer && s.projOffer.until === d) add('wrench', 'Последний день ответить на большой заказ', '', 'proj');
+      if (s.leadOffer && s.leadOffer.until === d) add('heart', 'Последний день ответить новому клиенту: ' + s.leadOffer.name, '', 'lead');
+      if (c && c.fri === d && (c.st === 'offer' || c.st === 'prep')) add('medal', 'Завтра чемпионат мастеров' + (cupMan(s) ? ': ' + cupMan(s).name : ''), 'acc', 'cup');
+      if (s.goal && s.goal.until === d) add('medal', 'Последний день цели на месяц', '', 'goal');
+      if (s.rival && s.rival.until === d) add('person', RIVAL.NAME + ' уезжает из района ' + ZONES[s.rival.zone].name, 'good', 'rival');
+      const box = s.orders.filter(o => o.day === d).length;
+      if (box) add('box', 'Приедут детали: ' + box, 'good', 'store');
+      for (const p of s.staff) if (p.course && s.day + p.course.left === d) add('course', p.name + ': возвращается с учёбы', 'good', 'staff');
+      if (d % 5 === 0) add('money', 'Расчёт недели: −$' + sp(Math.round(C.costs)) + (C.contracts ? ', по контрактам +$' + sp(C.contracts) : ''), d - s.day < 5 && !C.enough ? 'bad' : '', 'cash');
+      if (d > s.day && seasonOf(d).id !== seasonOf(d - 1).id) add('sun', 'Меняется сезон: ' + seasonOf(d).name.toLowerCase());
+      if (s.sprint && d === SPRINT.DAYS) add('clock', 'Последний день вызова недели', 'acc', 'sprint');
+      const cells = s.staff.map(p => p.course && d < s.day + p.course.left ? 'course' : (d === s.day ? (p.rest ? 'once' : '') : offOn(p, d)) || (p.proj && P && d <= P.due ? 'proj' : ''));
+      days.push({ day: d, wd: (d - 1) % 5, week: Math.ceil(d / 5), today: d === s.day, marks: M, cells, hands: s.staff.filter((p, i) => p.van && !cells[i]).length });
+    }
+    return { days, staff: s.staff.map(p => ({ id: p.id, name: p.name, fatigue: Math.round(p.fatigue), van: !!p.van })), planned: s.staff.some(p => p.offW != null || p.off) };
+  }
+
   const VAN_PRICE = 4500;
   function buyVan(s) {
     if (s.cash < VAN_PRICE) return 'Не хватает денег';
@@ -2397,6 +2449,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
       if (hv.came) out.push({ k: 'hot', ic: 'fire', text: hv.title + ': сделано ' + hv.ok + ' из ' + hv.n + (hv.free ? ', не роздано ' + hv.free : '') + (hv.last > 0 ? '. Половина — до вечера' : '. Срок — сегодня'), tab: 'hot', bad: hv.free > 0 });
       else if (hv.take) out.push({ k: 'hot', ic: 'fire', text: hv.title + ' ' + d + ': ' + (hv.miss ? 'не хватает деталей: ' + hv.miss : 'детали готовы'), tab: 'hot', bad: hv.miss > 0 && hv.wait === 1 });
       else if (hv.id) out.push({ k: 'hot', ic: 'fire', text: hv.title + ' ' + d + ': взять дежурство?', tab: 'hot' }); }
+    if (s.report && s.report.planOff && s.report.day === s.day - 1) out.push({ k: 'plan', ic: 'rest', text: 'По графику отдыхают: ' + s.report.planOff.join(', '), tab: 'plan' });
     { const c = cupView(s), who = c.tech ? c.tech.name : '';
       if (c.st === 'offer') out.push({ k: 'cup', ic: 'medal', text: 'Чемпионат мастеров в субботу: кого отправим?', tab: 'cup' });
       else if (c.st === 'prep' && who) out.push({ k: 'cup', ic: 'medal', text: 'Чемпионат мастеров: ' + who + ', ' + (c.left === 1 ? 'последний день подготовки' : 'на подготовку дней: ' + c.left) + (c.fatigue >= 50 ? '. Усталость ' + c.fatigue + '%, дайте выходной' : ''), tab: 'cup', bad: c.fatigue >= 50 && c.left <= 2 });
@@ -2743,6 +2796,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     if (!s.goal && !s.goalOffer && s.day >= (s.goalNext || RULES.GOAL_FROM)) s.goalOffer = goalOffer(s);
     projMorning(s, R);
     leadMorning(s, R);
+    planMorning(s, R);
     hotMorning(s, R);
     cupMorning(s, R);
     if (!s.rival && s.day >= (s.rivalNext || RIVAL.FROM) && !s.over) rivalStart(s, R);
@@ -2807,7 +2861,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, LEAD, clientOn, liveClients, leadView, leadTake, leadDecline, ZONES, COURSES, OFFICES, UPGRADES, COMFORT, comfortBuy, comfortView, courseCost, CONTRACTS, VAN_PRICE,
     newGame, nextDay, bookView, assign, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
-    CUP, cupEnter, cupSkip, cupDrill, cupPlay, cupView, HOT, HOTS, hotTake, hotSkip, hotBuy, hotView, spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, vanInfo, bossOptions, bossDo, STARTS, SPRINT, sprintView, debtLimit, BENCH, benchLots, benchBlock, benchBuy, benchView, benchProbe, benchSwap, benchOut, DIAG, diagView, diagProbe, diagName, TALK, talkView, talkSay, talkEnd, knowOf, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, keepMissing, partsFix, partsFixDo, AWARDS, awardView, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, isLoyal, trustAdd, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, STAR, STARS, starView, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
+    planOff, planSpread, planClear, planView, CUP, cupEnter, cupSkip, cupDrill, cupPlay, cupView, HOT, HOTS, hotTake, hotSkip, hotBuy, hotView, spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, vanInfo, bossOptions, bossDo, STARTS, SPRINT, sprintView, debtLimit, BENCH, benchLots, benchBlock, benchBuy, benchView, benchProbe, benchSwap, benchOut, DIAG, diagView, diagProbe, diagName, TALK, talkView, talkSay, talkEnd, knowOf, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, keepMissing, partsFix, partsFixDo, AWARDS, awardView, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, isLoyal, trustAdd, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, STAR, STARS, starView, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
   };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Game = api;

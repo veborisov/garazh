@@ -109,7 +109,7 @@
     const hot = s.tickets.filter(t => t.due <= s.day).length;
     $('header').innerHTML = `<div class="row"><b class="name">${esc(s.company)}</b><span class="dim nowrap">v${G.VERSION} <button class="helpb sndb" data-act="snd" aria-label="Звук" title="Звук">${ic(window.Sfx && window.Sfx.on ? 'sound' : 'mute', 18)}</button><button class="helpb" data-act="help" aria-label="Помощь">?</button></span></div>
       <div class="stats">
-        <button class="stat" data-act="info" data-id="cash">${ic('cal', 18)}<b>${WEEKDAYS[(s.day - 1) % 5]}</b><span class="wk">, нед. </span><span class="wks">·</span>${Math.ceil(s.day / 5)}</button>
+        <button class="stat" data-act="plan" id="st-day">${ic('cal', 18)}<b>${WEEKDAYS[(s.day - 1) % 5]}</b><span class="wk">, нед. </span><span class="wks">·</span>${Math.ceil(s.day / 5)}</button>
         <button class="stat" data-act="info" data-id="cash" id="st-cash">${ic('money', 18)}<b class="${s.cash < 0 ? 'bad' : 'good'}">${usd(s.cash)}</b>${delta('cash', Math.round(s.cash), signed)}</button>
         <button class="stat" data-act="info" data-id="rep">${ic('rep', 18)}<b>${Math.round(s.rep)}</b>${delta('rep', Math.round(s.rep), d => (d > 0 ? '+' : '−') + Math.abs(d))}</button>
         <button class="stat" data-act="tab" data-id="staff">${ic('person', 18)}<b>${s.staff.length}</b>/${G.seats(s)}</button>
@@ -563,7 +563,7 @@ ${chart}
       const okN = y ? y.trips.filter(t => t.res === 'ok').length : 0, badN = y ? y.trips.filter(t => t.res === 'fail' || t.res === 'part').length + y.late.length : 0;
       const yest = y ? `<button class="mline yest" data-act="summary">${ic('moon', 18)}<span class="grow">Вчера: <b class="${y.cash1 - y.cash0 >= 0 ? 'good' : 'bad'}">${signed(y.cash1 - y.cash0)}</b> · репутация <b class="${dRep >= 0 ? 'good' : 'bad'}">${dRep >= 0 ? '+' : '−'}${String(Math.abs(dRep)).replace('.', ',')}</b><br><span class="dim">${okN ? 'сделано заявок: ' + okN : 'ничего не сделано'}${badN ? ', не вышло: ' + badN : okN ? ', без сбоев' : ''}</span></span><span class="dim">итог ›</span></button>` : '';
       // Сначала то, что горит, потом остальные дела; новости без решения — мелкими строками внизу.
-      const isFyi = l => !l.bad && (l.k === 'parts' || l.k === 'wx' || l.k === 'fresh' || l.k === 'restock' || l.k === 'payday' || (l.k === 'goal' && !/выбрать/.test(l.text)) || (l.k === 'proj' && /успеваете/.test(l.text)) || (l.k === 'cup' && /подготов/.test(l.text)) || (l.k === 'hot' && /готовы$|не роздано|сделано/.test(l.text)));
+      const isFyi = l => !l.bad && (l.k === 'parts' || l.k === 'wx' || l.k === 'fresh' || l.k === 'restock' || l.k === 'payday' || (l.k === 'goal' && !/выбрать/.test(l.text)) || (l.k === 'proj' && /успеваете/.test(l.text)) || l.k === 'plan' || (l.k === 'cup' && /подготов/.test(l.text)) || (l.k === 'hot' && /готовы$|не роздано|сделано/.test(l.text)));
       const all = lines.map((l, i) => ({ l, i })), todo = all.filter(x => !isFyi(x.l)).sort((a, b) => (b.l.bad ? 1 : 0) - (a.l.bad ? 1 : 0)), fyi = all.filter(x => isFyi(x.l));
       const pf = G.partsFix(s), fix = pf.list.length ? `<button class="mfix" data-act="partsfix"${pf.can ? '' : ' disabled'}>${ic('box', 18)}<span class="grow">${pf.n ? 'Дозаказать ' + pf.n + ' шт. за ' + usd(pf.cost) + (pf.keep ? ' и держать запас' : '') : 'Держать запас таких деталей'}<br><span class="dim small">${pf.can ? (pf.n ? 'приедут завтра' : 'едущего хватит') + (pf.keep ? '; дальше склад сам докупает по штуке' : '') : 'не хватает денег'}</span></span></button>` : '';
       const row = ({ l, i }) => `<button class="mline${l.bad ? ' bad' : ''}${isFyi(l) ? ' note' : ''}" data-act="mline" data-id="${i}" data-k="${l.k || 'prob'}">${ic(l.ic, 18)}<span class="grow">${esc(l.k === 'boss' ? 'Ваше личное дело на сегодня: выбрать' : l.text)}</span><span class="dim">›</span></button>${l.k === 'part' ? fix : ''}`;
@@ -572,6 +572,19 @@ ${chart}
         ${todo.map(row).join('')}${fyi.length ? `<div class="fyi"><div class="dim small">К сведению</div>${fyi.map(row).join('')}</div>` : ''}
         ${s.boss ? `<div class="res">${ic('check', 18)}<span class="grow">Личное дело: ${esc(s.boss.title.toLowerCase())}</span></div>` : ''}
         <div class="acts">${btn('close', 'За работу', '', '', false, 'main')}</div>`;
+    },
+    // График: пять дней вперёд, кто отдыхает и что случится.
+    plan(o) {
+      const from = o.from || 0, v = G.planView(s, from), first = n => n.replace(/ (\S).*/, ' $1.');
+      const cell = { '': '', once: ic('rest', 18), week: ic('rest', 18) + '<b>↻</b>', course: ic('course', 18), proj: ic('wrench', 18) };
+      const names = { '': 'работает', once: 'выходной', week: 'выходной каждую неделю', course: 'учёба', proj: 'большой заказ' };
+      return `<h2>${ic('cal')} График</h2>
+        <div class="pgrid"><div class="ph"></div>${v.days.map(d => `<div class="ph${d.today ? ' now' : ''}"><b>${WEEKDAYS[d.wd]}</b><small>${d.today ? 'сегодня' : 'нед. ' + d.week}</small><span>${d.marks.slice(0, 3).map(m => ic(m.ic, 18)).join('')}</span></div>`).join('')}
+        ${v.staff.map((p, i) => `<button class="pn" data-act="who" data-id="${p.id}">${X.portrait(s.staff[i], 32)}<span>${esc(first(p.name))}<small class="${p.fatigue >= 70 ? 'bad' : p.fatigue >= 45 ? 'acc' : ''}">${ic('zz', 18)}${p.fatigue}%</small></span></button>${v.days.map(d => `<button class="pc ${d.cells[i]}" data-act="planoff" data-id="${p.id}" data-x="${d.day}" aria-label="${esc(p.name)}, ${WEEKDAYS[d.wd]}: ${names[d.cells[i]]}"${d.cells[i] === 'course' ? ' disabled' : ''}>${cell[d.cells[i]]}</button>`).join('')}`).join('')}
+        <div class="pn sum">Выездных</div>${v.days.map(d => `<div class="ps ${d.hands ? '' : 'bad'}">${d.hands}</div>`).join('')}</div>
+        <p class="dim small">Коснитесь клетки: выходной в этот день, второй раз: каждую неделю (↻), третий: снять.</p>
+        <div class="acts">${from ? btn('planto', '← Ближайшие', 0) : btn('planto', 'Следующие пять →', 5)}${btn('planall', 'Всем по дню в неделю')}${v.planned ? btn('planno', 'Очистить') : ''}</div>
+        <h3>Что впереди</h3>${v.days.map(d => d.marks.length ? `<div class="pday"><b>${d.today ? 'Сегодня' : WEEKDAYS[d.wd] + ', неделя ' + d.week}</b>${d.marks.map(m => `<button class="mline${m.kind === 'bad' ? ' bad' : ''}" data-act="plango" data-id="${m.go}">${ic(m.ic, 18)}<span class="grow ${m.kind}">${esc(m.text)}</span>${m.go ? '<span class="dim">›</span>' : ''}</button>`).join('')}</div>` : '').join('') || '<p class="dim">Пять спокойных дней.</p>'}`;
     },
     // Чемпионат мастеров: кого отправить, неделя подготовки, три раунда, итог.
     cup() {
@@ -1234,6 +1247,12 @@ ${chart}
     else if (name === 'lead') open({ kind: 'lead' });
     else if (name === 'leadtake') { const err = G.leadTake(s); sheet = null; tab = 'map'; toast(err || 'Новый клиент на карте — первая заявка уже пришла', err ? '' : 'good'); }
     else if (name === 'leadno') { G.leadDecline(s); sheet = null; toast('Отказали. Спросит снова позже'); }
+    else if (name === 'plan') open({ kind: 'plan' });
+    else if (name === 'planto') { sheet.from = n; }
+    else if (name === 'planoff') { const err = G.planOff(s, n, +x); if (err) toast(err); }
+    else if (name === 'planall') { G.planSpread(s); toast('Каждому свой выходной раз в неделю', 'good'); }
+    else if (name === 'planno') { G.planClear(s); toast('Выходные по графику сняты'); }
+    else if (name === 'plango') { if (id === 'cash') open({ kind: 'info', id: 'cash' }); else if (['hot', 'proj', 'lead', 'cup', 'goal', 'rival', 'sprint'].includes(id)) open({ kind: id }); else if (id) { tab = id; sheet = null; scrollTo(0, 0); } }
     else if (name === 'cup') open({ kind: 'cup' });
     else if (name === 'cupgo') { const err = G.cupEnter(s, n); toast(err || 'Заявка подана. Впереди неделя подготовки', err ? '' : 'good'); open({ kind: 'cup' }); }
     else if (name === 'cupno') { G.cupSkip(s); sheet = null; toast('Пропускаем. Следующий чемпионат через сезон'); }
@@ -1257,7 +1276,7 @@ ${chart}
     else if (name === 'summary') open({ kind: 'summary', modal: true });
     else if (name === 'mline') {
       const l = G.morning(s)[n];
-      if (!l) sheet = null; else if (l.k === 'boss') open({ kind: 'boss' }); else if (l.k === 'lots') open({ kind: 'bench' }); else if (l.k === 'goal') open({ kind: 'goal' }); else if (l.k === 'rival') open({ kind: 'rival' }); else if (l.k === 'lead') open({ kind: 'lead' }); else if (l.k === 'hot') open({ kind: 'hot' }); else if (l.k === 'cup') open({ kind: 'cup' }); else if (l.k === 'branch') open({ kind: 'branch' }); else if (l.k === 'perk') open({ kind: 'perk', id: l.tech }); else if (l.k === 'proj') open({ kind: 'proj' }); else if (l.k === 'wx') open({ kind: 'info', id: 'wx' }); else if (l.tab === 'vans') open({ kind: 'info', id: 'vans' }); else if (l.tab === 'cash') open({ kind: 'info', id: 'cash' });
+      if (!l) sheet = null; else if (l.k === 'boss') open({ kind: 'boss' }); else if (l.k === 'lots') open({ kind: 'bench' }); else if (l.k === 'goal') open({ kind: 'goal' }); else if (l.k === 'rival') open({ kind: 'rival' }); else if (l.k === 'lead') open({ kind: 'lead' }); else if (l.k === 'hot') open({ kind: 'hot' }); else if (l.k === 'cup') open({ kind: 'cup' }); else if (l.k === 'plan') open({ kind: 'plan' }); else if (l.k === 'branch') open({ kind: 'branch' }); else if (l.k === 'perk') open({ kind: 'perk', id: l.tech }); else if (l.k === 'proj') open({ kind: 'proj' }); else if (l.k === 'wx') open({ kind: 'info', id: 'wx' }); else if (l.tab === 'vans') open({ kind: 'info', id: 'vans' }); else if (l.tab === 'cash') open({ kind: 'info', id: 'cash' });
       else if (['fresh', 'parts', 'payday', 'due', 'nobody', 'part', 'hands', 'star'].includes(l.k)) { tab = l.tab; sheet = null; scrollTo(0, 0); }
       else open({ kind: 'prob', p: l });
     }
