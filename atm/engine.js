@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.27';
+  const VERSION = '0.28';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -472,7 +472,7 @@
 
   // ---------- Мастерская в Акроне: вторая база. Мастер оттуда ездит по Акрону за минуты, а в Кливленд — через весь путь. ----------
   // Вместе с ней в Акроне появляются два клиента и свой поток заявок; мест в фирме становится больше.
-  const BRANCH = { zone: 'akron', name: 'Мастерская в Акроне', cost: 5000, rent: 400, rep: 45, staff: 3, local: 4, far: 35, calls: 1.2, seats: 2, max: 4, from: 15 };
+  const BRANCH = { detour: 30, zone: 'akron', name: 'Мастерская в Акроне', cost: 5000, rent: 400, rep: 45, staff: 3, local: 4, far: 35, calls: 1.2, seats: 2, max: 4, from: 15 };
   const inBranch = (s, p) => !!(s.branch && p && p.at === BRANCH.zone);
   const milesFor = (s, tech, t) => !inBranch(s, tech) ? t.miles : t.zone === BRANCH.zone ? BRANCH.local : t.miles + BRANCH.far;
   const seats = s => OFFICES[s.office].staff + (s.branch ? BRANCH.seats : 0);
@@ -912,11 +912,16 @@
     const O = ORDERS[order] || {}, hot = t => t.due <= s.day ? 0 : 1;
     const open = s.tickets.filter(t => !t.tech).sort(order === 'money' ? (a, b) => hot(a) - hot(b) || b.pay - a.pay || a.due - b.due : (a, b) => a.due - b.due || b.pay - a.pay);
     const cap = O.hours || DAY_HOURS + 1;
+    // Две базы: несрочную заявку не везут через весь штат, если на ближней базе есть кому выехать — она подождёт своих.
+    const able = p => !p.course && !p.rest && !p.proj && !p.with && hasVan(s, p);
+    const crew = { home: s.staff.some(p => able(p) && !inBranch(s, p)), away: s.staff.some(p => able(p) && inBranch(s, p)) };
+    const detour = (p, t) => { const b = inBranch(s, p), other = b ? t.miles : t.zone === BRANCH.zone ? BRANCH.local : t.miles + BRANCH.far; return crew[b ? 'home' : 'away'] && milesFor(s, p, t) - other >= BRANCH.detour; };
     for (const t of open) {
       if (t.part && s.parts[t.part] < 1) continue;
       let best = null, bestScore = -9;
       for (const p of s.staff) {
         if (p.course || p.rest || p.proj || p.with || !hasVan(s, p) || (t.cert && !p.cert)) continue;
+        if (s.branch && hot(t) && detour(p, t)) continue;
         if (queuedHours(s, p) + jobHours(s, p, t) > (hot(t) ? cap : DAY_HOURS + 1)) continue;
         if (O.tired && hot(t) && p.fatigue >= O.tired) continue;
         const c = chance(p, t);

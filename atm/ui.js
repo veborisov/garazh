@@ -341,7 +341,7 @@
   const sheets = {
     tickets(o) {
       const list = o.ids.map(id => s.tickets.find(t => t.id === id)).filter(Boolean);
-      if (!list.length) return `<h2>${esc(o.title || 'Заявки')}</h2><p class="dim">Здесь сейчас заявок нет.</p>`;
+      if (!list.length) return `<h2>${o.title || 'Заявки'}</h2>${o.people || ''}<p class="dim">Здесь сейчас заявок нет.</p>`;
       const title = o.title || (list.length === 1 ? 'Заявка' : new Set(list.map(t => t.client)).size === 1 ? esc(list[0].client) + ': ' + list.length : 'Рядом заявок: ' + list.length);
       const kinds = new Set(list.map(clientKind)), kind = kinds.size === 1 ? [...kinds][0] : null;
       return `<h2>${title}</h2>${kind ? art('cl_' + kind, 'strip') : ''}${o.people || ''}<div class="grid">${list.map(ticketCard).join('')}</div>`;
