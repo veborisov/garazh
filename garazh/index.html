@@ -60,9 +60,13 @@ button.small{padding:6px 10px;font-size:14px;border-color:var(--line)}
 .file{display:inline-block}
 .file input{position:absolute;width:1px;height:1px;opacity:0}
 .file:focus-within,:focus-visible{outline:3px solid var(--signal);outline-offset:2px}
-input,select{width:100%;font:16px Manrope,Arial,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink)}
+input,select,textarea{width:100%;font:16px Manrope,Arial,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink)}
 label{display:block;font-size:14px;color:var(--muted);margin:0 0 10px;min-width:0}
-label input,label select{margin-top:3px}
+label input,label select,label textarea{margin-top:3px}
+textarea{min-height:150px;resize:vertical;line-height:1.4}
+.list .check{padding:7px 0;align-items:flex-start}
+.list .check input{margin-top:2px}
+.list .check.done span{color:var(--muted);text-decoration:line-through}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 10px;overflow-wrap:anywhere}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
 .row{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
@@ -117,11 +121,11 @@ header,nav,footer,.noprint,dialog{display:none!important}
 </style>
 </head>
 <body>
-<div class="wrap"><header><a href="/">Гараж</a><button class="small" id="theme" type="button"></button><span class="ver">v1.6</span></header></div>
+<div class="wrap"><header><a href="/">Гараж</a><button class="small" id="theme" type="button"></button><span class="ver">v1.7</span></header></div>
 <nav aria-label="Разделы"><div class="wrap" role="tablist">
 <button role="tab" data-tab="due" aria-selected="true">Что пора</button>
 <button role="tab" data-tab="log" aria-selected="false">Журнал</button>
-<button role="tab" data-tab="notes" aria-selected="false">Запасы</button>
+<button role="tab" data-tab="notes" aria-selected="false">Заметки</button>
 <button role="tab" data-tab="hood" aria-selected="false">Капот</button>
 <button role="tab" data-tab="copy" aria-selected="false">Копия</button>
 </div></nav>
@@ -151,6 +155,7 @@ header,nav,footer,.noprint,dialog{display:none!important}
 <p class="sum" id="sum" role="status" hidden></p>
 <div id="rules"></div>
 <p id="rulesEmpty" class="muted">Пока пусто. Добавьте, за чем следить. Сроки возьмите из своей сервисной книжки: приложение своих цифр не подсказывает.</p>
+<p class="muted" id="chipsHead" style="margin:14px 0 6px">Добавить по подсказке (сроки впишете сами):</p>
 <div class="chips" id="chips"></div>
 <div class="actions"><button class="main" id="addRule">Добавить пункт</button><button id="ics" hidden>Даты в календарь</button></div>
 <div class="actions" style="margin-top:22px"><button class="small" id="addCar">Добавить ещё машину</button><button class="small" id="dropCar" hidden>Убрать эту машину</button><button class="small" id="demoOn2">Показать пример</button></div>
@@ -163,7 +168,7 @@ header,nav,footer,.noprint,dialog{display:none!important}
 <p id="total" class="muted" style="margin-top:12px"></p>
 <div class="card" id="stats" hidden></div>
 <div class="card chart" id="chart" hidden></div>
-<p><button class="small" id="report" hidden>Отчёт о машине: печать или PDF</button></p>
+<p><button class="small" id="report" hidden>Отчёт о машине для себя или покупателя</button></p>
 <div class="chips" id="filter" hidden><button data-filter="all">Всё</button><button data-filter="work">Работы</button><button data-filter="fuel">Заправки</button></div>
 <input id="q" type="search" placeholder="Найти в журнале" aria-label="Найти в журнале" maxlength="60" hidden>
 <div id="entries"></div>
@@ -179,6 +184,11 @@ header,nav,footer,.noprint,dialog{display:none!important}
 <p class="muted">Комплекты, где лежат и сколько прошли. Пробег комплекта считается по пробегу машины, пока он стоит.</p>
 <div id="tires"></div>
 <div class="actions"><button class="main" id="addTire">Добавить комплект</button></div>
+<h2>Свои списки проверок</h2>
+<p class="muted">Составьте список один раз и проходите его по галочкам: перед дорогой, перед зимой, перед продажей. Списки общие для всех машин.</p>
+<div id="lists"></div>
+<div class="chips" id="listIdeas"></div>
+<div class="actions"><button class="main" id="addList">Добавить список</button></div>
 </section>
 
 <section id="hood" hidden>
@@ -208,6 +218,7 @@ header,nav,footer,.noprint,dialog{display:none!important}
 <div class="actions" style="margin:16px 0 12px"><button id="repBack">Назад в журнал</button><button class="main" id="repPrint">Печать или PDF</button></div>
 <label class="check"><input type="checkbox" id="repCost" checked>показывать суммы</label>
 <label class="check"><input type="checkbox" id="repPhoto">приложить фото чеков</label>
+<label class="check"><input type="checkbox" id="repParts">добавить расходники и шины</label>
 <p class="muted">В окне печати выберите «Сохранить как PDF». Заправки в отчёт не входят, только итоговый расход.</p>
 </div>
 <div id="repBody"></div>
@@ -220,6 +231,6 @@ header,nav,footer,.noprint,dialog{display:none!important}
 <dialog id="dlg"><form id="form" method="dialog"><h2 id="dlgTitle"></h2><div id="fields"></div>
 <div class="actions"><button class="main" value="ok">Сохранить</button><button type="button" id="cancel">Отмена</button><button type="button" id="del">Удалить</button></div></form></dialog>
 
-<script src="app.js?v=1.6"></script>
+<script src="app.js?v=1.7"></script>
 </body>
 </html>
