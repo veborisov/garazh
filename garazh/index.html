@@ -42,6 +42,7 @@ label input,label select{margin-top:3px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
 .row{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
 .row b{display:block}
+.row>button{flex:none;white-space:nowrap}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
 .st{font-weight:700;white-space:nowrap;font-size:15px}
 .ok{color:var(--ok)}.soon{color:var(--soon)}.bad{color:var(--bad)}.none{color:var(--muted)}
@@ -58,10 +59,24 @@ dialog h2{margin-top:0;font-size:19px}
 .photo{display:block;max-width:100%;border-radius:10px;margin:8px 0 0}
 footer{padding:24px 0 40px;color:var(--muted);font-size:14px}
 footer a{color:inherit}
+h3{font:600 17px/1.3 Unbounded,Arial,sans-serif;margin:20px 0 8px}
+.check{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink)}
+.check input{width:20px;height:20px;margin:0;flex:none}
+.big{display:block;font:600 20px/1.3 Unbounded,Arial,sans-serif}
+.card p:last-child{margin-bottom:0}
+.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.rep{display:grid;grid-template-columns:104px minmax(0,1fr);gap:0 12px;padding:8px 0;border-top:1px solid var(--line);break-inside:avoid;overflow-wrap:anywhere}
+.rep span{display:block}
+@media print{
+body{background:#fff;font-size:12pt}
+header,nav,footer,.noprint,dialog{display:none!important}
+.wrap{max-width:none;padding:0}
+.photo{max-height:120mm}
+}
 </style>
 </head>
 <body>
-<div class="wrap"><header><a href="/">Гараж</a><span class="ver">v1.0</span></header></div>
+<div class="wrap"><header><a href="/">Гараж</a><span class="ver">v1.1</span></header></div>
 <nav aria-label="Разделы"><div class="wrap" role="tablist">
 <button role="tab" data-tab="due" aria-selected="true">Что пора</button>
 <button role="tab" data-tab="log" aria-selected="false">Журнал</button>
@@ -76,6 +91,7 @@ footer a{color:inherit}
 <label>Название<input id="carName" maxlength="60" placeholder="как зовёте сами"></label>
 <label>Пробег сейчас, км<input id="carKm" type="number" inputmode="numeric" min="0"></label>
 </div>
+<div class="card soon" id="remind" hidden><p id="remindText"></p><div class="actions"><button class="small" id="remindSave">Сохранить копию</button><button class="small" id="remindLater">Позже</button></div></div>
 <div id="rules"></div>
 <p id="rulesEmpty" class="muted">Пока пусто. Добавьте, за чем следить. Сроки возьмите из своей сервисной книжки: приложение своих цифр не подсказывает.</p>
 <div class="chips" id="chips"></div>
@@ -84,8 +100,11 @@ footer a{color:inherit}
 
 <section id="log" hidden>
 <h2>Журнал</h2>
-<p><button class="main" id="addLog">Записать работу или расход</button></p>
-<p id="total" class="muted"></p>
+<div class="actions"><button class="main" id="addLog">Записать работу или расход</button><button id="addFuel">Заправка</button></div>
+<p id="total" class="muted" style="margin-top:12px"></p>
+<div class="card" id="stats" hidden></div>
+<p><button class="small" id="report" hidden>Отчёт о машине: печать или PDF</button></p>
+<div class="chips" id="filter" hidden><button data-filter="all">Всё</button><button data-filter="work">Работы</button><button data-filter="fuel">Заправки</button></div>
 <div id="entries"></div>
 </section>
 
@@ -101,7 +120,18 @@ footer a{color:inherit}
 <h2>Копия записей</h2>
 <p>Всё хранится только в этом браузере и никуда не отправляется. Если очистить данные браузера или сменить телефон, записи пропадут. Сохраняйте копию.</p>
 <p class="muted" id="copyInfo"></p>
+<p class="muted" id="copyDate"></p>
 <div class="actions"><button class="main" id="save">Сохранить копию</button><label class="file">Восстановить из копии<input id="load" type="file" accept=".json,application/json"></label><button id="wipe">Стереть всё</button></div>
+</section>
+
+<section id="reportView" hidden>
+<div class="noprint">
+<div class="actions" style="margin:16px 0 12px"><button id="repBack">Назад в журнал</button><button class="main" id="repPrint">Печать или PDF</button></div>
+<label class="check"><input type="checkbox" id="repCost" checked>показывать суммы</label>
+<label class="check"><input type="checkbox" id="repPhoto">приложить фото чеков</label>
+<p class="muted">В окне печати выберите «Сохранить как PDF». Заправки в отчёт не входят, только итоговый расход.</p>
+</div>
+<div id="repBody"></div>
 </section>
 
 <footer>Гараж считает только по тому, что вы вписали сами. Сроки и материалы для своей машины сверяйте с сервисной книжкой. <a href="/">На главную</a></footer>
