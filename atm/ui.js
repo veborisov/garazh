@@ -97,7 +97,8 @@
     if (!got.length) { toast(err || 'Всё уже заказано'); return false; }
     const sum = got.reduce((a, x) => a + x.price, 0), one = got.length === 1;
     lastBuy = { list: got, day: s.day, game: s };
-    toast((got[0].rush ? (one ? 'Курьер привёз деталь' : 'Курьер привёз деталей: ' + got.length) : (one ? 'Заказано, приедет завтра' : 'Заказано деталей: ' + got.length + ', приедут завтра')) + ' (' + usd(sum) + ')' + (got.length < want ? '. На все ' + want + ' не хватило денег' : ''), 'good', true);
+    const fast = got.filter(x => x.rush).length;
+    toast((fast && fast < got.length ? 'Курьер привёз: ' + fast + ', завтра приедут: ' + (got.length - fast) : got[0].rush ? (one ? 'Курьер привёз деталь' : 'Курьер привёз деталей: ' + got.length) : (one ? 'Заказано, приедет завтра' : 'Заказано деталей: ' + got.length + ', приедут завтра')) + ' (' + usd(sum) + ')' + (got.length < want ? '. На все ' + want + ' не хватило денег' : ''), 'good', true);
     return true;
   }
   let lastBuy = null;
@@ -612,10 +613,11 @@ ${chart}
       if (p.k === 'part') {
         const N = G.partNeed(s, p.part), P = G.PARTS[p.part], ok = !N.today, fine = !ok && !N.later;
         const list = N.list.slice().sort((a, b) => a.due - b.due), left = [`Есть <b>${N.have}</b>`, `нужно <b>${N.list.length}</b>`].concat(N.coming ? [`едет <b>${N.coming}</b>`] : []).join(', ');
-        const pay = (rush, n, one) => { const can = Math.min(n, Math.floor(Math.max(0, s.cash) / one)), k = can || n; return `<button data-act="need${rush ? 'rush' : 'buy'}" data-id="${p.part}" class="needb${(rush ? N.hot || fine : !N.hot) && !fine ? ' main' : ''}"${can ? '' : ' disabled'}><b>${rush ? 'Сегодня, курьером' : 'Завтра утром'}</b><span>${k} шт. за ${usd(k * one)}</span>${can ? '' : '<small>не хватает денег</small>'}</button>`; };
+        const mix = N.hotN > 0 && N.hotN < N.today, pay = (rush, n, one) => { const can = Math.min(n, Math.floor(Math.max(0, s.cash) / one)), k = can || n; return `<button data-act="need${rush ? 'rush' : 'buy'}" data-id="${p.part}" class="needb${(rush ? N.hot && !mix : !N.hot) && !fine ? ' main' : ''}"${can ? '' : ' disabled'}><b>${mix ? 'Все ' : ''}${rush ? (mix ? 'сегодня' : 'Сегодня') + ', курьером' : mix ? 'завтра утром' : 'Завтра утром'}</b><span>${k} шт. за ${usd(k * one)}</span>${can ? '' : '<small>не хватает денег</small>'}</button>`; };
         return `<h2 class="${ok ? 'good' : N.later ? 'bad' : 'acc'}">${ic(p.part)} ${ok ? 'Деталей хватает' : N.later ? 'Не хватает детали' : 'Деталь едет'}</h2><p><b>${P.name}</b>. ${left}.${fine ? ' Приедет завтра утром.' : ''}</p>
           ${list.map(t => `<div class="res">${ic(devIcon(t), 18)}<span class="grow">${esc(t.client)}</span><span class="${t.due <= s.day ? 'bad' : 'dim'}">${dueText(t)}</span></div>`).join('')}
-          ${ok ? '' : `<div class="needs">${N.later ? pay(false, N.later, G.partPrice(s, p.part)) : ''}${pay(true, N.today, G.rushPrice(s, p.part))}</div>${N.hot ? '<p class="acc small">По одной из заявок срок сегодня: успеет только курьер.</p>' : ''}`}
+          ${mix ? `<div class="needs"><button data-act="needmix" data-id="${p.part}" class="needb main"${s.cash >= N.costMix ? '' : ' disabled'}><b>${N.hotN > 1 ? 'Срочные' : 'Срочную'} сегодня${N.rest ? ', остальные завтра' : ''}</b><span>курьером ${N.hotN}${N.rest ? ', обычным заказом ' + N.rest : ''} за ${usd(N.costMix)}</span>${s.cash >= N.costMix ? '' : '<small>не хватает денег</small>'}</button></div>` : ''}
+          ${ok ? '' : `<div class="needs">${N.later ? pay(false, N.later, G.partPrice(s, p.part)) : ''}${pay(true, N.today, G.rushPrice(s, p.part))}</div>${N.hot ? `<p class="acc small">Срок сегодня у заявок: ${N.list.filter(t => t.due <= s.day).length}. К ним успеет только курьер.</p>` : ''}`}
           <div class="minrow"><span class="grow${s.min[p.part] ? '' : ' dim'}">${s.min[p.part] ? 'Склад сам держит не меньше' : 'Держать запас: нет'}</span>${btn('min', '−', p.part, -1, !s.min[p.part])}<b>${s.min[p.part] || 0}</b>${btn('min', '+', p.part, 1, (s.min[p.part] || 0) >= G.RULES_MIN_MAX)}</div>
           <div class="acts">${ok || fine ? btn('close', 'Готово', '', '', false, 'main') : ''}${btn('go', 'Весь склад', 'store', '', false, 'lnk')}</div>`;
       }
@@ -1512,6 +1514,7 @@ ${chart}
     else if (name === 'mode') { const err = G.setMode(s, n, x); if (err) toast(err); }
     else if (name === 'rushrun' || name === 'partgo') { if (name === 'rushrun') { const err = G.rushMissing(s); if (err) { toast(err); return render(); } } sheet = null; save(); render(); return runDay('part'); }
     else if (name === 'buy' || name === 'buy3' || name === 'rush') { if (!buyList([{ part: id, n: name === 'buy3' ? 3 : 1, rush: name === 'rush' }])) name = ''; }
+    else if (name === 'needmix') { const N = G.partNeed(s, id); name = buyList([{ part: id, n: N.hotN, rush: true }, { part: id, n: N.rest, rush: false }]) ? 'buy' : ''; }
     else if (name === 'needbuy' || name === 'needrush') { const N = G.partNeed(s, id), r = name === 'needrush'; name = buyList([{ part: id, n: r ? N.today : N.later, rush: r }]) ? 'buy' : ''; }
     else if (name === 'undo') { const L = lastBuy; lastBuy = null; const err = !L || L.game !== s ? 'Отменять нечего' : G.unbuy(s, L.list, L.day); toast(err || 'Заказ отменён, деньги вернули', err ? '' : 'good'); }
     else if (name === 'qfirst') { const err = G.queueFirst(s, n); toast(err || 'Эта заявка теперь первая', err ? '' : 'good'); }

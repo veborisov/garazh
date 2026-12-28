@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.72';
+  const VERSION = '0.73';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -1400,7 +1400,8 @@
   function partNeed(s, key) {
     const list = s.tickets.filter(t => t.part === key && t.left == null), have = s.parts[key], coming = s.orders.filter(o => o.part === key).length;
     const today = Math.max(0, list.length - have), later = Math.max(0, today - coming);
-    return { list, have, coming, today, later, hot: list.filter(t => t.due <= s.day).length > have, costLater: later * partPrice(s, key), costToday: today * rushPrice(s, key) };
+    const hotN = Math.max(0, list.filter(t => t.due <= s.day).length - have), rest = Math.max(0, later - hotN);   // hotN — только курьером, rest — успеют к завтрашнему утру
+    return { list, have, coming, today, later, hot: hotN > 0, hotN, rest, costMix: hotN * rushPrice(s, key) + rest * partPrice(s, key), costLater: later * partPrice(s, key), costToday: today * rushPrice(s, key) };
   }
   // Отмена только что сделанного заказа: деньги возвращаются целиком. list — [{ part, rush, price }], всё или ничего.
   function unbuy(s, list, day) {
