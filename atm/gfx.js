@@ -777,6 +777,9 @@
         const aw = Object.keys(s.awards || {}).length;
         for (let i = 0; i < Math.min(aw, 8); i++) { const ax = r.x + 3 + (i % 4) * 5, ay = fy - 15 - (i / 4 | 0) * 5; R(ax, ay, 4, 4, PAL.Y); R(ax + 1, ay + 1, 2, 2, i % 3 === 2 ? PAL.w : PAL.y); }
         if (aw >= 12) { const tx = r.x + r.w - 8, ty = fy - 17; R(tx, ty, 4, 3, PAL.y); R(tx - 1, ty, 1, 2, PAL.Y); R(tx + 4, ty, 1, 2, PAL.Y); R(tx + 1, ty + 3, 2, 1, PAL.Y); R(tx, ty + 4, 4, 1, PAL.Y); if (f % 6 === 0) R(tx + 1, ty, 1, 1, PAL.w); }
+        // Кубки чемпионата мастеров: полка под потолком, до трёх штук.
+        const cups = Math.min((s.stats || {}).cup || 0, 3);
+        if (cups) { const w = cups * 7 + 1, x = cx - (w >> 1) + 2, y = r.y + 11; R(x, y, w, 1, PAL.t); for (let i = 0; i < cups; i++) { const q = x + 1 + i * 7; R(q + 1, y - 7, 4, 4, PAL.y); R(q, y - 6, 1, 2, PAL.Y); R(q + 5, y - 6, 1, 2, PAL.Y); R(q + 2, y - 3, 2, 2, PAL.Y); R(q + 1, y - 1, 4, 1, PAL.T); if ((f + i * 4) % 14 === 0) R(q + 2, y - 7, 1, 1, PAL.w); } }
       } else if (k === 'store') {
         const keys = Object.keys(G.PARTS), cols = [PAL.b, PAL.n, PAL.w, PAL.c, PAL.y], cw = Math.floor((r.w - 4) / keys.length);
         if (has.rack) {   // стеллаж: стойки и полки за коробками

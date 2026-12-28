@@ -104,6 +104,9 @@
   .good { color:var(--good); } .bad { color:var(--bad); } .acc { color:var(--acc); }
   .projrow button { flex:none; min-width:92px; } .projrow button.on { border-color:var(--good); color:var(--good); } .projrow.on { background:#1d2a22; }
   .scene .mark.blz { box-shadow:0 0 0 2px #0b0f14, 0 0 0 5px #ff8a2a, 0 4px 6px 4px #000a; } .scene .mark > b { position:absolute; z-index:2; left:-12px; top:-13px; line-height:0; } .zl .ic { vertical-align:-4px; margin-left:3px; }
+  .odds { display:inline-flex; gap:10px; font-size:13px; } .odds > span { display:inline-flex; gap:3px; align-items:center; } .cupman button { flex:none; }
+  .cupmodes { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:8px 0; } .cupmodes button { display:flex; flex-direction:column; align-items:center; gap:3px; padding:9px 2px; min-width:0; font-size:13px; } .cupmodes small { color:var(--dim); font-size:11px; }
+  .ct { display:grid; grid-template-columns:16px minmax(0,1fr) 30px 30px 30px 46px; gap:4px; align-items:center; padding:5px 6px; border-bottom:1px solid var(--line); font-size:13px; text-align:center; } .ct .nm { text-align:left; line-height:1.2; } .ct .nm b, .ct .nm small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .ct small { color:var(--dim); font-size:11px; } .ct.head { color:var(--dim); font-size:11px; } .ct.me { background:#2a2414; box-shadow:inset 3px 0 0 var(--acc); }
   .gbar { height:12px; border-radius:6px; margin:12px 0 6px; } .bar.gbar i { background:var(--acc); } .goalc .good { margin-top:4px; font-size:13px; }
   .bar { height:8px; background:#0b0f14; overflow:hidden; }
   .bar i { display:block; height:100%; background:var(--blue); }
@@ -241,9 +244,9 @@
   <button id="auto" title="Раздать свободные заявки">Раздать заявки</button>
   <button id="next">Рабочий день ▶</button>
 </div>
-<script src="engine.js?v=0.51"></script>
-<script src="gfx.js?v=0.51"></script>
-<script src="sfx.js?v=0.51"></script>
-<script src="ui.js?v=0.51"></script>
+<script src="engine.js?v=0.52"></script>
+<script src="gfx.js?v=0.52"></script>
+<script src="sfx.js?v=0.52"></script>
+<script src="ui.js?v=0.52"></script>
 </body>
 </html>

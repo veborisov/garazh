@@ -319,7 +319,8 @@
     const wxChip = wx.how ? `<button class="chip wx" data-act="info" data-id="wx">${ic(wx.nowIc, 18)}${wx.nowName[0].toUpperCase() + wx.nowName.slice(1)}</button>`
       : wx.nextHow ? `<button class="chip wx" data-act="info" data-id="wx">${ic(wx.nextIc, 18)}Завтра ${wx.nextName}</button>` : '';
     const sv = G.sprintView(s), sprintChip = sv && !s.over ? `<button class="chip${sv.left <= 5 ? ' warn' : ''}" data-act="sprint">${ic('clock', 18)}Вызов: ${sv.left} дн. · ${sv.score.toLocaleString('ru-RU')}</button>` : '';
-    return `<div class="chips">${sprintChip}${hotChip}${rivalChip}${leadChip}${projChip}${perkChip}${wxChip}${bossChip}${goalChip}<button class="chip" data-act="morning">${ic('sun', 18)}Сводка</button>${chips}</div>
+    const cv = G.cupView(s), cupChip = s.over || !cv.st || cv.st === 'done' || (cv.st !== 'offer' && !cv.tech) ? '' : `<button class="chip ${cv.st === 'prep' ? (cv.fatigue >= 50 ? 'warn' : 'ok') : 'boss'}" data-act="cup">${ic('medal', 18)}Чемпионат: ${cv.st === 'offer' ? 'кого отправим?' : cv.st === 'live' ? 'ваш выход' : cv.left === 1 ? 'завтра' : 'через ' + cv.left + ' дн.'}</button>`;
+    return `<div class="chips">${sprintChip}${cupChip}${hotChip}${rivalChip}${leadChip}${projChip}${perkChip}${wxChip}${bossChip}${goalChip}<button class="chip" data-act="morning">${ic('sun', 18)}Сводка</button>${chips}</div>
       <div class="scene" style="width:${L.W * k}px;height:${L.H * k}px"><canvas id="scene" width="${L.W}" height="${L.H}"></canvas>
         <span class="lake" style="top:${3 * k}px">озеро Эри</span>${zones}${rooms}
         <span class="sign" style="top:${L.mapH * k}px;height:${L.roof * k}px">${esc(G.OFFICES[s.office].name)}</span>${who}${marks}${leadMark}</div>
@@ -446,6 +447,7 @@ ${chart}
   }
 
   // ---------- Нижняя карточка ----------
+  const medalLine = p => p.medals && p.medals.length ? `<div class="line acc">${ic('medal', 18)}${p.medals.includes(1) ? 'Чемпион штата' : 'Призовые места на чемпионате'}: ${p.medals.map(m => m + '-е').join(', ')}</div>` : '';
   const person = p => `<button class="pline" data-act="who" data-id="${p.id}">${X.portrait(p, 32)}<span><b>${esc(p.name)}</b><br><span class="dim">${stateLine(p)}</span></span></button>`;
 
   // Вещи для базы: одна строка — одна покупка. head — с заголовком, для листа комнаты.
@@ -461,7 +463,7 @@ ${chart}
     who(o) {
       const p = s.staff.find(x => x.id === o.id);
       if (!p) return '<p class="dim">Этот человек у вас больше не работает.</p>';
-      return `<div class="row top">${X.portrait(p, 64)}<div class="grow"><h2>${esc(p.name)}</h2><div class="line">${stateLine(p)}</div></div></div>${traitLine(p)}${knowLine(p)}${perkLine(p)}
+      return `<div class="row top">${X.portrait(p, 64)}<div class="grow"><h2>${esc(p.name)}</h2><div class="line">${stateLine(p)}</div></div></div>${traitLine(p)}${knowLine(p)}${perkLine(p)}${medalLine(p)}
         ${Object.entries(G.SKILLS).map(([k, n]) => `<div class="skill">${ic(k, 18)}<span>${n}</span>${bar(p[k])}<b>${Math.round(p[k])}</b></div>`).join('')}
         <div class="skill">${ic('heart', 18)}<span>Настрой</span>${bar(p.morale, p.morale < 40 ? 'var(--bad)' : 'var(--good)')}<b>${Math.round(p.morale)}</b></div>
         <div class="skill">${ic('zz', 18)}<span>Усталость</span>${bar(p.fatigue, p.fatigue >= 70 ? 'var(--bad)' : 'var(--acc)')}<b>${Math.round(p.fatigue)}</b></div>
@@ -481,7 +483,7 @@ ${chart}
           ${(() => { const v = G.vanInfo(s), w = v.fleet.filter(f => f.warn && !f.shop).length, sh = v.fleet.filter(f => f.shop).length; return `<p class="${w ? 'bad' : 'dim'}">${ic('wrench', 18)}${w ? 'Изношенных фургонов: ' + w + ' — могут встать на линии, запишите в сервис' : 'Самый изношенный фургон: ' + v.worst + '%. После ' + v.warnAt + '% нужен сервис'}${sh ? '. В сервисе сегодня: ' + sh : ''}</p>`; })()}
           <div class="acts">${btn('info', 'Фургоны и сервис', 'vans')}${btn('van', 'Купить фургон ' + usd(G.VAN_PRICE))}</div>${comfortRows(k, true)}`;
       }
-      if (k === 'crew') { const r = by('rest'), aw = G.awardView(s); return `<h2>${ic('rest')} Комната отдыха</h2>${roomView(k)}${r.length ? r.map(person).join('') : '<p class="dim">Сегодня никто не отдыхает. Выходной снимает усталость: дайте его тому, кто вымотался.</p>'}<p class="dim">${ic('medal', 18)}На стене наград: ${aw.got} из ${aw.all}.</p><div class="acts">${btn('awards', 'Все награды')}</div>${comfortRows(k, true)}`; }
+      if (k === 'crew') { const r = by('rest'), aw = G.awardView(s); return `<h2>${ic('rest')} Комната отдыха</h2>${roomView(k)}${r.length ? r.map(person).join('') : '<p class="dim">Сегодня никто не отдыхает. Выходной снимает усталость: дайте его тому, кто вымотался.</p>'}<p class="dim">${ic('medal', 18)}На стене наград: ${aw.got} из ${aw.all}.${s.stats.cup ? ' Кубков на полке: ' + s.stats.cup + '.' : ''}</p><div class="acts">${btn('awards', 'Все награды')}${s.cup || (s.cups || []).length ? btn('cup', 'Чемпионат') : ''}</div>${comfortRows(k, true)}`; }
       if (k === 'store') return `<h2>${ic('box')} Склад</h2><p class="dim">Деталь едет один день. Красным — не хватает по заявкам.</p><div class="grid">${Object.keys(G.PARTS).map(partCard).join('')}</div>${comfortRows(k, true)}`;
       if (k === 'class') { const c = by('course'); return `<h2>${ic('course')} Учёба</h2>${roomView(k)}${c.length ? c.map(person).join('') : '<p class="dim">Никто не учится. Курсы поднимают навык и дают сертификат.</p>'}<div class="acts">${btn('go', 'К мастерам', 'staff')}</div>${comfortRows(k, true)}`; }
       const uk = k === 'disp' ? 'dispatcher' : 'lab', u = G.UPGRADES[uk], pj = k === 'lab' && (s.project || s.projOffer) ? `<p>${s.project ? 'На стенде идёт большой заказ.' : 'Вам предлагают большой заказ.'}</p>${by('proj').map(person).join('')}<div class="acts">${btn('proj', 'Большой заказ', '', '', false, 'main')}</div>` : '';
@@ -561,7 +563,7 @@ ${chart}
       const okN = y ? y.trips.filter(t => t.res === 'ok').length : 0, badN = y ? y.trips.filter(t => t.res === 'fail' || t.res === 'part').length + y.late.length : 0;
       const yest = y ? `<button class="mline yest" data-act="summary">${ic('moon', 18)}<span class="grow">Вчера: <b class="${y.cash1 - y.cash0 >= 0 ? 'good' : 'bad'}">${signed(y.cash1 - y.cash0)}</b> · репутация <b class="${dRep >= 0 ? 'good' : 'bad'}">${dRep >= 0 ? '+' : '−'}${String(Math.abs(dRep)).replace('.', ',')}</b><br><span class="dim">${okN ? 'сделано заявок: ' + okN : 'ничего не сделано'}${badN ? ', не вышло: ' + badN : okN ? ', без сбоев' : ''}</span></span><span class="dim">итог ›</span></button>` : '';
       // Сначала то, что горит, потом остальные дела; новости без решения — мелкими строками внизу.
-      const isFyi = l => !l.bad && (l.k === 'parts' || l.k === 'wx' || l.k === 'fresh' || l.k === 'restock' || l.k === 'payday' || (l.k === 'goal' && !/выбрать/.test(l.text)) || (l.k === 'proj' && /успеваете/.test(l.text)) || (l.k === 'hot' && /готовы$|не роздано|сделано/.test(l.text)));
+      const isFyi = l => !l.bad && (l.k === 'parts' || l.k === 'wx' || l.k === 'fresh' || l.k === 'restock' || l.k === 'payday' || (l.k === 'goal' && !/выбрать/.test(l.text)) || (l.k === 'proj' && /успеваете/.test(l.text)) || (l.k === 'cup' && /подготов/.test(l.text)) || (l.k === 'hot' && /готовы$|не роздано|сделано/.test(l.text)));
       const all = lines.map((l, i) => ({ l, i })), todo = all.filter(x => !isFyi(x.l)).sort((a, b) => (b.l.bad ? 1 : 0) - (a.l.bad ? 1 : 0)), fyi = all.filter(x => isFyi(x.l));
       const pf = G.partsFix(s), fix = pf.list.length ? `<button class="mfix" data-act="partsfix"${pf.can ? '' : ' disabled'}>${ic('box', 18)}<span class="grow">${pf.n ? 'Дозаказать ' + pf.n + ' шт. за ' + usd(pf.cost) + (pf.keep ? ' и держать запас' : '') : 'Держать запас таких деталей'}<br><span class="dim small">${pf.can ? (pf.n ? 'приедут завтра' : 'едущего хватит') + (pf.keep ? '; дальше склад сам докупает по штуке' : '') : 'не хватает денег'}</span></span></button>` : '';
       const row = ({ l, i }) => `<button class="mline${l.bad ? ' bad' : ''}${isFyi(l) ? ' note' : ''}" data-act="mline" data-id="${i}" data-k="${l.k || 'prob'}">${ic(l.ic, 18)}<span class="grow">${esc(l.k === 'boss' ? 'Ваше личное дело на сегодня: выбрать' : l.text)}</span><span class="dim">›</span></button>${l.k === 'part' ? fix : ''}`;
@@ -570,6 +572,37 @@ ${chart}
         ${todo.map(row).join('')}${fyi.length ? `<div class="fyi"><div class="dim small">К сведению</div>${fyi.map(row).join('')}</div>` : ''}
         ${s.boss ? `<div class="res">${ic('check', 18)}<span class="grow">Личное дело: ${esc(s.boss.title.toLowerCase())}</span></div>` : ''}
         <div class="acts">${btn('close', 'За работу', '', '', false, 'main')}</div>`;
+    },
+    // Чемпионат мастеров: кого отправить, неделя подготовки, три раунда, итог.
+    cup() {
+      const v = G.cupView(s), head = `<h2>${ic('medal')} Чемпионат мастеров</h2>`, pc = c => `<b class="${c >= 75 ? 'good' : c < 55 ? 'bad' : ''}">${c}%</b>`;
+      const past = v.past.length ? `<h3>Наши выступления</h3>${v.past.slice(0, 6).map(c => `<div class="res">${ic('medal', 18)}<span class="grow">${esc(c.name)} <span class="dim">день ${c.d}</span></span><b class="${c.place <= 3 ? 'good' : ''}">место ${c.place}</b></div>`).join('')}` : '';
+      if (!v.st || (v.st !== 'offer' && !v.tech)) return `${head}<p class="dim">Сейчас чемпионата нет. Приглашение приходит раз в сезон, по понедельникам.</p>${past}`;
+      const odds = o => `<span class="odds">${o.map(x => `<span>${ic(x.skill, 18)}${pc(x.c)}</span>`).join('')}</span>`;
+      if (v.st === 'offer') return `${head}${art('cup_hall')}<p>В субботу лучшие мастера штата чинят технику на время: банкомат, касса, связь. От каждой фирмы один человек.</p>
+        <div class="res">${ic('money', 18)}<span class="grow">Призы за первые три места</span><b class="good">${G.CUP.PRIZE.map(usd).join(' · ')}</b></div>
+        <h3>Кого отправим?</h3><p class="dim small">Проценты: шанс справиться с каждым заданием в ровном темпе, если поехать прямо сегодня.</p>
+        ${v.list.map(c => { const p = s.staff.find(x => x.id === c.id); return `<div class="res cupman">${X.portrait(p, 32)}<span class="grow"><b>${esc(p.name)}</b><br>${odds(c.odds)}</span>${btn('cupgo', 'Отправить', c.id, '', s.cash < v.fee)}</div>`; }).join('')}
+        <p class="dim small">Взнос ${usd(v.fee)}. Всю неделю мастер работает как обычно и вечерами тренируется.</p>
+        <div class="acts">${btn('cupno', 'В этот раз без нас')}</div>${past}`;
+      const face = `<div class="row top">${X.portrait(v.tech, 64)}<div class="grow"><b>${esc(v.tech.name)}</b>${v.st === 'prep' ? `<div class="dim">${v.left === 1 ? 'чемпионат завтра' : 'до чемпионата дней: ' + v.left}</div>${odds(v.odds)}` : `<div class="dim">усталость ${v.fatigue}% · настрой ${v.morale} · тренировок ${v.drill}</div>`}</div></div>`;
+      if (v.st === 'prep') return `${head}${face}
+        <h3>Задания</h3>${v.tasks.map((t, i) => `<div class="res">${ic(t.skill, 18)}<span class="grow">${t.name}</span><span class="${t.diff > 1 ? 'bad' : t.diff ? 'acc' : 'good'}">${['простое', 'среднее', 'трудное'][t.diff]}</span></div>`).join('')}
+        <h3>Подготовка</h3>
+        <div class="res">${ic('course', 18)}<span class="grow">Вечерние тренировки: ${v.drill}<br><span class="dim">каждая даёт +${G.CUP.DRILL}% к шансам и +${G.CUP.TIRE}% усталости</span></span>${btn('cupdrill', v.on ? 'Идут' : 'Выключены', '', '', false, v.on ? 'on' : '')}</div>
+        <div class="res">${ic('zz', 18)}<span class="grow">Усталость ${v.fatigue}%<br><span class="dim">сейчас отнимает ${Math.round(v.fatigue / 4)}% от шансов</span></span>${v.tech.course ? '<span class="dim">на учёбе</span>' : btn('rest', v.tech.rest ? 'Отменить выходной' : 'Дать выходной', v.tech.id)}</div>
+        <p class="dim small">В день отдыха тренировки нет. В зачёт идёт усталость на вечер пятницы.</p>${past}`;
+      const table = `<div class="cuptab"><div class="ct head"><span></span><span></span>${v.tasks.map(t => `<span>${ic(t.skill, 18)}</span>`).join('')}<span>Всего</span></div>${v.table.map((r, i) => `<div class="ct${r.me ? ' me' : ''}"><span>${v.round ? i + 1 : ''}</span><span class="nm"><b>${esc(r.name)}</b><small>${esc(r.firm)}</small></span>${v.tasks.map((_, k) => `<span>${r.pts[k] == null ? '·' : r.pts[k]}</span>`).join('')}<b>${r.sum}</b></div>`).join('')}</div>`;
+      const last = v.own[v.own.length - 1], did = last ? `<p class="${last.ok ? 'good' : 'bad'}">${ic(last.ok ? 'check' : 'cross', 18)}${v.tasks[v.own.length - 1].name}: ${last.ok ? 'чисто, +' + last.pts : last.pts ? 'с ошибкой, только +' + last.pts : 'риск не оправдался, 0'}</p>` : '';
+      if (v.st === 'done') { const n = v.place; return `${head}${art(n === 1 ? 'cup_win' : 'cup_hall')}${did}
+        <h3 class="${n <= 3 ? 'good' : ''}">${n === 1 ? 'Первое место! Кубок едет к нам' : n <= 3 ? 'Место ' + n + ', мы на пьедестале' : 'Место ' + n + ' из ' + v.table.length}</h3>
+        ${v.prize ? `<div class="res">${ic('money', 18)}<span class="grow">Приз</span><b class="good">+${usd(v.prize)}</b></div><div class="res">${ic('rep', 18)}<span class="grow">Репутация</span><b class="good">+${f1(v.rep)}</b></div>` : ''}
+        <div class="res">${ic('course', 18)}<span class="grow">Опыт: каждый навык</span><b class="good">+${f1(G.CUP.LEARN)}</b></div>${table}<div class="acts">${btn('close', 'Вернуться к работе', '', '', false, 'main')}</div>`; }
+      const t = v.tasks[v.round], g = v.gap;
+      return `${head}${v.round ? '' : art('cup_hall', 'strip')}${face}${did}
+        <h3>Раунд ${v.round + 1} из ${v.tasks.length}: ${t.name.toLowerCase()}</h3>
+        ${v.round ? `<p class="${g >= 0 ? 'good' : 'acc'}">${g > 0 ? 'Мы впереди на ' + g : g < 0 ? 'До лидера ' + -g : 'Идём вровень с лидером'}${v.round === v.tasks.length - 1 ? '. Это последний раунд' : ''}.</p>` : '<p>Какой взять темп?</p>'}
+        <div class="cupmodes">${v.modes.map(m => `<button data-act="cupplay" data-id="${m.id}"><b>${m.name}</b><span>шанс ${pc(m.c)}</span><span class="good">+${m.pts}</span><small>ошибка: ${m.miss ? '+' + m.miss : '0'}</small></button>`).join('')}</div>${table}`;
     },
     hot() {
       const v = G.hotView(s);
@@ -1201,6 +1234,11 @@ ${chart}
     else if (name === 'lead') open({ kind: 'lead' });
     else if (name === 'leadtake') { const err = G.leadTake(s); sheet = null; tab = 'map'; toast(err || 'Новый клиент на карте — первая заявка уже пришла', err ? '' : 'good'); }
     else if (name === 'leadno') { G.leadDecline(s); sheet = null; toast('Отказали. Спросит снова позже'); }
+    else if (name === 'cup') open({ kind: 'cup' });
+    else if (name === 'cupgo') { const err = G.cupEnter(s, n); toast(err || 'Заявка подана. Впереди неделя подготовки', err ? '' : 'good'); open({ kind: 'cup' }); }
+    else if (name === 'cupno') { G.cupSkip(s); sheet = null; toast('Пропускаем. Следующий чемпионат через сезон'); }
+    else if (name === 'cupdrill') { const err = G.cupDrill(s); if (err) toast(err); }
+    else if (name === 'cupplay') { const err = G.cupPlay(s, id); if (err) toast(err); else { const v = G.cupView(s); sheet.fresh = true; sndSet(v.st === 'done' ? (v.place === 1 ? 'peak' : v.place <= 3 ? 'win' : 'miss') : v.own[v.own.length - 1].ok ? 'good' : 'bad'); } }
     else if (name === 'hot') open({ kind: 'hot' });
     else if (name === 'hottake') { const err = G.hotTake(s); toast(err || 'Дежурство за нами. Проверьте детали', err ? '' : 'good'); open({ kind: 'hot' }); }
     else if (name === 'hotno') { G.hotSkip(s); sheet = null; toast('Пропускаем. Следующий горячий день будет через месяц-другой'); }
@@ -1219,7 +1257,7 @@ ${chart}
     else if (name === 'summary') open({ kind: 'summary', modal: true });
     else if (name === 'mline') {
       const l = G.morning(s)[n];
-      if (!l) sheet = null; else if (l.k === 'boss') open({ kind: 'boss' }); else if (l.k === 'lots') open({ kind: 'bench' }); else if (l.k === 'goal') open({ kind: 'goal' }); else if (l.k === 'rival') open({ kind: 'rival' }); else if (l.k === 'lead') open({ kind: 'lead' }); else if (l.k === 'hot') open({ kind: 'hot' }); else if (l.k === 'branch') open({ kind: 'branch' }); else if (l.k === 'perk') open({ kind: 'perk', id: l.tech }); else if (l.k === 'proj') open({ kind: 'proj' }); else if (l.k === 'wx') open({ kind: 'info', id: 'wx' }); else if (l.tab === 'vans') open({ kind: 'info', id: 'vans' }); else if (l.tab === 'cash') open({ kind: 'info', id: 'cash' });
+      if (!l) sheet = null; else if (l.k === 'boss') open({ kind: 'boss' }); else if (l.k === 'lots') open({ kind: 'bench' }); else if (l.k === 'goal') open({ kind: 'goal' }); else if (l.k === 'rival') open({ kind: 'rival' }); else if (l.k === 'lead') open({ kind: 'lead' }); else if (l.k === 'hot') open({ kind: 'hot' }); else if (l.k === 'cup') open({ kind: 'cup' }); else if (l.k === 'branch') open({ kind: 'branch' }); else if (l.k === 'perk') open({ kind: 'perk', id: l.tech }); else if (l.k === 'proj') open({ kind: 'proj' }); else if (l.k === 'wx') open({ kind: 'info', id: 'wx' }); else if (l.tab === 'vans') open({ kind: 'info', id: 'vans' }); else if (l.tab === 'cash') open({ kind: 'info', id: 'cash' });
       else if (['fresh', 'parts', 'payday', 'due', 'nobody', 'part', 'hands', 'star'].includes(l.k)) { tab = l.tab; sheet = null; scrollTo(0, 0); }
       else open({ kind: 'prob', p: l });
     }
