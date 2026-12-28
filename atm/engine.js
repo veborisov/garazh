@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.59';
+  const VERSION = '0.61';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -13,6 +13,12 @@
     printer:   { name: 'Термопринтер',      price: 90 },
     screen:    { name: 'Экран',             price: 180 },
     pinpad:    { name: 'PIN-пад',           price: 160 },
+    // desk — детали рабочих мест и очереди: появляются на складе вместе с направлением (s.desk)
+    psu:       { name: 'Блок питания ПК',   price: 70, desk: true },
+    disk:      { name: 'Накопитель',        price: 110, desk: true },
+    monitor:   { name: 'Монитор',           price: 130, desk: true },
+    input:     { name: 'Клавиатура и мышь', price: 35, desk: true },
+    tablo:     { name: 'Табло очереди',     price: 240, desk: true },
   };
 
   // dev: ATM или POS; skill: какой навык нужен; part: запчасть или null
@@ -29,6 +35,19 @@
     { ic: 'pinpad', dev: 'POS', name: 'Не принимает PIN',         skill: 'pos', diff: 2, hours: 1,   pay: 320, part: 'pinpad' },
     { ic: 'signal', dev: 'POS', name: 'Нет связи с банком',       skill: 'net', diff: 2, hours: 1,   pay: 210, part: null },
     { ic: 'gear', dev: 'POS', name: 'Настроить новую кассу',    skill: 'net', diff: 3, hours: 3,   pay: 460, part: null },
+    // Рабочие места и очередь: только с направлением (s.desk). Дописывать в конец: горячие дни помнят номер поломки.
+    { ic: 'psu', dev: 'PC', desk: true, name: 'Компьютер не включается',     skill: 'pos', diff: 2, hours: 1,   pay: 260, part: 'psu', chain: 'power' },
+    { ic: 'disk', dev: 'PC', desk: true, name: 'Компьютер не загружается',   skill: 'net', diff: 3, hours: 2,   pay: 430, part: 'disk', chain: 'pcboot' },
+    { ic: 'monitor', dev: 'PC', desk: true, name: 'Тёмный монитор у кассира', skill: 'pos', diff: 1, hours: 0.5, pay: 270, part: 'monitor', chain: 'screen' },
+    { ic: 'input', dev: 'PC', desk: true, name: 'Не работают клавиатура и мышь', skill: 'pos', diff: 1, hours: 0.5, pay: 150, part: 'input', chain: 'input' },
+    { ic: 'printer', dev: 'PC', desk: true, name: 'Принтер жуёт документы',  skill: 'pos', diff: 2, hours: 1,   pay: 200, part: null, chain: 'feed' },
+    { ic: 'bug', dev: 'PC', desk: true, name: 'Вирус на рабочем месте',      skill: 'net', diff: 4, hours: 2,   pay: 470, part: null, chain: 'pcboot' },
+    { ic: 'gear', dev: 'PC', desk: true, name: 'Собрать новое рабочее место', skill: 'net', diff: 2, hours: 3,  pay: 420, part: null, chain: 'seat' },
+    { ic: 'printer', dev: 'QUEUE', desk: true, name: 'Киоск не печатает талоны', skill: 'atm', diff: 1, hours: 1, pay: 250, part: 'printer', chain: 'paper' },
+    { ic: 'tablo', dev: 'QUEUE', desk: true, name: 'Погасло табло очереди',  skill: 'atm', diff: 2, hours: 1.5, pay: 520, part: 'tablo', chain: 'screen' },
+    { ic: 'signal', dev: 'QUEUE', desk: true, name: 'Окна не вызывают следующего', skill: 'net', diff: 2, hours: 1, pay: 270, part: null, chain: 'qlink' },
+    { ic: 'sound', dev: 'QUEUE', desk: true, name: 'Молчит голос, зовущий к окну', skill: 'atm', diff: 1, hours: 0.5, pay: 160, part: null, chain: 'voice' },
+    { ic: 'gear', dev: 'QUEUE', desk: true, name: 'Настроить очередь под новые окна', skill: 'net', diff: 3, hours: 2, pay: 440, part: null, chain: 'qset' },
   ];
 
   const CLIENTS = [
@@ -49,10 +68,16 @@
     // Эти двое звонят, только пока открыта мастерская в Акроне (s.branch).
     { name: 'Summit Mall Kiosks',    dev: 'POS', miles: 36, zone: 'akron', kind: 'mall', slot: 2, branch: true },
     { name: 'Portage Lakes Credit Union', dev: 'ATM', miles: 43, zone: 'akron', kind: 'bank', slot: 2, branch: true },
+    // Эти звонят, только пока открыто направление «Рабочие места и очередь» (s.desk). DESK — и ПК, и очередь.
+    { name: 'Harbor Post Office',    dev: 'DESK', miles: 7, zone: 'east', kind: 'post', slot: 3, desk: true },
+    { name: 'Parma Post Office',     dev: 'DESK', miles: 14, zone: 'parma', kind: 'post', slot: 3, desk: true },
+    { name: 'City Services Center',  dev: 'DESK', miles: 3, zone: 'center', kind: 'office', slot: 3, desk: true },
   ];
   // Новый клиент: ждёт ответа WAIT дней, после ответа следующий не раньше чем через AGAIN; CALLS — сколько заявок в день добавляет.
   const LEAD = { FROM: 12, WAIT: 4, AGAIN: 15, CALLS: 0.4, TRUST: 60, PROBE: 10, PAY: 0.1, REP: 2, STAY: 10, GRUDGE: 40, HARD: 5 };   // PROBE — испытательный срок: сроки строже, платит больше, просрочка — уходит
-  const clientOn = (s, c) => c.branch ? !!s.branch : !c.late || (s.joined || []).includes(c.name);
+  const clientOn = (s, c) => c.desk ? !!s.desk : c.branch ? !!s.branch : !c.late || (s.joined || []).includes(c.name);
+  const fits = (c, f) => c.dev === 'DESK' ? !!f.desk : !f.desk && (c.dev === 'any' || f.dev === c.dev);   // чью технику чинит клиент
+  const partKeys = s => Object.keys(PARTS).filter(k => s.desk || !PARTS[k].desk);
   const liveClients = s => CLIENTS.filter(c => clientOn(s, c));
 
   // Районы: где клиент стоит на схеме. Вторая заявка мастера в том же районе — «по пути»: дорога короче (RULES.NEAR).
@@ -103,6 +128,7 @@
     { id: 'gas',   name: 'Сеть АЗС Buckeye',       weekly: 900,  rep: 25, staff: 2, cert: 0, calls: 0.8 },
     { id: 'super', name: 'Супермаркеты Great Lakes', weekly: 2100, rep: 45, staff: 4, cert: 0, calls: 1.6 },
     { id: 'bank',  name: 'Банк First Erie',        weekly: 4800, rep: 65, staff: 6, cert: 2, calls: 2.5 },
+    { id: 'post',  name: 'Почта Огайо: окна и очередь', weekly: 1100, rep: 45, staff: 3, cert: 0, calls: 1.2, desk: true },
   ];
 
   const FIRST = ['Mike', 'Sarah', 'Devon', 'Maria', 'Tyrone', 'Kevin', 'Priya', 'Luis', 'Hannah', 'Greg', 'Olga', 'Sam', 'Rachel', 'Andre', 'Wei', 'Dolores'];
@@ -274,7 +300,7 @@
     const s = {
       v: VERSION, company: company || 'Lake Erie Terminal Service', seed: seed || (Date.now() % 2147483647),
       day: 1, cash: 14000, rep: 20, office: 0, vans: 1, upgrades: {}, contracts: [], loan: 0,
-      parts: { reader: 2, dispenser: 0, printer: 2, screen: 1, pinpad: 1 }, orders: [], min: {}, calm: {},
+      parts: { reader: 2, dispenser: 0, printer: 2, screen: 1, pinpad: 1, psu: 0, disk: 0, monitor: 0, input: 0, tablo: 0 }, orders: [], min: {}, calm: {},
       staff: [], market: [], tickets: [], log: [], nextId: 0, over: null,
       stats: { done: 0, failed: 0, late: 0, earned: 0 }, week: { income: 0, costs: 0 }, lastWeek: null,
       clients: {}, history: [], event: null, report: null, tut: null, boss: null, leads: 0, later: [], evlog: {}, wx: 'clear', wxNext: { f: 'clear', real: 'clear' },
@@ -508,14 +534,14 @@
 
   function spawnTicket(s, contract, forced) {
     const client = forced || (contract
-      ? { name: contract.name, dev: contract.id === 'bank' ? 'ATM' : 'any', miles: rint(s, 3, 35) }
+      ? { name: contract.name, dev: contract.desk ? 'DESK' : contract.id === 'bank' ? 'ATM' : 'any', miles: rint(s, 3, 35) }
       : pickClient(s));
     if (!client) return;
     if (!contract && s.rival && !s.rival.def && client.zone === s.rival.zone && rnd(s) < RIVAL.STEAL) return;   // звонок ушёл конкуренту
     const loyal = !contract && isLoyal((s.clients || {})[client.name]);
     // Новичку не несут сложное: трудность растёт вместе с репутацией.
     const top = maxDiff(s);
-    const pool = FAULTS.filter(f => (client.dev === 'any' || f.dev === client.dev) && f.diff <= top);
+    const pool = FAULTS.filter(f => fits(client, f) && f.diff <= top);
     const f = pick(s, pool);
     const probe = !contract && !!((s.clients || {})[client.name] || {}).probe;   // новый клиент присматривается: срок на день короче, платит щедрее
     const sla = Math.max(2, rint(s, 2, 4) + (loyal ? 1 : 0) - (probe ? 1 : 0));
@@ -528,6 +554,59 @@
     });
     if (loyal) s.tickets[s.tickets.length - 1].loyal = true;
     if (probe) s.tickets[s.tickets.length - 1].probe = true;
+    if (f.dev === 'QUEUE') s.tickets[s.tickets.length - 1].hall = s.day;   // зал стоит: починить в день звонка — надбавка
+  }
+
+  // ---------- Направление «Рабочие места и очередь»: компьютеры сотрудников, периферия и электронная очередь в банках и на почте. ----------
+  // Открывает игрок. Приходят две почты и городская приёмная, а банки, которые уже с нами, зовут ещё и к своим компьютерам.
+  const DESK = { name: 'Рабочие места и очередь', cost: 3000, week: 250, from: 10, rep: 35, staff: 2, calls: 0.7, HALL: 0.25, KINDS: ['bank', 'post', 'office'] };
+  function deskBlock(s) {
+    if (s.day < DESK.from) return 'откроется с ' + Math.ceil(DESK.from / 5 + 0.1) + '-й недели';
+    if (s.rep < DESK.rep) return 'нужна репутация ' + DESK.rep;
+    if (s.staff.length < DESK.staff) return 'нужно мастеров: ' + DESK.staff;
+    return null;
+  }
+  const deskClients = s => liveClients(s).filter(c => DESK.KINDS.includes(c.kind) && !((s.clients || {})[c.name] || {}).away);
+  const deskTicket = (s, c) => spawnTicket(s, null, Object.assign({}, c, { dev: 'DESK' }));
+  function deskOpen(s) {
+    if (s.desk) return 'Направление уже открыто';
+    const why = deskBlock(s);
+    if (why) return why[0].toUpperCase() + why.slice(1);
+    if (s.cash < DESK.cost) return 'Не хватает денег';
+    money(s, -DESK.cost, 'buy');
+    s.desk = { day: s.day };
+    for (const k of ['psu', 'monitor', 'input']) s.parts[k] = (s.parts[k] || 0) + 1;   // первый набор деталей входит в цену
+    for (const c of CLIENTS) if (c.desk) { clientOf(s, c.name); deskTicket(s, c); }
+    note(s, 'Открыто направление «' + DESK.name + '»: почта, банки и городская приёмная зовут чинить компьютеры и электронную очередь.', 'good');
+    return null;
+  }
+  // Свернуть: новые клиенты и контракт почты уходят, заявки направления снимаются без штрафа.
+  function deskClose(s) {
+    if (!s.desk) return 'Направление не открыто';
+    const gone = t => t.dev === 'PC' || t.dev === 'QUEUE';
+    for (const t of s.tickets.filter(gone)) { const o = s.staff.find(p => p.id === t.tech); if (o) o.queue = o.queue.filter(x => x !== t.id); }
+    s.tickets = s.tickets.filter(t => !gone(t));
+    s.contracts = s.contracts.filter(id => !CONTRACTS.find(c => c.id === id).desk);
+    for (const k in PARTS) if (PARTS[k].desk) delete s.min[k];
+    s.desk = null; s.deskTold = 1;
+    note(s, 'Направление «' + DESK.name + '» свёрнуто.');
+    return null;
+  }
+  function deskMorning(s, R) {
+    if (!s.desk) {
+      if (!s.deskTold && !deskBlock(s)) { s.deskTold = s.day; R.notes.push({ ic: 'pc', good: true, text: 'Новое направление по силам: рабочие места и очередь в банках и на почте (раздел «Фирма»)' }); note(s, 'Можно открыть направление «' + DESK.name + '»: компьютеры сотрудников и электронная очередь. Раздел «Фирма».', 'good'); }
+      return;
+    }
+    const CL = deskClients(s);
+    let k = DESK.calls;
+    while (CL.length && k > 0 && rnd(s) < k && s.tickets.length < 30) { deskTicket(s, pick(s, CL)); k--; }
+  }
+  const hallPay = (s, t) => t.hall && s.day <= t.hall ? Math.round(t.pay * DESK.HALL / 5) * 5 : 0;
+  function deskView(s) {
+    const T = s.tickets.filter(t => t.dev === 'PC' || t.dev === 'QUEUE'), avg = k => { const n = s.staff.length || 1; return Math.round(s.staff.reduce((a, p) => a + p[k], 0) / n); };
+    return { open: !!s.desk, block: s.desk ? null : deskBlock(s), cost: DESK.cost, week: DESK.week, calls: Math.round(DESK.calls * 5), hall: Math.round(DESK.HALL * 100), pc: T.filter(t => t.dev === 'PC').length, queue: T.filter(t => t.dev === 'QUEUE').length, free: T.filter(t => !t.tech).length,
+      clients: CLIENTS.filter(c => c.desk).map(c => c.name), banks: liveClients(s).filter(c => c.kind === 'bank').map(c => c.name), skill: { pos: avg('pos'), net: avg('net'), atm: avg('atm') },
+      faults: d => FAULTS.filter(f => f.dev === d), crew: s.staff.filter(p => p.van).length, load: Math.round((demand(s) + s.contracts.reduce((a, id) => a + CONTRACTS.find(x => x.id === id).calls, 0) + (s.branch ? BRANCH.calls : 0) + DESK.calls) * 10) / 10 };
   }
 
   // ---------- Мастерская в Акроне: вторая база. Мастер оттуда ездит по Акрону за минуты, а в Кливленд — через весь путь. ----------
@@ -1004,7 +1083,7 @@
   function hotMake(s) {
     const day = s.day + HOT.AHEAD, k = hash('наплыв' + s.lots + ':' + s.day), sea = seasonOf(day).id, last = s.hotLast;
     const L = HOTS.filter(h => h.not !== sea && h.id !== last), H = L[k % L.length], crew = s.staff.filter(p => p.van).length;
-    const n = clamp(2 + Math.round(crew * 1.3), HOT.MIN, HOT.MAX), pool = FAULTS.filter(f => f.diff <= maxDiff(s) && !f.cert && f.hours <= 2);
+    const n = clamp(2 + Math.round(crew * 1.3), HOT.MIN, HOT.MAX), pool = FAULTS.filter(f => !f.desk && f.diff <= maxDiff(s) && !f.cert && f.hours <= 2);
     const own = pool.filter(f => f.skill === H.skill), jobs = [];
     for (let i = 0; i < n; i++) {
       const z = hash(k + '/' + i), A = own.length && z % 10 < 7 ? own : pool, f = A[(z >>> 5) % A.length], c = H.cl[(z >>> 12) % H.cl.length];
@@ -1324,7 +1403,7 @@
   // Утром: чего не хватает на открытые заявки (с учётом едущего), сколько стоит дозаказать и где ещё нет запаса.
   function partsFix(s) {
     const list = [];
-    for (const k in PARTS) {
+    for (const k of partKeys(s)) {
       const need = s.tickets.filter(t => t.part === k && t.left == null).length;
       const n = need - s.parts[k] - s.orders.filter(o => o.part === k).length;
       if (n > 0 || (need > s.parts[k] && !(s.min[k] > 0))) list.push({ part: k, n: Math.max(0, n), keep: !(s.min[k] > 0) });
@@ -1342,7 +1421,7 @@
   }
   function restock(s, R) {
     R.restock = []; R.restockShort = false;
-    for (const k in PARTS) {
+    for (const k of partKeys(s)) {
       let n = (s.min[k] || 0) - s.parts[k] - s.orders.filter(o => o.part === k).length, got = 0;
       const price = partPrice(s, k);
       while (n-- > 0) {
@@ -1485,7 +1564,7 @@
     if (h('звонок') % 100 >= NIGHT.CALL) return null;
     const who = liveClients(s).filter(c => NIGHT.KINDS.includes(c.kind) && !((s.clients || {})[c.name] || {}).away);
     if (!who.length) return null;
-    const c = who[h('кто') % who.length], F = FAULTS.filter(f => (c.dev === 'any' || f.dev === c.dev) && f.diff <= maxDiff(s) && f.ic !== 'gear'), f = F[h('что') % F.length];
+    const c = who[h('кто') % who.length], F = FAULTS.filter(f => fits(c, f) && f.diff <= maxDiff(s) && f.ic !== 'gear'), f = F[h('что') % F.length];
     const x = { day: s.day, tech: p.name, client: c.name, fault: f.name, pay: 0, res: 'ok' };
     if (f.part && !(s.parts[f.part] > 0)) { x.res = 'part'; x.part = f.part; return x; }
     if (f.part) s.parts[f.part]--;
@@ -1597,6 +1676,7 @@
   const comfortView = s => COMFORT.map(c => ({ id: c.id, room: c.room, ic: c.ic, name: c.name, text: c.text, cost: c.cost, day: (s.comfort || {})[c.id] || 0, can: s.cash >= c.cost }));
 
   function contractBlock(s, c) {
+    if (c.desk && !s.desk) return 'нужно направление «' + DESK.name + '»';
     if (s.rep < c.rep) return 'нужна репутация ' + c.rep;
     if (s.staff.length < c.staff) return 'нужно мастеров: ' + c.staff;
     if (s.staff.filter(p => p.cert).length < c.cert) return 'нужно сертифицированных: ' + c.cert;
@@ -1690,6 +1770,8 @@
     p.queue = p.queue.filter(x => x !== t.id);
     if (rnd(s) < chance(p, t)) {
       if (s.rival && s.rival.def === 'sale' && !t.contract && t.zone === s.rival.zone && !t.sale) { t.pay = Math.round(t.pay * (1 - RIVAL.SALE)); t.sale = true; }
+      const hall = hallPay(s, t);
+      if (hall) { t.pay += hall; s.report.hall = (s.report.hall || 0) + hall; }
       money(s, t.pay);
       s.stats.done++; s.stats.earned += t.pay; p.done++;
       const T = tr(p), M = md(t), F = p.perk === 'friend' && t.skill === 'pos', up = (repGain(t.diff) + (T.rep || 0) + (M.rep || 0) + (F ? PERK.REP : 0)) * repK(s);
@@ -1705,7 +1787,7 @@
       s.tickets = s.tickets.filter(x => x !== t);
       if (t.hot && s.hot) s.hot.ok++;
       goalCount(s, 'ok', t);
-      note(s, 'Готово (' + p.name + '): ' + t.client + ', +$' + t.pay + '.', 'good');
+      note(s, 'Готово (' + p.name + '): ' + t.client + ', +$' + t.pay + (hall ? ' (из них $' + hall + ' за срочность: зал стоял)' : '') + '.', 'good');
       trustAdd(s, t.client, TRUST.OK + (T.rep ? 3 : 0) + (M.trust || 0) + (F ? PERK.TRUST : 0));
       return true;
     } else {
@@ -1773,7 +1855,7 @@
       else if (g.id === 'far') { money(s, 1500); R.bonus = 1500; }
       else if (g.id === 'first') for (const p of s.staff) for (const k in SKILLS) p[k] = clamp(p[k] + 3, 0, 99);
       else if (g.id === 'earn') for (const p of s.staff) { p.morale = clamp(p.morale + 15, 0, 100); p.fatigue = 0; }
-      else if (g.id === 'hard') for (const k in PARTS) s.parts[k]++;
+      else if (g.id === 'hard') for (const k of partKeys(s)) s.parts[k]++;
       else if (g.id === 'mood') { money(s, 1000); R.bonus = 1000; s.rep = clamp(s.rep + 2, 0, 100); }
       s.goalsDone = (s.goalsDone || 0) + 1;
       note(s, 'Цель месяца выполнена! Награда: ' + G.reward + '.', 'good');
@@ -1786,7 +1868,8 @@
     }
   }
   // ---------- Награды фирмы: таблички на стене. Ничего не дают, кроме гордости и подсказки, куда расти. ----------
-  const loyalCount = s => CLIENTS.filter(c => isLoyal((s.clients || {})[c.name])).length;
+  const cityNeed = s => CLIENTS.filter(c => !c.desk || s.desk).length;   // кто не открывал рабочие места, тому почта для вершины не нужна
+  const loyalCount = s => CLIENTS.filter(c => (!c.desk || s.desk) && isLoyal((s.clients || {})[c.name])).length;
   const AWARDS = [
     { id: 'first', name: 'Первый вызов', text: 'Выполнить первую заявку', n: s => s.stats.done, need: 1 },
     { id: 'd50', name: 'Полсотни', text: 'Выполнить 50 заявок', n: s => s.stats.done, need: 50 },
@@ -1804,6 +1887,7 @@
     { id: 'goal3', name: 'Слово держим', text: 'Выполнить три цели на месяц', n: s => s.goalsDone || 0, need: 3 },
     { id: 'proj', name: 'Сдано в срок', text: 'Сдать большой заказ', n: s => s.projOk || 0, need: 1 },
     { id: 'office', name: 'Новоселье', text: 'Переехать в помещение побольше', n: s => s.office, need: 1 },
+    { id: 'desk', name: 'Следующий, пожалуйста', text: 'Открыть направление «Рабочие места и очередь»', n: s => s.desk ? 1 : 0, need: 1 },
     { id: 'branch', name: 'Два города', text: 'Открыть мастерскую в Акроне', n: s => s.branch ? 1 : 0, need: 1 },
     { id: 'win', name: 'Главная фирма Огайо', text: 'Достичь цели игры', n: s => s.won || (s.cash - s.loan >= RULES.WIN_CASH && s.rep >= RULES.WIN_REP) ? 1 : 0, need: 1 },
     { id: 'diag', name: 'Глаз-алмаз', text: 'Поставить 10 верных диагнозов в поездках с мастером', n: s => s.stats.diag || 0, need: 10 },
@@ -1845,9 +1929,9 @@
     { id: 'team', ic: 'wrench', name: 'Школа мастеров', text: STAR.SPEC + ' мастеров со специализацией и ' + STAR.CERT + ' сертификатов по защите карт',
       hint: 'Вкладывать в людей: курсы и напарник-наставник. Специализацию мастер выбирает, когда навык дорос до ' + PERK.AT + '.',
       parts: s => [{ label: 'Специалисты', n: s.staff.filter(p => PERKS[p.perk]).length, need: STAR.SPEC }, { label: 'Сертификаты', n: s.staff.filter(p => p.cert).length, need: STAR.CERT }] },
-    { id: 'city', ic: 'heart', name: 'Весь штат наш', text: 'Все ' + CLIENTS.length + ' клиентов штата — постоянные, и так ' + STAR.DAYS + ' рабочих дней подряд',
+    { id: 'city', ic: 'heart', name: 'Весь штат наш', text: 'Все клиенты штата — постоянные, и так ' + STAR.DAYS + ' рабочих дней подряд',
       hint: 'Расти вширь: брать новых клиентов, открыть мастерскую в Акроне (там ещё двое) и никого не подводить. Доверие растят осмотры и заявки в срок.',
-      parts: s => [{ label: 'Постоянные клиенты', n: loyalCount(s), need: CLIENTS.length }, { label: 'Дней подряд со всеми', n: s.cityDays || 0, need: STAR.DAYS }] },
+      parts: s => [{ label: 'Постоянные клиенты', n: loyalCount(s), need: cityNeed(s) }, { label: 'Дней подряд со всеми', n: s.cityDays || 0, need: STAR.DAYS }] },
   ];
   const starHas = (s, S) => s.rep >= RULES.WIN_REP && S.parts(s).every(p => p.n >= p.need);
   // Вечером: открыть вершины, засчитать взятые. Первая взятая — победа (s.won), как раньше при капитале.
@@ -1860,7 +1944,7 @@
       const text = 'К званию главной фирмы Огайо теперь три дороги: капитал, школа мастеров или весь штат в постоянных клиентах';
       R.starsOpen = true; R.notes.push({ ic: 'medal', good: true, starsOpen: true, text: text + ' — раздел «Фирма»' }); note(s, text + '. Хватит любой одной. Раздел «Фирма».', 'good');
     }
-    s.cityDays = loyalCount(s) >= CLIENTS.length ? (s.cityDays || 0) + 1 : 0;
+    s.cityDays = loyalCount(s) >= cityNeed(s) ? (s.cityDays || 0) + 1 : 0;
     const got = STARS.filter(S => !s.stars[S.id] && starHas(s, S));
     if (!got.length) return;
     for (const S of got) s.stars[S.id] = s.day;
@@ -1895,7 +1979,7 @@
     let income = 0;
     for (const id of s.contracts) { const w = CONTRACTS.find(c => c.id === id).weekly; income += w; money(s, w); }
     const salaries = s.staff.reduce((a, p) => a + p.salary, 0);
-    let fixed = OFFICES[s.office].rent + s.vans * RULES.VAN_WEEKLY + (s.branch ? BRANCH.rent : 0);
+    let fixed = OFFICES[s.office].rent + s.vans * RULES.VAN_WEEKLY + (s.branch ? BRANCH.rent : 0) + (s.desk ? DESK.week : 0);
     for (const k in s.upgrades) fixed += UPGRADES[k].weekly;
     const interest = Math.round(s.loan * 0.01);
     money(s, -salaries, 'pay'); money(s, -(fixed + interest), 'rent');
@@ -2385,7 +2469,7 @@
     return null;
   }
 
-  const weeklyCosts = s => s.staff.reduce((a, p) => a + p.salary, 0) + OFFICES[s.office].rent + s.vans * RULES.VAN_WEEKLY + (s.branch ? BRANCH.rent : 0) +
+  const weeklyCosts = s => s.staff.reduce((a, p) => a + p.salary, 0) + OFFICES[s.office].rent + s.vans * RULES.VAN_WEEKLY + (s.branch ? BRANCH.rent : 0) + (s.desk ? DESK.week : 0) +
     Object.keys(s.upgrades).reduce((a, k) => a + UPGRADES[k].weekly, 0) + Math.round(s.loan * 0.01);
 
   // Где мастер и чем занят: для схемы.
@@ -2414,7 +2498,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
       if (hot.length) add('due', 'fire', ZONES[z].name + ': срок сегодня — ' + hot.length + (hotFree ? ', без мастера ' + hotFree : ''), 'tickets', true, { zone: z });
       if (!list.some(t => t.tech)) add('nobody', 'pin', ZONES[z].name + ': заявок ' + list.length + ', никто не едет', 'tickets', false, { zone: z });
     }
-    for (const k in PARTS) {
+    for (const k of partKeys(s)) {
       const need = s.tickets.filter(t => t.part === k && t.left == null).length;
       if (need <= s.parts[k]) continue;
       const coming = s.orders.filter(o => o.part === k).length;
@@ -2438,7 +2522,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
 
   // ---------- Объяснения с живыми числами ----------
   function repInfo(s) {
-    const d = demand(s), next = CONTRACTS.filter(c => !s.contracts.includes(c.id)).sort((a, b) => a.rep - b.rep)[0];
+    const d = demand(s), next = CONTRACTS.filter(c => !s.contracts.includes(c.id) && (!c.desk || s.desk)).sort((a, b) => a.rep - b.rep)[0];
     const step = s.rep < 20 ? 20 : s.rep < 40 ? 40 : null;
     return {
       rep: s.rep, perDay: [Math.floor(d * 0.6), Math.floor(d * 1.4)], bonusPct: Math.round(s.rep / 4), maxDiff: maxDiff(s),
@@ -2454,7 +2538,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     const costs = weeklyCosts(s), income = s.contracts.reduce((a, id) => a + CONTRACTS.find(c => c.id === id).weekly, 0);
     return {
       cash: s.cash, limit: debtLimit(s), room: s.cash - debtLimit(s), daysToPay: 5 - ((s.day - 1) % 5) - 1,
-      costs, salaries, rent: OFFICES[s.office].rent + (s.branch ? BRANCH.rent : 0), vans: s.vans * RULES.VAN_WEEKLY, upgrades, interest: Math.round(s.loan * 0.01),
+      costs, salaries, rent: OFFICES[s.office].rent + (s.branch ? BRANCH.rent : 0) + (s.desk ? DESK.week : 0), vans: s.vans * RULES.VAN_WEEKLY, upgrades, interest: Math.round(s.loan * 0.01),
       contracts: income, after: s.cash + income - costs, enough: s.cash + income >= costs, loan: s.loan, fine: RULES.FINE,
       winCash: RULES.WIN_CASH, worth: s.cash - s.loan,
     };
@@ -2538,6 +2622,13 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     pin: { ok: 'нажатие видно', bad: 'нажатия нет', n: [['Клавиши', 5], ['Мембрана', 10], ['Шлейф', 15], ['Плата PIN-пада', 15], ['Кабель', 5], ['Порт терминала', 10], ['Программа', 10]] },
     link: { ok: 'запрос прошёл', bad: 'запрос пропал', n: [['Терминал', 5], ['Кабель', 5], ['Сетевая розетка', 10], ['Коммутатор', 15], ['Роутер', 10], ['Модем', 10], ['Шлюз банка', 15]] },
     setup: { ok: 'шаг проходит', bad: 'тут уже ошибка', n: [['Адрес в сети', 5], ['Ключи банка', 15], ['Профиль магазина', 10], ['Список товаров', 10], ['Налоги', 15], ['Печать чека', 5], ['Связь с банком', 10], ['Возврат', 10]] },
+    pcboot: { ok: 'этап проходит', bad: 'тут уже висит', n: [['Плата компьютера', 10], ['Память', 5], ['Накопитель', 10], ['Загрузчик', 5], ['Система', 15], ['Драйверы', 10], ['Защита от вирусов', 15], ['Рабочая программа', 10]] },
+    input: { ok: 'нажатие видно', bad: 'нажатия нет', n: [['Клавиши', 5], ['Кабель', 5], ['Разветвитель', 10], ['Порт', 10], ['Драйвер', 15], ['Рабочая программа', 10]] },
+    feed: { ok: 'лист дошёл', bad: 'лист не дошёл', n: [['Лоток', 5], ['Ролик захвата', 10], ['Датчик листа', 10], ['Барабан', 15], ['Печка', 15], ['Выходные ролики', 10], ['Крышка', 5]] },
+    seat: { ok: 'шаг проходит', bad: 'тут уже ошибка', n: [['Питание', 5], ['Сеть', 10], ['Учётная запись', 5], ['Права доступа', 15], ['Рабочая программа', 15], ['Принтер', 10], ['Сканер', 10]] },
+    qlink: { ok: 'вызов прошёл', bad: 'вызов пропал', n: [['Кнопка у кассира', 5], ['Компьютер окна', 10], ['Сетевая розетка', 5], ['Коммутатор', 15], ['Сервер очереди', 15], ['Табло', 10]] },
+    voice: { ok: 'звук есть', bad: 'звука нет', n: [['Запись голоса', 5], ['Сервер очереди', 15], ['Усилитель', 10], ['Кабель', 10], ['Колонка', 5]] },
+    qset: { ok: 'шаг проходит', bad: 'тут уже ошибка', n: [['Список окон', 5], ['Виды услуг', 10], ['Номера талонов', 10], ['Приоритеты', 15], ['Киоск', 10], ['Табло', 10], ['Голос', 5]] },
   };
   const CHAIN_OF = { jam: 'jam', reader: 'reader', dispenser: 'dispenser', printer: 'paper', crack: 'screen', bug: 'boot', skimmer: 'clean', plug: 'power', pinpad: 'pin', signal: 'link', gear: 'setup' };
   // Самая трудная заявка из тех, что мастер успеет закончить сегодня.
@@ -2558,7 +2649,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     if (!t) return;
     let z = (t.id * 7919 + s.day * 104729 + 12345) >>> 0;
     const R = () => { z = (z + 0x6D2B79F5) >>> 0; let x = Math.imul(z ^ (z >>> 15), 1 | z); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
-    const f = FAULTS.find(x => x.dev === t.dev && x.name === t.fault), kind = (f && CHAIN_OF[f.ic]) || (t.dev === 'ATM' ? 'dispenser' : 'link');
+    const f = FAULTS.find(x => x.dev === t.dev && x.name === t.fault), kind = (f && (f.chain || CHAIN_OF[f.ic])) || (t.dev === 'ATM' ? 'dispenser' : 'link');
     const nodes = CHAINS[kind].n.map((x, i) => i), n = Math.min(nodes.length, 4 + clamp(t.diff, 1, 4));
     while (nodes.length > n) nodes.splice(Math.floor(R() * nodes.length), 1);
     const bad = Math.floor(R() * n), trust = Math.round(clamp(55 + p[t.skill] * 0.35, 55, 90)), hint = [];
@@ -2757,6 +2848,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     { const lv = leadView(s); if (lv.offer) out.push({ k: 'lead', ic: 'heart', text: 'Новый клиент: ' + lv.offer.name + ' просит взять его — ответить за ' + lv.offer.wait + ' дн.', tab: 'lead' }); }
     { const rv = rivalView(s); if (rv.active) out.push({ k: 'rival', ic: 'rival', text: '«' + rv.name + '» в районе ' + rv.zoneName + ', ещё ' + rv.left + ' дн.: ' + (rv.def ? rv.defTitle.toLowerCase() : 'ответ не выбран'), tab: 'rival', bad: !rv.def }); }
     if (!s.branch && s.branchTold && s.day - s.branchTold < 3) out.push({ k: 'branch', ic: 'firm', text: 'Можно открыть мастерскую в Акроне: $' + BRANCH.cost, tab: 'branch' });
+    if (!s.desk && s.deskTold && s.day - s.deskTold < 3 && !deskBlock(s)) out.push({ k: 'desk', ic: 'pc', text: 'Можно открыть направление «' + DESK.name + '»: $' + DESK.cost, tab: 'desk' });
     if (s.branch) { const bv = branchView(s); if (!bv.people.length) out.push({ k: 'branch', ic: 'firm', text: 'В мастерской в Акроне никого нет' + (bv.tickets ? ', а заявок там ' + bv.tickets : ''), tab: 'branch' }); }
     // Просрочки идут подряд, а заявок больше, чем выездные успевают: прямо сказать, что нужен ещё человек.
     { const lateN = (s.lateLog || []).reduce((x, y) => x + y, 0), crew = s.staff.filter(p => p.van).length, cap = crew * 3;
@@ -2912,6 +3004,8 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     if (d.staff.every(p => p.van == null)) d.staff.forEach((p, i) => { p.van = i < d.vans; });
     for (const p of d.staff.concat(d.market || [])) if (p.van == null) p.van = false;
     if (d.branch === undefined) d.branch = null;
+    if (d.desk === undefined) d.desk = null;
+    for (const k in PARTS) if (d.parts[k] == null) d.parts[k] = 0;
     if (d.lots == null) d.lots = d.seed;
     if (!d.weekStats && d.stats) d.weekStats = { done: d.stats.done || 0, failed: d.stats.failed || 0, late: d.stats.late || 0 };   // недельный итог считает с этого места
     if (!Array.isArray(d.fleet)) { fleetSync(d); d.fleet.forEach((v, i) => { v.wear = Math.min(50, 20 + i * 8); }); }   // фургоны старых партий уже поездили
@@ -2925,7 +3019,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
   // ---------- Летопись: что было за всю жизнь фирмы. Пишется вечером сравнением с прошлым вечером, партию не меняет и rnd(s) не трогает. ----------
   // s.book = { seen — что уже записано, w — недели [номер, деньги, репутация, доход, расход, сделано, сбоев, людей], e — события { d, ic, t, k, big }, ... }
   const BOOK = { MAX: 160, WEEKS: 520 };
-  const bookSeen = s => ({ staff: s.staff.map(p => [p.id, p.name]), office: s.office, contracts: s.contracts.slice(), ups: Object.keys(s.upgrades), home: Object.keys(s.comfort || {}), vans: s.vans, branch: !!s.branch, joined: (s.joined || []).slice(), goals: s.goalsDone || 0, loan: s.loan, neg: s.cash < 0 });
+  const bookSeen = s => ({ staff: s.staff.map(p => [p.id, p.name]), office: s.office, contracts: s.contracts.slice(), ups: Object.keys(s.upgrades), home: Object.keys(s.comfort || {}), vans: s.vans, branch: !!s.branch, desk: !!s.desk, joined: (s.joined || []).slice(), goals: s.goalsDone || 0, loan: s.loan, neg: s.cash < 0 });
   function bookNew(s) { return { from: s.day, seen: bookSeen(s), w: [], e: [], hired: 0, left: 0, low: Math.round(s.cash), day: null, loyal: loyalCount(s) ? clientList(s).filter(c => c.loyal).map(c => c.name) : [], lost: [] }; }
   // Партия до 0.49: недели известны только по деньгам, из дней — награды, вершины и мастерская.
   function bookOld(s) {
@@ -2952,6 +3046,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     for (const k of fresh(now.home, was.home || [])) { const c = COMFORT.find(x => x.id === k); add(c.ic, k === 'cat' ? 'На базе поселился кот Вольт' : 'На базе новое: ' + c.name[0].toLowerCase() + c.name.slice(1), 'good'); }
     if (now.vans > was.vans) add('van', 'Фургонов стало ' + now.vans);
     if (now.branch !== was.branch) add('firm', now.branch ? 'Открыта мастерская в Акроне' : 'Мастерская в Акроне закрыта', now.branch ? 'good' : 'bad', 1);
+    if (now.desk !== !!was.desk) add('pc', now.desk ? 'Открыто направление «' + DESK.name + '»' : 'Направление «' + DESK.name + '» свёрнуто', now.desk ? 'good' : 'bad', 1);
     for (const n of fresh(now.joined, was.joined)) add('ticket', 'Новый клиент: ' + n, 'good');
     if (now.goals > was.goals) add('medal', 'Выполнена цель месяца', 'good');
     if (now.loan > was.loan) add('money', 'Взят кредит, долг банку $' + now.loan, 'bad');
@@ -3093,6 +3188,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
       let k = s.staff.some(p => p.at) ? BRANCH.calls : 0;   // без людей на месте клиенты мастерской не звонят
       while (CL.length && k > 0 && rnd(s) < k && s.tickets.length < 30) { spawnTicket(s, null, pick(s, CL)); k--; }
     } else if (!s.branchTold && !branchBlock(s)) { s.branchTold = s.day; R.notes.push({ ic: 'firm', good: true, text: 'Фирме по силам вторая база: мастерская в Акроне (раздел «Фирма»)' }); note(s, 'Можно открыть мастерскую в Акроне: свои клиенты и короткая дорога по югу. Раздел «Фирма».', 'good'); }
+    deskMorning(s, R);
     randomEvent(s);
     for (const p of s.staff) if (!p.perkAsk && perkReady(p)) { p.perkAsk = true; R.perk = true; R.notes.push({ ic: 'medal', text: p.name + ': ' + SKILLS[perkReady(p)].toLowerCase() + ' — ' + PERK.AT + '. Пора выбрать специализацию', good: true }); note(s, p.name + ' дорос до специалиста: выберите специализацию.', 'good'); }
     if (!s.goal && !s.goalOffer && s.day >= (s.goalNext || RULES.GOAL_FROM)) s.goalOffer = goalOffer(s);
@@ -3162,6 +3258,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
   }
 
   const api = {
+    DESK, deskOpen, deskClose, deskView, hallPay, partKeys,
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, LEAD, clientOn, liveClients, leadView, leadTake, leadDecline, ZONES, COURSES, OFFICES, UPGRADES, COMFORT, comfortBuy, comfortView, courseCost, CONTRACTS, VAN_PRICE,
     newGame, nextDay, bookView, assign, forecast, queueFirst, queueByDue, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partNeed, unbuy, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,

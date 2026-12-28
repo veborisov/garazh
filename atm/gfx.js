@@ -26,6 +26,15 @@
   }
 
   const ICONS = {
+    pc: 'd11a7 c2285 w333 w342 G5821 g1992 k292 k492 k692 k892',
+    queue: 'd00c5 n1141 n1331 y7212 y9212 s0722 b0923 s5722 o5923 sa722 pa923',
+    tablo: 'd01c8 K12a6 y3315 y533 y74 y553 y56 y573 n9313 G2912 G9912',
+    psu: 'g12a8 k2366 G3444 g4522 y9313 r98 k1a2 k9a2',
+    disk: 'G12a8 W2384 b3362 n98 k282 k582',
+    phone: 'K307c B4246 G4642 r5321 d5a21',
+    monitor: 'd11a7 K2285 B324 r86 G5822 g3a6',
+    input: 'W0486 k15 k35 k55 k17 k37 k57 k284 w9535 ka512 Ga213',
+    sound: 'g1424 g3316 g4218 k5216 y7414 y9218',
     atm: 'g208c B2082 c3363 d3733 k772 k792 n7a2',
     pos: 'G317b w5032 c4253 w46 w66 w86 w48 w68 w88 n4a y6a r8a',
     reader: 'd16a5 b3166 K3261 w463 k278',
@@ -279,6 +288,8 @@
     mall: 'B208e c3122 c7122 c3422 c7422 c3722 c7722 k5b23 W20 W90',
     park: 'w306 w396 w1216 wa216 w21 w91 w28 w98 G5128 G248 g3a14 g8a14 r502 y142 nb42 p592',
     factory: 't06c8 g9026 d0442 d5432 y1822 y5822 k8a34',
+    post: 'w05c9 B03c2 w3064 G40 G51 G62 G71 G80 c1722 c9722 k5a24 r0dc',
+    office: 'W04ca G02c2 b5022 c1522 c5522 c9522 c1822 c9822 k5a24',
     br: 'o03c2 t05c9 W1757 G185 G1a5 G1c5 c8733 kab23 y4052',
     hq0: 'g03e2 G05e t06e8 W2757 G285 G2a5 G2c5 y9142 kb925',
     hq1: 'd02e2 e04ea c1622 c5622 c9622 c1a22 c9a22 t5a34 y3083 k41 k61 k81',
@@ -308,8 +319,8 @@
   const ZANCHOR = { center: [86, 44], east: [120, 56], parma: [68, 88], lake: [28, 50], akron: [130, 104] };
   const ZLABEL = { center: [84, 27], east: [141, 78], parma: [34, 97], lake: [27, 33], akron: [149, 95] };
   // Мастерская в Акроне и два её клиента стоят на своих местах: по милям они легли бы друг на друга.
-  const SPOT = { 'Summit Mall Kiosks': [121, 96], 'Portage Lakes Credit Union': [101, 101] }, BR = [153, 113];
-  const CONTRACT_KIND = { gas: 'gas', super: 'shop', bank: 'bank' };
+  const SPOT = { 'Summit Mall Kiosks': [121, 96], 'Portage Lakes Credit Union': [101, 101], 'Harbor Post Office': [154, 45], 'Parma Post Office': [30, 73], 'City Services Center': [86, 85] }, BR = [153, 113];
+  const CONTRACT_KIND = { gas: 'gas', super: 'shop', bank: 'bank', post: 'post' };
   const ROOMS = [['garage', 'Гараж'], ['crew', 'Комната мастеров'], ['store', 'Склад'], ['disp', 'Диспетчер'], ['lab', 'Стенд'], ['class', 'Учёба']];
 
   function layout(W) {
@@ -536,7 +547,7 @@
       const d = C.door(p), hw = cl.hq ? 10 : 7;
       R(p.x - hw, p.y - 3, hw * 2, 5, winter ? '#aab4c0' : '#5a6678'); R(p.x - hw, p.y + 1, hw * 2, 1, winter ? '#96a0ac' : '#4a5566');
       if (!cl.hq) for (let xx = p.x - hw + 2; xx < p.x + hw - 1; xx += 3) R(xx, p.y, 1, 1, winter ? '#e6edf3' : '#8b9bab');
-      if (d.spur && !cl.late && !cl.branch) spur(ctx, p, d, winter);
+      if (d.spur && !cl.late && !cl.branch && !cl.desk) spur(ctx, p, d, winter);
     }
     // Постройка встаёт, если не задевает воду и дороги, а её подножие никем не занято; рисуется потом, от дальних к ближним.
     // Высотка может стоять за зданием клиента и выглядывать над крышей, остальное клиентов не касается.
@@ -695,7 +706,7 @@
     C.nodes.forEach((n, i) => { if (i % 5 || !n.e.length || n.e[0].t === 'l') return; const hor = Math.abs(C.nodes[n.e[0].to].x - n.x) > Math.abs(C.nodes[n.e[0].to].y - n.y), o = (RW[n.e[0].t] >> 1) + 1, lx = hor ? n.x : n.x - o, ly = hor ? n.y - o : n.y; if (lx < 1 || ly < 2 || C.ter[ly * W + lx] || road[ly * W + lx]) return; lamps.push([lx, ly]); R(lx, ly - 1, 1, 2, '#1a222d'); R(lx, ly - 2, 1, 1, '#b9c6d2'); });
 
     for (const [cl, p] of spots) {
-      if (cl.hq || cl.late || cl.branch) continue;   // пришедших позже рисует drawScene: они есть не в каждой партии
+      if (cl.hq || cl.late || cl.branch || cl.desk) continue;   // пришедших позже рисует drawScene: они есть не в каждой партии
       sh(p.x + 7, p.y - 5, 2, 6); sh(p.x - 5, p.y + 1, 13, 1);
       putO(ctx, SPR[cl.kind], p.x - 6, p.y - 14);
       if (winter && SPRTOP[cl.kind]) R(p.x - 6, p.y - 14 + SPRTOP[cl.kind], 12, 1, SNOW);
@@ -809,7 +820,8 @@
         const cups = Math.min((s.stats || {}).cup || 0, 3);
         if (cups) { const w = cups * 7 + 1, x = cx - (w >> 1) + 2, y = r.y + 11; R(x, y, w, 1, PAL.t); for (let i = 0; i < cups; i++) { const q = x + 1 + i * 7; R(q + 1, y - 7, 4, 4, PAL.y); R(q, y - 6, 1, 2, PAL.Y); R(q + 5, y - 6, 1, 2, PAL.Y); R(q + 2, y - 3, 2, 2, PAL.Y); R(q + 1, y - 1, 4, 1, PAL.T); if ((f + i * 4) % 14 === 0) R(q + 2, y - 7, 1, 1, PAL.w); } }
       } else if (k === 'store') {
-        const keys = Object.keys(G.PARTS), cols = [PAL.b, PAL.n, PAL.w, PAL.c, PAL.y], cw = Math.floor((r.w - 4) / keys.length);
+        const box = s.desk ? 'desk' : null, dk = Object.keys(G.PARTS).filter(q => G.PARTS[q].desk), have = q => q === box ? dk.reduce((a, d) => a + (s.parts[d] || 0), 0) : s.parts[q], lackOf = q => s.tickets.filter(t => t.part === q && t.left == null).length > (s.parts[q] || 0);   // детали ПК и очереди — одной стопкой
+        const keys = Object.keys(G.PARTS).filter(q => !G.PARTS[q].desk).concat(box || []), cols = [PAL.b, PAL.n, PAL.w, PAL.c, PAL.y, PAL.p], cw = Math.floor((r.w - 4) / keys.length);
         if (has.rack) {   // стеллаж: стойки и полки за коробками
           R(r.x + 1, fy - 17, r.w - 3, 17, '#1a2430aa');
           for (let j = 0; j < 3; j++) { R(r.x + 1, fy - 1 - j * 5 - (j ? 0 : 0), r.w - 3, 1, PAL.o); R(r.x + 1, fy - 17, r.w - 3, 1, PAL.o); }
@@ -817,11 +829,10 @@
         } else
         R(r.x + 2, fy - 1, r.w - 4, 1, PAL.T);
         keys.forEach((pk, i) => {
-          const x = r.x + 3 + i * cw, n = s.parts[pk];
+          const x = r.x + 3 + i * cw, n = have(pk), lack = pk === box ? dk.some(lackOf) : lackOf(pk);
           for (let j = 0; j < Math.min(n, 3); j++) { R(x, fy - 5 - j * 5, cw - 3, 4, cols[i]); R(x, fy - 2 - j * 5, cw - 3, 1, '#00000044'); }
-          const need = s.tickets.filter(t => t.part === pk && t.left == null).length;
-          text(ctx, Math.min(n, 99), x + (n > 9 ? -1 : 1), r.y + 9, need > n ? PAL.r : PAL.w);
-          if (need > n && f % 2) R(x + cw - 3, r.y + 9, 1, 3, PAL.r), R(x + cw - 3, r.y + 13, 1, 1, PAL.r);
+          text(ctx, Math.min(n, 99), x + (n > 9 ? -1 : 1), r.y + 9, lack ? PAL.r : PAL.w);
+          if (lack && f % 2) R(x + cw - 3, r.y + 9, 1, 3, PAL.r), R(x + cw - 3, r.y + 13, 1, 1, PAL.r);
         });
       } else if (k === 'disp' || k === 'lab') {
         const have = s.upgrades[k === 'disp' ? 'dispatcher' : 'lab'], pj = k === 'lab' && s.project;
@@ -1092,7 +1103,7 @@
       if (s.branch) { ctx.fillStyle = PAL.y; ctx.fillRect(b.x - 2, b.y + 1, 5, 1); }
     }
     for (const c of G.CLIENTS) {
-      if (!c.late && !c.branch) continue;
+      if (!c.late && !c.branch && !c.desk) continue;
       const on = G.clientOn(s, c), ask = !on && s.leadOffer && s.leadOffer.name === c.name;
       if (!on && !ask) continue;
       const q = cpos(L, c);
