@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.37';
+  const VERSION = '0.38';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -1324,6 +1324,7 @@
     { id: 'office', name: 'Новоселье', text: 'Переехать в помещение побольше', n: s => s.office, need: 1 },
     { id: 'branch', name: 'Два города', text: 'Открыть мастерскую в Акроне', n: s => s.branch ? 1 : 0, need: 1 },
     { id: 'win', name: 'Главная фирма Огайо', text: 'Достичь цели игры', n: s => s.won || (s.cash - s.loan >= RULES.WIN_CASH && s.rep >= RULES.WIN_REP) ? 1 : 0, need: 1 },
+    { id: 'legend', name: 'Легенда Огайо', text: 'Взять все три вершины', n: s => Object.keys(s.stars || {}).length, need: 3 },
   ];
   // Вечером: серия чистых дней и новые награды. В перенесённой партии первые награды приходят одной строкой.
   function awardEvening(s, R) {
@@ -1343,6 +1344,51 @@
     const have = s.awards || {};
     const list = AWARDS.map(a => ({ id: a.id, name: a.name, text: a.text, day: have[a.id] || 0, n: Math.max(0, Math.min(a.n(s), a.need)), need: a.need, money: !!a.money }));
     return { list, got: list.filter(a => a.day).length, all: list.length };
+  }
+
+  // ---------- Три вершины: поздняя игра. К званию главной фирмы ведут три дороги, каждая требует своего стиля. ----------
+  // Открываются с репутации WIN_REP или с дня STAR.FROM; до этого цель одна — капитал. Первая взятая вершина — победа, остальные — на потом.
+  const STAR = { FROM: 60, SPEC: 10, CERT: 6, DAYS: 40 };
+  const STARS = [
+    { id: 'cash', ic: 'money', name: 'Капитал', text: 'Накопить $' + String(RULES.WIN_CASH).replace(/\B(?=(\d{3})+$)/g, '\u00a0') + ' без учёта долга',
+      hint: 'Копить: меньше трат, больше контрактов и больших заказов.',
+      parts: s => [{ label: 'Деньги без долга', n: Math.round(s.cash - s.loan), need: RULES.WIN_CASH, money: true }] },
+    { id: 'team', ic: 'wrench', name: 'Школа мастеров', text: STAR.SPEC + ' мастеров со специализацией и ' + STAR.CERT + ' сертификатов по защите карт',
+      hint: 'Вкладывать в людей: курсы и напарник-наставник. Специализацию мастер выбирает, когда навык дорос до ' + PERK.AT + '.',
+      parts: s => [{ label: 'Специалисты', n: s.staff.filter(p => PERKS[p.perk]).length, need: STAR.SPEC }, { label: 'Сертификаты', n: s.staff.filter(p => p.cert).length, need: STAR.CERT }] },
+    { id: 'city', ic: 'heart', name: 'Весь штат наш', text: 'Все ' + CLIENTS.length + ' клиентов штата — постоянные, и так ' + STAR.DAYS + ' рабочих дней подряд',
+      hint: 'Расти вширь: брать новых клиентов, открыть мастерскую в Акроне (там ещё двое) и никого не подводить. Доверие растят осмотры и заявки в срок.',
+      parts: s => [{ label: 'Постоянные клиенты', n: loyalCount(s), need: CLIENTS.length }, { label: 'Дней подряд со всеми', n: s.cityDays || 0, need: STAR.DAYS }] },
+  ];
+  const starHas = (s, S) => s.rep >= RULES.WIN_REP && S.parts(s).every(p => p.n >= p.need);
+  // Вечером: открыть вершины, засчитать взятые. Первая взятая — победа (s.won), как раньше при капитале.
+  function starEvening(s, R) {
+    if (s.over || s.cash < RULES.DEBT_LIMIT) return;
+    if (!s.stars) {
+      if (s.day < STAR.FROM && s.rep < RULES.WIN_REP && !s.won) return;
+      s.stars = {};
+      if (R.wonBefore) s.stars.cash = s.day;   // партия, выигранная до появления вершин: капитал засчитан
+      const text = 'К званию главной фирмы Огайо теперь три дороги: капитал, школа мастеров или весь штат в постоянных клиентах';
+      R.notes.push({ ic: 'medal', good: true, text: text + ' — раздел «Фирма»' }); note(s, text + '. Хватит любой одной. Раздел «Фирма».', 'good');
+    }
+    s.cityDays = loyalCount(s) >= CLIENTS.length ? (s.cityDays || 0) + 1 : 0;
+    const got = STARS.filter(S => !s.stars[S.id] && starHas(s, S));
+    if (!got.length) return;
+    for (const S of got) s.stars[S.id] = s.day;
+    const n = STARS.filter(S => s.stars[S.id]).length, names = '«' + got.map(S => S.name).join('» и «') + '»';
+    R.star = got.map(S => S.id);
+    if (!s.won) { s.won = true; note(s, 'Вы — главная сервисная фирма Огайо! Вершина ' + names + ' взята, играть можно дальше.', 'good'); }
+    else if (R.wonBefore) note(s, 'Взята вершина ' + names + ': ' + n + ' из ' + STARS.length + '.', 'good');
+    R.notes.push({ ic: 'medal', good: true, text: 'Взята вершина ' + names + ': ' + n + ' из ' + STARS.length + (n === STARS.length ? '. Фирма — легенда Огайо!' : '') });
+    if (n === STARS.length) note(s, 'Все три вершины ваши. Фирма — легенда Огайо!', 'good');
+  }
+  function starView(s) {
+    const have = s.stars || {};
+    const list = STARS.map(S => {
+      const parts = S.parts(s).map(p => ({ label: p.label, n: p.n, need: p.need, money: !!p.money, ok: p.n >= p.need, pct: Math.round(clamp(p.n / p.need, 0, 1) * 100) }));
+      return { id: S.id, ic: S.ic, name: S.name, text: S.text, hint: S.hint, day: have[S.id] || 0, parts, pct: Math.round(parts.reduce((a, p) => a + p.pct, 0) / parts.length) };
+    });
+    return { open: !!s.stars, rep: Math.round(s.rep), repNeed: RULES.WIN_REP, repOk: s.rep >= RULES.WIN_REP, list, got: list.filter(x => x.day).length, all: list.length, from: STAR.FROM };
   }
 
   // Для экрана: что предлагают, что выбрано и сколько осталось.
@@ -1979,6 +2025,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     if (!s.rival && s.day >= (s.rivalNext || RIVAL.FROM) && !s.over) rivalStart(s, R);
 
     s.lateLog = (s.lateLog || []).concat(R.late.length).slice(-3);   // для утренней подсказки «рук не хватает»
+    starEvening(s, R);
     awardEvening(s, R);
     if (s.cash < RULES.DEBT_LIMIT) { s.over = 'lose'; note(s, 'Банк закрыл счета. Фирма обанкротилась.', 'bad'); }
     else if (!s.won && s.cash - s.loan >= RULES.WIN_CASH && s.rep >= RULES.WIN_REP) { s.won = true; note(s, 'Вы — главная сервисная фирма Огайо! Цель достигнута, играть можно дальше.', 'good'); }
@@ -2030,7 +2077,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, LEAD, clientOn, liveClients, leadView, leadTake, leadDecline, ZONES, COURSES, OFFICES, UPGRADES, CONTRACTS, VAN_PRICE,
     newGame, nextDay, assign, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
-    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, keepMissing, partsFix, partsFixDo, AWARDS, awardView, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, isLoyal, trustAdd, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
+    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, keepMissing, partsFix, partsFixDo, AWARDS, awardView, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, isLoyal, trustAdd, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, STAR, STARS, starView, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
   };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Game = api;

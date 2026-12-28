@@ -38,6 +38,20 @@
   }
 
   const bar = (v, color) => `<div class="bar"><i style="width:${Math.round(v)}%${color ? ';background:' + color : ''}"></i></div>`;
+  // Поздняя игра: три вершины вместо одной цели (движок: starView). Пока вершины не открыты — пусто, остаётся прежняя карточка цели.
+  const starsCard = s => {
+    const v = G.starView(s);
+    if (!v.open) return '';
+    const H = s.history, back = Math.min(4, H.length - 1), pace = back > 0 ? (H[H.length - 1] - H[H.length - 1 - back]) / back : 0;
+    const rows = v.list.map(x => {
+      const left = x.id === 'cash' && !x.day && pace > 50 ? Math.ceil((x.parts[0].need - x.parts[0].n) / pace) : 0;
+      return `<div class="star${x.day ? ' got' : ''}">${art({ cash: 'capital', team: 'school_own', city: 'team' }[x.id], 'strip')}<div class="line">${ic(x.ic, 18)}<b class="grow">${x.name}</b>${x.day ? `<span class="good small nowrap">${ic('check', 18)}взята</span>` : `<span class="dim small nowrap">${x.pct}%</span>`}</div>
+        <div class="dim small">${x.text}</div>${x.day ? '' : x.parts.map(p => `<div class="line small"><span class="grow">${p.label}</span><b class="${p.ok ? 'good' : ''}">${p.money ? usd(p.n) : p.n}</b><span class="dim">&nbsp;из ${p.money ? usd(p.need) : p.need}</span></div>${bar(Math.max(0, p.pct), p.ok ? '' : 'var(--acc)')}`).join('')
+          + `<div class="dim small">${x.hint}${left > 0 ? ' При темпе последних недель — через ' + left + ' нед.' : ''}</div>`}</div>`;
+    }).join('');
+    return `<div class="card wincard starcard"><div class="row">${ic('medal', 36)}<div class="grow"><b>Цель игры: главная фирма Огайо</b><div class="dim">${v.got === v.all ? '<span class="good">Все три вершины взяты. Фирма — легенда Огайо!</span>' : s.won ? '<span class="good">Звание ваше.</span> Вершин взято: ' + v.got + ' из ' + v.all + ' — остальные для легенды.' : 'Три дороги к званию, хватит любой одной. Каждая требует своей игры.'}</div></div></div>
+      <div class="line small">${ic('rep', 18)}<span class="grow">${v.repOk ? 'Репутация: держать от ' + v.repNeed : 'Репутация: нужна для любой вершины'}</span><b class="${v.repOk ? 'good' : 'bad'}">${v.rep}</b><span class="dim">&nbsp;из ${v.repNeed}</span></div>${rows}</div>`;
+  };
   const btn = (act, label, id, extra, off, cls) => `<button data-act="${act}" data-id="${id == null ? '' : id}" data-x="${extra || ''}"${cls ? ` class="${cls}"` : ''}${off ? ' disabled' : ''}>${label}</button>`;
   const faultIcon = t => (G.FAULTS.find(f => f.name === t.fault && f.dev === t.dev) || {}).ic || 'wrench';
   const art = (name, cls) => `<img class="art px ${cls || ''}" src="art/${name}.png" alt="" width="160" height="90">`;
@@ -309,9 +323,9 @@
     },
     staff() {
       return `<h2>Ваши люди</h2>${teamStrip()}<div class="grid">${s.staff.map(p => personCard(p, true)).join('')}</div>
-        <h2>Кандидаты <span class="dim">(новые по пятницам)</span></h2><div class="grid">${s.market.map(p => personCard(p, false)).join('') || '<p class="dim">Пока никого.</p>'}</div>`;
+        <h2>Кандидаты <span class="dim">(новые по пятницам)</span></h2>${s.market.length ? art('hire', 'strip') : ''}<div class="grid">${s.market.map(p => personCard(p, false)).join('') || '<p class="dim">Пока никого.</p>'}</div>`;
     },
-    store() { return `<div class="team">${Object.keys(G.PARTS).map(k => { const need = s.tickets.filter(t => t.part === k && t.left == null).length, coming = s.orders.filter(o => o.part === k).length, lack = need > s.parts[k] + coming;
+    store() { return `${art('store', 'strip')}<div class="team">${Object.keys(G.PARTS).map(k => { const need = s.tickets.filter(t => t.part === k && t.left == null).length, coming = s.orders.filter(o => o.part === k).length, lack = need > s.parts[k] + coming;
       return `<button class="tm pt${lack ? ' bad' : need > s.parts[k] ? ' idle' : ''}" data-act="go" data-id="store" data-x="pt_${k}" title="${G.PARTS[k].name}">${ic(k, 36)}<b>${s.parts[k]}${coming ? `<span class="dim">+${coming}</span>` : ''}</b><span>${lack ? 'нужно ' + need : need ? 'заявок ' + need : s.min[k] ? 'запас ' + s.min[k] : '&nbsp;'}</span></button>`; }).join('')}</div>
       <p class="dim">Запас — сколько штук склад держит сам: утром он дозаказывает недостающее по обычной цене, в долг не берёт. Деньги лежат в деталях, зато мастера не ездят впустую.</p><div class="grid">${Object.keys(G.PARTS).map(partCard).join('')}</div>`; },
     firm() {
@@ -335,7 +349,7 @@
           <div class="line">${ic('rep', 18)}<span class="grow">Репутация</span><b class="${s.rep >= WR ? 'good' : ''}">${Math.round(s.rep)}</b><span class="dim">&nbsp;из ${WR}</span></div>${bar(Math.min(100, s.rep / WR * 100), s.rep >= WR ? '' : 'var(--acc)')}</div>
           ${s.won ? '' : `<div class="dim small">${back < 1 ? 'Темп станет виден после второй пятницы.' : weeks === 0 ? 'Денег хватает — дело за репутацией.' : weeks == null ? 'За последние недели денег не прибавилось: при таком темпе до цели не дойти.' : 'При темпе последних недель (' + signed(Math.round(pace)) + ' в неделю) денег хватит через ' + weeks + ' нед.'}</div>`}</div>`;
       const chart = s.history.length ? `<div class="dim small chartcap">Деньги по пятницам${s.history.length > 1 ? ': от ' + usd(Math.min(...s.history)) + ' до ' + usd(Math.max(...s.history)) : ''}</div><div class="chart">${s.history.map(v => `<div title="${usd(v)}" style="height:${Math.max(3, Math.abs(v) / max * 100)}%;background:var(--${v < 0 ? 'bad' : 'good'})"></div>`).join('')}</div>` : '';
-      return `${goalCard}<h2>Деньги</h2><div class="card">
+      return `${starsCard(s) || goalCard}<h2>Деньги</h2><div class="card">
           <div class="line">${ic('money', 18)}${lw ? `Прошлая неделя: доход <b class="good">${usd(lw.income)}</b>, расход <b class="bad">${usd(lw.costs)}</b>` : '<span class="dim">Первая неделя ещё идёт.</span>'}</div>
           <div class="line dim">${ic('cal', 18)}В пятницу уйдёт ${usd(G.weeklyCosts(s))}: зарплаты, аренда, фургоны.</div>
           <div class="line dim">${ic('check', 18)}Выполнено ${s.stats.done} · переделок ${s.stats.failed} · просрочено ${s.stats.late}</div>
@@ -429,12 +443,12 @@ ${chart}
       }).join('');
       const late = r.late.map(l => `<div class="res">${ic('fire', 18)}<span class="grow">Просрочено: ${esc(l.client)}</span><b class="bad">${l.fine ? '−' + usd(l.fine) : 'заказ отменён'}</b></div>`).join('');
       const W = r.pay && r.pay.week, wnet = W ? W.income - W.costs : 0, H = s.history.slice(-8), hmax = Math.max(1, ...H.map(Math.abs));
-      const week = W ? `<div class="weekcard"><div class="wk-h">${ic('cal', 18)}<b>Неделя ${W.n} закрыта</b><b class="${wnet >= 0 ? 'good' : 'bad'}">${signed(wnet)}</b></div>
+      const week = W ? `<div class="weekcard">${art('week', 'strip')}<div class="wk-h">${ic('cal', 18)}<b>Неделя ${W.n} закрыта</b><b class="${wnet >= 0 ? 'good' : 'bad'}">${signed(wnet)}</b></div>
         <div class="wk-r"><span>пришло <b class="good">+${usd(W.income)}</b></span><span>ушло <b class="bad">−${usd(W.costs)}</b></span>${W.prev != null ? `<span class="dim">прошлая ${signed(W.prev)}</span>` : ''}</div>
         <div class="wk-r"><span>${ic('check', 18)}сделано ${W.done}</span>${W.failed ? `<span>${ic('cross', 18)}переделок ${W.failed}</span>` : ''}${W.late ? `<span class="bad">${ic('fire', 18)}просрочено ${W.late}</span>` : ''}${!W.failed && !W.late && W.done ? '<span class="good">без сбоев</span>' : ''}</div>
         ${H.length > 1 ? `<div class="wk-c">${H.map((v, i) => `<i class="${v < 0 ? 'neg' : ''}${i === H.length - 1 ? ' now' : ''}" style="height:${Math.max(3, Math.round(Math.abs(v) / hmax * 34))}px"></i>`).join('')}</div><div class="dim small">Деньги на счету по пятницам — последний столбик сегодня: ${usd(H[H.length - 1])}</div>` : ''}</div>` : '';
       const AW = (r.awards || []).length && (r.awards || []).length <= 2 ? r.awards.map(id => G.AWARDS.find(a => a.id === id)).filter(Boolean) : [];
-      const awards = AW.map(a => `<div class="awcard">${ic('medal', 32)}<span class="grow"><span class="dim small">Награда фирмы</span><br><b>${esc(a.name)}</b><br><span class="small">${esc(a.text)}</span></span></div>`).join('');
+      const awards = (AW.length ? art('award', 'strip') : '') + AW.map(a => `<div class="awcard">${ic('medal', 32)}<span class="grow"><span class="dim small">Награда фирмы</span><br><b>${esc(a.name)}</b><br><span class="small">${esc(a.text)}</span></span></div>`).join('');
       const pay = r.pay ? `<div class="res">${ic('cal', 18)}<span class="grow">Пятница: зарплата и аренда${r.pay.contracts ? ', контракты +' + usd(r.pay.contracts) : ''}</span><b class="bad">−${usd(r.pay.salaries + r.pay.fixed)}</b></div>${r.pay.quit.map(n => `<div class="res">${ic('cross', 18)}<span class="grow bad">${esc(n)}: заявление на стол</span></div>`).join('')}` : '';
       const notes = r.notes.filter(n => !(AW.length && n.ic === 'medal' && /^Награда фирмы/.test(n.text))).map(n => `<div class="res">${ic(n.ic, 18)}<span class="grow${n.good ? ' good' : n.bad ? ' bad' : ''}">${esc(n.text)}</span></div>`).join('') + r.rest.map(id => { const p = techName(id); return p ? `<div class="res">${ic('rest', 18)}<span class="grow">${esc(p.name)}: выходной, сил прибавилось</span></div>` : ''; }).join('');
       const dRep = Math.round((r.rep1 - r.rep0) * 10) / 10, f1 = v => String(Math.round(v * 10) / 10).replace('.', ',');
