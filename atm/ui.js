@@ -431,6 +431,7 @@
   }
 
   // Разделы «Фирмы»: что раскрыто. Ссылка из другого места открывает нужный сама.
+  const devIc = d => ({ POS: 'pos', PC: 'pc', QUEUE: 'kiosk' }[d] || 'atm');
   const firmOpen = {}, moreOpen = {};   // moreOpen — у кого из мастеров раскрыта вся карточка
   const foldAll = () => { for (const o of [firmOpen, moreOpen]) for (const k in o) delete o[k]; };   // новая партия — всё свёрнуто
   const views = {
@@ -966,7 +967,7 @@ ${chart}
     },
     bench() {
       const v = G.benchView(s), R = !v && sheet && sheet.res ? s.benchRes : null, close = main => btn('close', main ? 'Дальше' : 'Закрыть', '', '', false, main ? 'main' : '');
-      if (R) return `<h2>${ic(R.dev === 'POS' ? 'pos' : 'atm')} ${R.gift ? 'Подарок с верстака' : R.ok ? 'Продано' : 'Вернули'}</h2>
+      if (R) return `<h2>${ic(devIc(R.dev))} ${R.gift ? 'Подарок с верстака' : R.ok ? 'Продано' : 'Вернули'}</h2>
         <p class="${R.ok ? 'good' : 'bad'}"><b>${R.gift ? esc(R.gift) + ': доверие +' + G.BENCH.GIFT : R.ok ? 'Аппарат работает как новый' : 'У покупателя аппарат не заработал'}.</b> ${R.ok ? '' : 'Почти все деньги пришлось вернуть, репутация −' + G.BENCH.REP + '. Неисправным оставалось: ' + R.left.join(', ').toLowerCase() + '.'}</p>
         ${R.gift ? '' : `<div class="res">${ic('money', 18)}<span class="grow">Получено</span><b>${usd(R.got)}</b></div>`}
         <div class="res">${ic('box', 18)}<span class="grow">Покупка и узлы</span><b>−${usd(R.spent)}</b></div>
@@ -977,10 +978,10 @@ ${chart}
         return `<h2>${ic('wrench')} Верстак</h2>
           <p class="dim">Купите сломанный аппарат, найдите неисправные узлы, замените их и продайте. Один лот в неделю. Работа у верстака занимает ваше личное дело: ${s.upgrades.lab ? G.BENCH.LAB_MIN : G.BENCH.MIN} минут за день.</p>
           ${lots.length ? lots.map(l => { const K = G.BENCH.KINDS[l.i], why = G.benchBlock(s, K), poor = s.cash < l.buy;
-            return `<div class="card bossc${why ? ' off' : ''}"><div class="row">${ic(K.dev === 'POS' ? 'pos' : 'atm', 36)}<div class="grow"><b>${K.name}</b>: ${G.BENCH.SIGNS[l.kind]}<div class="dim">${l.from}. ${K.text}</div><div class="good">Исправный стоит ${usd(l.price)}</div></div></div>
+            return `<div class="card bossc${why ? ' off' : ''}"><div class="row">${ic(devIc(K.dev), 36)}<div class="grow"><b>${K.name}</b>: ${l.sign}<div class="dim">${l.from}. ${K.text}</div><div class="good">Исправный стоит ${usd(l.price)}</div></div></div>
               ${why ? `<div class="dim blk">${why[0].toUpperCase() + why.slice(1)}</div>` : `<div class="acts">${btn('lotbuy', poor ? 'Не хватает: ' + usd(l.buy) : 'Купить за ' + usd(l.buy), l.i, '', poor)}</div>`}</div>`; }).join('')
             : '<p>Первые лоты появятся на второй неделе.</p>'}
-          ${s.upgrades.lab ? '' : `<p class="dim small">${ic('lab', 18)} Ремонтный стенд откроет банкоматы, добавит ${G.BENCH.LAB_MIN - G.BENCH.MIN} минут и удешевит узлы на 35%.</p>`}`;
+          ${s.upgrades.lab ? '' : `<p class="dim small">${ic('lab', 18)} Ремонтный стенд откроет банкоматы${s.desk && !s.sprint ? ' и киоски очереди' : ''}, добавит ${G.BENCH.LAB_MIN - G.BENCH.MIN} минут и удешевит узлы на 35%.</p>`}`;
       }
       const N = v.nodes, hot = N.filter(x => x.hot).length, sel = sheet.sel == null ? -1 : sheet.sel, S = N[sel];
       const list = N.map((x, i) => {
@@ -995,7 +996,7 @@ ${chart}
       const bar = v.sure ? '' : !v.on ? `<div class="acts">${can ? '' : btn('benchgo', 'Встать к верстаку на сегодня', '', '', false, 'main')}</div>${can ? '<div class="dim">Личное дело на сегодня уже выбрано. Аппарат подождёт до завтра.</div>' : ''}`
         : S ? `<div class="acts">${btn('bprobe', S.can ? 'Замер · ' + S.min + ' мин' : S.seen ? 'Уже замерено' : S.out && !S.can && S.min <= v.left ? 'Замер не поможет' : S.min > v.left ? 'Нет времени: ' + S.min + ' мин' : 'Замер не поможет', sel, '', !S.can)}${btn('bswap', S.out ? 'Менять незачем' : v.left < G.BENCH.SWAP ? 'Нет времени' : 'Заменить · ' + usd(S.cost), sel, '', !S.canSwap, 'main')}</div>`
         : '<div class="dim">Коснитесь узла: его можно замерить или заменить.</div>';
-      return `<h2>${ic(v.kind.dev === 'POS' ? 'pos' : 'atm')} ${v.kind.name}</h2>
+      return `<h2>${ic(devIc(v.kind.dev))} ${v.kind.name}</h2>
         <div class="row"><div class="grow"><b>${v.sign[0].toUpperCase() + v.sign.slice(1)}</b><div class="dim">${v.from}</div></div>${v.on ? `<span class="nowrap dleft">${ic('clock', 18)}<b>${v.left}</b> мин</span>` : ''}</div>
         <p class="${v.sure || L && L.swap === 1 ? 'good' : L ? 'bad' : 'dim'}">${tip}</p>
         <div class="dchain">${list}</div>

@@ -27,6 +27,7 @@
 
   const ICONS = {
     pc: 'd11a7 c2285 w333 w342 G5821 g1992 k292 k492 k692 k892',
+    kiosk: 'b306a B3061 c4242 k453 w5622 k58 y75 d4a41 d3b61',
     queue: 'd00c5 n1141 n1331 y7212 y9212 s0722 b0923 s5722 o5923 sa722 pa923',
     tablo: 'd01c8 K12a6 y3315 y533 y74 y553 y56 y573 n9313 G2912 G9912',
     psu: 'g12a8 k2366 G3444 g4522 y9313 r98 k1a2 k9a2',
@@ -857,7 +858,7 @@
           if (f % 3 === 0) { R(r.x + 16, fy - 12, 1, 1, PAL.y); R(r.x + 18, fy - 14, 1, 1, PAL.w); }
         }
         if (k === 'lab' && s.bench && !pj) {   // аппарат на верстаке: искрит, пока чинят
-          put(ctx, s.bench.id === 'pos' ? ICONS.pos : ICONS.atm, r.x + 6, fy - 20);
+          put(ctx, { pos: ICONS.pos, pc: ICONS.pc, kiosk: ICONS.kiosk }[s.bench.id] || ICONS.atm, r.x + 6, fy - 20);
           if (s.bench.lo >= s.bench.nodes.length) R(r.x + 18, fy - 12, 2, 2, PAL.n); else if (f % 4 === 0) { R(r.x + 18, fy - 13, 1, 1, PAL.y); R(r.x + 20, fy - 15, 1, 1, PAL.w); }
         }
         if (pj) {   // партия техники: коробки у стены, сделанные — с зелёной меткой

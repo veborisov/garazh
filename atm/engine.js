@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.68';
+  const VERSION = '0.69';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -599,6 +599,7 @@
     s.tickets = s.tickets.filter(t => !gone(t));
     s.contracts = s.contracts.filter(id => !CONTRACTS.find(c => c.id === id).desk);
     for (const k in PARTS) if (PARTS[k].desk) delete s.min[k];
+    if (s.projOffer && (PROJECTS.find(p => p.id === s.projOffer.id) || {}).desk) s.projOffer = null;
     s.desk = null; s.deskTold = 1;
     note(s, 'Направление «' + DESK.name + '» свёрнуто.');
     return null;
@@ -1016,13 +1017,16 @@
     { id: 'pos', skill: 'pos', kinds: ['mall', 'shop', 'diner'], title: 'Партия кассовых терминалов', what: 'привозит коробки с терминалами: перепрошить и проверить каждый.' },
     { id: 'atm', skill: 'atm', kinds: ['bank'], title: 'Банкоматы для новых отделений', what: 'привозит банкоматы со склада: собрать, настроить и прогнать тесты.' },
     { id: 'net', skill: 'net', kinds: ['gas', 'truck', 'pharmacy', 'bowling', 'park'], title: 'Кассовая сеть под ключ', what: 'привозит кассы и роутеры: связать в одну сеть и проверить оплату картой.' },
+    // Только с направлением «Рабочие места и очередь»
+    { id: 'seats', desk: true, skill: 'net', kinds: ['bank', 'post', 'med'], title: 'Рабочие места для нового зала', what: 'привозит компьютеры, мониторы и принтеры: собрать, настроить и проверить каждое место.' },
+    { id: 'queue', desk: true, skill: 'atm', kinds: ['bank', 'post', 'med'], title: 'Электронная очередь под ключ', what: 'привозит киоски, табло и колонки: собрать на стенде и прогнать вызов по всем окнам.' },
   ];
   // Сколько часов заказа мастер закрывает за день: решают навык и усталость.
   function projSpeed(p, pr) {
     return Math.round(DAY_HOURS * (0.45 + p[pr.skill] / 90) * (1 - p.fatigue / 250) * 10) / 10;
   }
   function projMake(s) {
-    const P = PROJECTS[Math.floor(rnd(s) * PROJECTS.length)];
+    const list = PROJECTS.filter(x => !x.desk || deskStory(s)), P = list[Math.floor(rnd(s) * list.length)];
     const cls = liveClients(s).filter(c => P.kinds.includes(c.kind)), c = cls[Math.floor(rnd(s) * cls.length)];
     const hours = Math.round((14 + 9 * Math.min(s.staff.length, 6)) / 2) * 2;
     return { id: P.id, skill: P.skill, title: P.title, what: P.what, client: c.name, kind: c.kind, hours, days: PROJ.DAYS, pay: Math.round(hours * PROJ.RATE / 10) * 10, until: s.day + PROJ.WAIT - 1 };
@@ -2945,14 +2949,19 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
       { id: 'pos', dev: 'POS', name: 'Кассовый терминал', faults: [1, 1], n: 6, buy: [130, 210], sell: [490, 660], part: 8, chains: ['power', 'paper', 'pin', 'link'], text: 'Неисправность одна.' },
       { id: 'atm', dev: 'ATM', name: 'Банкомат', faults: [2, 2], n: 8, buy: [950, 1250], sell: [2050, 2500], part: 20, chains: ['jam', 'reader', 'dispenser', 'boot', 'screen'], text: 'Неисправностей две.', lab: true },
       { id: 'dark', dev: 'ATM', name: 'Банкомат без бумаг', faults: [1, 3], n: 8, buy: [480, 760], sell: [1500, 1950], part: 20, chains: ['jam', 'reader', 'dispenser', 'boot', 'screen'], text: 'Неисправностей от одной до трёх, продавец сам не знает.', lab: true },
+      // Только с направлением «Рабочие места и очередь». Дописывать в конец: лот ищут по номеру.
+      { id: 'pc', dev: 'PC', desk: true, name: 'Компьютер сотрудника', faults: [1, 2], n: 7, buy: [170, 250], sell: [650, 850], part: 8, chains: ['pcboot', 'power', 'input'], text: 'Неисправностей одна или две.', froms: ['Стоял в кассе банка, пока не поставили новый', 'Двенадцать лет на почте, весь в наклейках', 'Списан из бухгалтерии вместе со стулом', 'Из регистратуры, пароль приклеен к крышке'] },
+      { id: 'kiosk', dev: 'QUEUE', desk: true, name: 'Киоск очереди', faults: [1, 2], n: 7, buy: [560, 760], sell: [1450, 1800], part: 16, chains: ['paper', 'screen', 'power'], text: 'Неисправностей одна или две.', lab: true, signs: { paper: 'талон не выходит' }, froms: ['Из отделения, которое переехало', 'Стоял на почте, выдавал всем талон А001', 'Списан после ремонта в банке', 'Из зала, где теперь пекарня'] },
     ],
     FROMS: ['Стоял в прачечной, пока её не закрыли', 'Десять лет в придорожной закусочной', 'Списан из гостиницы у озера', 'Пережил потоп в подвале магазина', 'Из боулинга, внутри нашли жетон', 'Забрали из закрытого кинотеатра', 'Пылился на складе с прошлого века', 'Из аптеки, где делали ремонт'],
-    SIGNS: { power: 'не включается', paper: 'чек не выходит', pin: 'не видит нажатий', link: 'нет связи с банком', jam: 'не берёт карту', reader: 'не читает карту', dispenser: 'не выдаёт купюры', boot: 'не загружается', screen: 'тёмный экран' },
+    SIGNS: { power: 'не включается', paper: 'чек не выходит', pin: 'не видит нажатий', link: 'нет связи с банком', jam: 'не берёт карту', reader: 'не читает карту', dispenser: 'не выдаёт купюры', boot: 'не загружается', screen: 'тёмный экран', pcboot: 'не загружается', input: 'не видит клавиш' },
   };
   const weekOf = s => Math.ceil(s.day / 5);
+  const benchSign = (K, kind) => (K.signs || {})[kind] || BENCH.SIGNS[kind];
   function benchLots(s) {
     if (s.day < BENCH.FROM) return [];
-    return BENCH.KINDS.map((K, i) => {
+    return BENCH.KINDS.filter(K => !K.desk || deskStory(s)).map(K => {
+      const i = BENCH.KINDS.indexOf(K), F = K.froms || BENCH.FROMS;
       let z = hash(s.lots + ':' + s.company + ':' + weekOf(s) + ':' + K.id);
       const R = () => { z = (z + 0x6D2B79F5) >>> 0; let x = Math.imul(z ^ (z >>> 15), 1 | z); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
       const span = ([a, b]) => Math.round((a + R() * (b - a)) / 10) * 10, pick = a => a[Math.floor(R() * a.length)];
@@ -2961,7 +2970,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
       const want = K.faults[0] + Math.floor(R() * (K.faults[1] - K.faults[0] + 1)), bad = [];
       while (bad.length < want) { const j = Math.floor(R() * nodes.length); if (!bad.includes(j)) bad.push(j); }
       const ok = nodes.map((x, j) => j).filter(j => !bad.includes(j));
-      return { i, id: K.id, kind, nodes, bad, fresh: pick(ok), buy, price, from: BENCH.FROMS[(weekOf(s) * 3 + i) % BENCH.FROMS.length] };
+      return { i, id: K.id, kind, nodes, bad, fresh: pick(ok), buy, price, sign: benchSign(K, kind), from: F[(weekOf(s) * 3 + i) % F.length] };
     });
   }
   const benchBlock = (s, K) => K.lab && !s.upgrades.lab ? 'нужен ремонтный стенд' : s.bench ? 'верстак занят' : s.benchWeek === weekOf(s) ? 'на этой неделе уже покупали' : null;
@@ -2985,7 +2994,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     const b = s.bench;
     if (!b) return null;
     const C = CHAINS[b.kind], n = b.nodes.length, on = benchOpen(s), left = on ? b.left : 0, sure = b.lo >= n, no = Math.min(n, ...Object.keys(b.seen).filter(k => !b.seen[k]).map(Number)), poor = benchPoor(s);
-    return { kind: benchKind(b), from: b.from, sign: BENCH.SIGNS[b.kind], ok: C.ok, no: C.bad, on, left, sure, price: b.price, spent: b.spent, risk: Math.round(b.price * BENCH.UNTESTED), last: b.last || null, poor: poor && poor.name,
+    return { kind: benchKind(b), from: b.from, sign: benchSign(benchKind(b), b.kind), ok: C.ok, no: C.bad, on, left, sure, price: b.price, spent: b.spent, risk: Math.round(b.price * BENCH.UNTESTED), last: b.last || null, poor: poor && poor.name,
       nodes: b.nodes.map((k, i) => ({ name: C.n[k][0], min: C.n[k][1], cost: benchCost(s, b, i), swap: i in b.done ? b.done[i] : null, out: i < b.lo || i in b.done, hot: no < n && i >= b.lo && i <= no && !(i in b.done),
         seen: i in b.seen ? (b.seen[i] ? 1 : -1) : 0, say: i in b.seen ? (b.seen[i] ? C.ok : C.bad) : '',
         can: on && !(i in b.seen) && i >= b.lo && i < no && C.n[k][1] <= left, canSwap: on && i >= b.lo && !(i in b.done) && left >= BENCH.SWAP && s.cash >= benchCost(s, b, i) })) };
