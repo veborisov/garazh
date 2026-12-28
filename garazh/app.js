@@ -418,7 +418,7 @@ ${btns}</div>`;
       if (e.missed) bits.push('до неё были незаписанные');
       if (fs.per[e.id]) bits.push('расход ' + fx(fs.per[e.id], 1) + ' л/100 км');
     }
-    return `${manyYears && (!i || page[i - 1].date.slice(0, 4) !== year) ? `<h3>${year}</h3>` : ''}<div class="card"><div class="row"><div><b>${esc(e.what)}${e.liters !== null ? ' · ' + fx(e.liters, 2).replace(/,?0+$/, '') + ' л' : ''}</b><span class="muted">${bits.join(' · ')}</span></div><button class="small" data-log="${esc(e.id)}">Изменить</button></div>
+    return `${manyYears && (!i || page[i - 1].date.slice(0, 4) !== year) ? `<h3>${year}</h3>` : ''}<div class="card"><div class="row"><div><b>${esc(e.what)}${e.liters !== null ? ' · ' + fx(e.liters, 2).replace(/,?0+$/, '') + ' л' : ''}</b><span class="muted">${bits.map(x => x.replace(/ /g, '\u00a0')).join(' · ')}</span></div><button class="small" data-log="${esc(e.id)}">Изменить</button></div>
 ${e.note ? `<p class="muted">${esc(e.note)}</p>` : ''}${thumbs(pics(e), 'log:' + e.id, e.what)}</div>`;
   }).join('');
 
@@ -604,7 +604,7 @@ function editPart(part) {
     field('Что это', 'name', p.name, 'required maxlength="80" placeholder="например, масляный фильтр"') +
     field('Артикул или точное название', 'code', p.code, 'maxlength="80" autocapitalize="characters"') +
     field('Заметка: где брали, сколько стоил', 'note', p.note, 'maxlength="300"') + photoField('Фото упаковки или этикетки', p) +
-    '<p class="muted">Артикул спишите с упаковки или из заказ-наряда: приложение их не подсказывает.</p>',
+    '<p class="muted">Артикул спишите с упаковки или из заказ-наряда: приложение его не подсказывает.</p>',
     async f => { const ph = await photoTake(p, f); Object.assign(p, { name: f.name.trim(), code: f.code.trim(), note: f.note.trim(), ...ph }); put('parts', p); },
     part && (() => drop('parts', part)));
 }
