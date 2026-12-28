@@ -383,6 +383,10 @@
         for (let yy = r.y + 9; yy < fy; yy += 3) R(r.x + 3, yy, r.w - 7, 1, '#2f3a48'); }
         const home = Math.max(0, s.vans - vansOut), fit = Math.max(1, Math.floor((r.w - 14) / 23));
         for (let i = 0; i < Math.min(home, fit); i++) put(ctx, SPR.van, r.x + 2 + i * 23, fy - 12);
+        // Изношенный фургон дымит, записанный в сервис стоит на домкрате с жёлтым конусом.
+        const fl = (s.fleet || []).filter(v => !v.shop), worn = fl.some(v => v.wear >= G.VAN.WARN), shop = (s.fleet || []).some(v => v.shop);
+        if (worn && home > 0) { const sx = r.x + 3; for (let j = 0; j < 3; j++) { const k = (f + j * 3) % 9; R(sx + (k >> 1) + (j & 1), fy - 13 - k, k > 5 ? 3 : 2, 2, k > 5 ? '#9aa4ad77' : '#b8c1c9'); } }
+        if (shop && home > 0) { const sx = r.x + 2 + (Math.min(home, fit) - 1) * 23; R(sx + 19, fy - 3, 3, 3, PAL.y); R(sx + 20, fy - 5, 1, 2, PAL.y); R(sx + 18, fy - 1, 5, 1, PAL.K); }
         if (s.upgrades.gps) { R(r.x + r.w - 9, r.y + 2, 6, 5, PAL.K); R(r.x + r.w - 8, r.y + 3, 4, 3, PAL.n); R(r.x + r.w - 7 + f % 3, r.y + 4, 1, 1, PAL.r); }
       } else if (k === 'crew') {
         R(r.x + 2, fy - 9, 20, 3, PAL.P); R(r.x + 2, fy - 6, 20, 5, PAL.p); R(r.x + 2, fy - 1, 2, 1, PAL.K); R(r.x + 20, fy - 1, 2, 1, PAL.K);

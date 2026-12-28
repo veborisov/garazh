@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.21';
+  const VERSION = '0.22';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -251,7 +251,7 @@
     for (const k in SKILLS) first[k] = Math.max(first[k], 32);   // первый мастер — опытный: простые заявки ему по силам
     first.salary = 620;
     s.staff.push(first);
-    fillVans(s);
+    fillVans(s); s.fleet[0].wear = VAN.NEW;
     refreshMarket(s);
     for (let i = 0; i < 3; i++) spawnTicket(s);
     note(s, 'Фирма «' + s.company + '» открылась. Первый мастер: ' + first.name + '.');
@@ -465,7 +465,7 @@
   const queuedHours = (s, tech) => tech.queue.reduce((sum, id) => {
     const t = s.tickets.find(x => x.id === id);
     return sum + (t ? (t.left != null ? t.left : jobHours(s, tech, t)) : 0);
-  }, 0) + (tech.pm ? pmHours(s, tech, pmPlace(tech.pm)) : 0);
+  }, 0) + (tech.pm ? pmHours(s, tech, pmPlace(tech.pm)) : 0) + (DAY_HOURS - dayHours(s, tech));   // фургон в сервисе съедает утро
 
   // ---------- Напарник: мастер ездит с другим в одном фургоне ----------
   // Наставник работает быстрее и надёжнее, напарник учится вдвое быстрее (до навыка наставника − GAP), но своих заявок не берёт.
@@ -576,7 +576,49 @@
     let extra = mobile(s) - s.vans;
     for (let i = s.staff.length - 1; i >= 0 && extra > 0; i--) if (s.staff[i].van) { s.staff[i].van = false; release(s, s.staff[i]); extra--; }
     for (const p of s.staff) if (!p.van && freeVans(s) > 0) p.van = true;
+    fleetSync(s);
   }
+  // Фургоны изнашиваются. У каждого свой износ (fleet), у мастера записан номер его фургона (vid).
+  // Изношенный может встать на линии: буксир, ремонт и потерянные часы. Плановый сервис дешевле и короче.
+  const VAN = { WARN: 60, PER_HOUR: 0.35, RISK: 0.25, TOW: 600, TOW_HOURS: 5, AFTER: 40, SERVICE: 180, HOURS: 3, MIN: 15, NEW: 25, USED: 15 };
+  function fleetSync(s) {
+    if (!Array.isArray(s.fleet)) s.fleet = [];
+    s.vanSeq = s.vanSeq || 0;
+    while (s.fleet.length < s.vans) s.fleet.push({ id: ++s.vanSeq, wear: 0, shop: 0 });
+    while (s.fleet.length > s.vans) {
+      const used = new Set(s.staff.filter(p => p.van).map(p => p.vid)), i = s.fleet.findIndex(v => !used.has(v.id));
+      s.fleet.splice(i < 0 ? s.fleet.length - 1 : i, 1);
+    }
+    const taken = new Set();
+    for (const p of s.staff) {
+      if (!p.van) { p.vid = 0; continue; }
+      if (s.fleet.some(v => v.id === p.vid) && !taken.has(p.vid)) taken.add(p.vid); else p.vid = 0;
+    }
+    for (const p of s.staff) if (p.van && !p.vid) {
+      const v = s.fleet.filter(x => !taken.has(x.id)).sort((a, b) => (a.shop - b.shop) || (a.wear - b.wear))[0];
+      if (v) { p.vid = v.id; taken.add(v.id); }
+    }
+  }
+  const vanOf = (s, p) => p.van && p.vid && Array.isArray(s.fleet) ? s.fleet.find(v => v.id === p.vid) : null;
+  const vanRisk = v => v.wear < VAN.WARN ? 0 : (v.wear - VAN.WARN) / (100 - VAN.WARN) * VAN.RISK;
+  const vanIdle = p => !!(p.course || p.rest || p.proj || p.with);   // фургон сегодня всё равно стоит
+  // Сервис на сегодня: фургон полдня в мастерской, к вечеру как новый. Повторный вызов отменяет запись.
+  function vanService(s, vanId) {
+    fleetSync(s);
+    const v = s.fleet.find(x => x.id === vanId);
+    if (!v) return 'Нет такого фургона';
+    if (v.shop) { v.shop = 0; money(s, VAN.SERVICE); return null; }
+    if (v.wear < VAN.MIN) return 'Фургон почти новый, сервис пока не нужен';
+    if (s.cash < VAN.SERVICE) return 'Не хватает денег';
+    money(s, -VAN.SERVICE); v.shop = 1;
+    // Есть запасной — мастер сегодня едет на нём и часов не теряет.
+    const h = s.staff.find(p => p.van && p.vid === v.id), held = new Set(s.staff.filter(p => p.van).map(p => p.vid));
+    const spare = h && !vanIdle(h) ? s.fleet.filter(x => !x.shop && !held.has(x.id)).sort((a, b) => a.wear - b.wear)[0] : null;
+    if (spare) h.vid = spare.id;
+    return null;
+  }
+  // Сколько часов у мастера сегодня: фургон в сервисе — выезд после обеда.
+  const dayHours = (s, p) => { const v = vanOf(s, p); return DAY_HOURS - (v && v.shop ? VAN.HOURS : 0); };
   // Отдать фургон мастеру: свободный или тот, что сейчас у другого (fromId).
   function giveVan(s, toId, fromId) {
     const to = s.staff.find(p => p.id === toId);
@@ -585,9 +627,10 @@
     if (fromId) {
       const from = s.staff.find(p => p.id === fromId);
       if (!from || !from.van) return 'У этого мастера фургона нет';
-      release(s, from); from.van = false;
+      release(s, from); from.van = false; to.vid = from.vid; from.vid = 0;
     } else if (!freeVans(s)) return 'Свободных фургонов нет';
     to.van = true;
+    fleetSync(s);
     return null;
   }
 
@@ -915,6 +958,7 @@
     if (s.cash < VAN_PRICE) return 'Не хватает денег';
     money(s, -VAN_PRICE);
     s.vans++;
+    fleetSync(s); s.fleet[s.fleet.length - 1].wear = VAN.USED;
     fillVans(s);
     note(s, 'Куплен подержанный фургон.', 'good');
     return null;
@@ -973,9 +1017,17 @@
   }
 
   function work(s, p) {
-    let hours = DAY_HOURS;
+    const van = vanOf(s, p);
+    let hours = dayHours(s, p);
     let worked = 0;
     const been = new Set();   // районы, где мастер сегодня уже был
+    if (van && !van.shop && (p.queue.length || p.pm) && rnd(s) < vanRisk(van)) {
+      // Изношенный фургон встал на линии: буксир, ремонт, выезд только к вечеру.
+      hours -= VAN.TOW_HOURS; money(s, -VAN.TOW); van.wear = VAN.AFTER;
+      s.report.broke = (s.report.broke || 0) + 1; s.report.towed = (s.report.towed || 0) + VAN.TOW;
+      note(s, p.name + ': изношенный фургон встал на линии. Буксир и ремонт $' + VAN.TOW + '.', 'bad');
+      s.report.notes.push({ ic: 'van', bad: true, text: p.name + ': фургон встал на линии — буксир и ремонт $' + VAN.TOW + ', потеряно ' + VAN.TOW_HOURS + ' ч. Плановый сервис стоит $' + VAN.SERVICE });
+    }
     let fld = p.perk === 'field', rem = p.perk === 'remote';   // умения специалиста: по разу в день
     for (const id of [...p.queue]) {
       if (hours <= 0.01) break;
@@ -1009,6 +1061,7 @@
     if (p.pm) { const h = pmWork(s, p, hours, been); hours -= h; worked += h; }
     const gas = Math.round(worked * 4); // бензин и расходники
     money(s, -gas); s.report.gas += gas;
+    if (van) van.wear = clamp(van.wear + worked * VAN.PER_HOUR, 0, 100);
     const tired = (worked - 5.5) * 5;
     p.fatigue = clamp(p.fatigue + (tired > 0 ? tired * (tr(p).fat || 1) : tired), 0, 100);
     const h = p.mate && s.staff.find(x => x.id === p.mate);
@@ -1402,6 +1455,9 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
       if (p.fatigue >= 70) add('tired', 'zz', p.name + ': сильная усталость', 'staff', true, { tech: p.id });
       if (p.morale < 40) add('sad', 'heart', p.name + ': плохой настрой', 'staff', true, { tech: p.id });
       if (st === 'novan') add('novan', 'van', p.name + ': нет фургона', 'firm', false, { tech: p.id });
+      const v = vanOf(s, p);
+      if (v && v.wear >= VAN.WARN && !v.shop) add('wear', 'van', 'Фургон (' + p.name + '): износ ' + Math.round(v.wear) + '% — может встать на линии', 'vans', v.wear >= 85, { van: v.id });
+      if (v && v.shop && !vanIdle(p)) add('shop', 'van', p.name + ': фургон до обеда в сервисе, на заявки ' + (DAY_HOURS - VAN.HOURS) + ' ч', 'vans', false, { van: v.id });
       if (st === 'idle' && free) add('idle', 'person', p.name + ': без заявок', 'tickets', false, { tech: p.id });
     }
     return out;
@@ -1430,7 +1486,12 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     };
   }
   function vanInfo(s) {
-    return { vans: s.vans, free: freeVans(s), withVan: s.staff.filter(p => p.van).map(p => p.id), without: s.staff.filter(p => !p.van).map(p => p.id), price: VAN_PRICE, weekly: RULES.VAN_WEEKLY };
+    fleetSync(s);
+    const fleet = s.fleet.map((v, i) => {
+      const h = s.staff.find(p => p.van && p.vid === v.id);
+      return { id: v.id, n: i + 1, wear: Math.round(v.wear), shop: !!v.shop, tech: h ? h.id : 0, name: h ? h.name : '', idle: !h || vanIdle(h), warn: v.wear >= VAN.WARN, risk: Math.round(vanRisk(v) * 100), can: v.wear >= VAN.MIN };
+    });
+    return { fleet, service: VAN.SERVICE, hours: VAN.HOURS, tow: VAN.TOW, towHours: VAN.TOW_HOURS, warnAt: VAN.WARN, worst: fleet.reduce((a, v) => Math.max(a, v.shop ? 0 : v.wear), 0), vans: s.vans, free: freeVans(s), withVan: s.staff.filter(p => p.van).map(p => p.id), without: s.staff.filter(p => !p.van).map(p => p.id), price: VAN_PRICE, weekly: RULES.VAN_WEEKLY };
   }
 
   // ---------- Личное дело начальника: одно в день, у каждого своя цена ----------
@@ -1561,6 +1622,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     if (d.report && !d.report.why) Object.assign(d.report, { why: { ok: 0, fail: 0, late: 0 }, gas: 0, jobs: 0, fines: 0 });
     if (d.staff.every(p => p.van == null)) d.staff.forEach((p, i) => { p.van = i < d.vans; });
     for (const p of d.staff.concat(d.market || [])) if (p.van == null) p.van = false;
+    if (!Array.isArray(d.fleet)) { fleetSync(d); d.fleet.forEach((v, i) => { v.wear = Math.min(50, 20 + i * 8); }); }   // фургоны старых партий уже поездили
     if (from === '0.1' || from === '0.2') d.tutOffer = true;   // обучения в этих версиях не было
     d.v = VERSION;
     note(d, 'Партия перенесена из версии ' + from + ' в ' + VERSION + '.');
@@ -1599,6 +1661,12 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
       }
       if (p.proj && s.project) { projWork(s, p, R); continue; }
       if (hasVan(s, p) && !s.staff.some(m => m.mate === p.id)) work(s, p);   // напарник едет в чужом фургоне: его день считает work() наставника
+    }
+
+    for (const v of s.fleet) if (v.shop) {
+      v.shop = 0; v.wear = 0;
+      const h = s.staff.find(p => p.van && p.vid === v.id);
+      R.notes.push({ ic: 'van', good: true, text: (h ? 'Фургон (' + h.name + ')' : 'Запасной фургон') + ' прошёл сервис: износ 0%' });
     }
 
     for (const t of [...s.tickets]) {
@@ -1674,6 +1742,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
       else if (R.late.length) stop('Просрочка: ' + R.late[0].client + (R.late.length > 1 ? ' и ещё ' + (R.late.length - 1) : ''), true);
       else if (R.pay && R.pay.quit && R.pay.quit.length) stop(R.pay.quit[0] + ': заявление на стол', true);
       else if (s.cash < 0) stop('Деньги ушли в минус', true);
+      else if (R.broke) stop('Изношенный фургон встал на линии — запишите его в сервис', true);
       else if (short.length) stop('Не хватает детали: ' + lowName(short[0].part) + ' — заказ не успеет к сроку', true);
       else if (R.projEnd) stop(R.projEnd.ok ? 'Большой заказ сдан' : 'Большой заказ сорван', !R.projEnd.ok);
       else if (R.rival) stop('В район ' + ZONES[R.rival].name + ' пришёл конкурент — решите, чем ответить');
@@ -1691,7 +1760,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, LEAD, clientOn, liveClients, leadView, leadTake, leadDecline, ZONES, COURSES, OFFICES, UPGRADES, CONTRACTS, VAN_PRICE,
     newGame, nextDay, assign, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
-    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo,
+    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo,
   };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Game = api;

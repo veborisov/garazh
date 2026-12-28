@@ -52,7 +52,7 @@
         <button class="stat" data-act="info" data-id="cash" id="st-cash">${ic('money', 18)}<b class="${s.cash < 0 ? 'bad' : 'good'}">${usd(s.cash)}</b></button>
         <button class="stat" data-act="info" data-id="rep">${ic('rep', 18)}<b>${Math.round(s.rep)}</b></button>
         <button class="stat" data-act="tab" data-id="staff">${ic('person', 18)}<b>${s.staff.length}</b>/${G.OFFICES[s.office].staff}</button>
-        <button class="stat${G.vanInfo(s).without.length ? ' warn' : ''}" data-act="info" data-id="vans">${ic('van', 18)}<b>${G.mobile(s)}</b>/${s.vans}</button>
+        <button class="stat${G.vanInfo(s).without.length || G.vanInfo(s).worst >= G.VAN.WARN ? ' warn' : ''}" data-act="info" data-id="vans">${ic('van', 18)}<b>${G.mobile(s)}</b>/${s.vans}</button>
         ${s.loan ? `<button class="stat" data-act="info" data-id="cash">${ic('loan', 18)}<b class="bad">${usd(s.loan)}</b></button>` : ''}
       </div>
       <nav>${tabs.map(([k, n, i]) => `<button data-act="tab" data-id="${k}" class="${tab === k ? 'on' : ''}">${ic(i)}<span>${n}</span>${k === 'tickets' ? `<em class="${hot ? 'hot' : ''}">${s.tickets.length}</em>` : ''}</button>`).join('')}</nav>`;
@@ -164,7 +164,7 @@
     body += `<div class="skill">${ic('heart', 18)}<span>Настрой</span>${bar(p.morale, p.morale < 40 ? 'var(--bad)' : 'var(--good)')}<b>${Math.round(p.morale)}</b></div>
       <div class="skill">${ic('zz', 18)}<span>Усталость</span>${bar(p.fatigue, p.fatigue >= 70 ? 'var(--bad)' : 'var(--acc)')}<b>${Math.round(p.fatigue)}</b></div>
       <div class="acts"><select data-train="${p.id}"${p.course ? ' disabled' : ''}><option value="">Отправить на курс…</option>${G.COURSES.filter(c => !(c.cert && p.cert)).map(c => `<option value="${c.id}">${c.name} — ${usd(c.cost)}, ${c.days} дн.</option>`).join('')}</select></div>${pmHTML(p)}${hired ? mateHTML(p) : ''}
-      <div class="acts">${btn('info', ic('van', 18) + (p.van ? 'Фургон есть' : 'Без фургона'), 'vans', '', false, p.van ? '' : 'badb')}${btn('raise', 'Зарплата +10%', p.id)}${btn('rest', p.rest ? 'Отменить выходной' : 'Дать выходной', p.id, '', !!p.course)}${btn('fire', 'Уволить', p.id)}</div></div>`;
+      <div class="acts">${(() => { const v = G.vanOf(s, p), w = v ? Math.round(v.wear) : 0; return btn('info', ic('van', 18) + (!p.van ? 'Без фургона' : v && v.shop ? 'Фургон в сервисе' : v ? 'Фургон: износ ' + w + '%' : 'Фургон есть'), 'vans', '', false, !p.van || (w >= G.VAN.WARN && !v.shop) ? 'badb' : ''); })()}${btn('raise', 'Зарплата +10%', p.id)}${btn('rest', p.rest ? 'Отменить выходной' : 'Дать выходной', p.id, '', !!p.course)}${btn('fire', 'Уволить', p.id)}</div></div>`;
     return body;
   }
 
@@ -346,7 +346,8 @@
         const no = by('novan');
         return `<h2>${ic('van')} Гараж</h2><p>Фургонов: <b>${s.vans}</b>, мастеров: <b>${s.staff.length}</b>. Без фургона мастер на вызов не уедет.</p>
           ${no.length ? '<p class="bad">Сидят без фургона:</p>' + no.map(person).join('') : ''}${by('idle').length ? '<p class="dim">Свободны, ждут заявок. Коснитесь мастера — его можно отправить на осмотр к клиенту:</p>' + by('idle').map(person).join('') : ''}
-          <div class="acts">${btn('info', 'Кому какой фургон', 'vans')}${btn('van', 'Купить фургон ' + usd(G.VAN_PRICE))}</div>`;
+          ${(() => { const v = G.vanInfo(s), w = v.fleet.filter(f => f.warn && !f.shop).length, sh = v.fleet.filter(f => f.shop).length; return `<p class="${w ? 'bad' : 'dim'}">${ic('wrench', 18)}${w ? 'Изношенных фургонов: ' + w + ' — могут встать на линии, запишите в сервис' : 'Самый изношенный фургон: ' + v.worst + '%. После ' + v.warnAt + '% нужен сервис'}${sh ? '. В сервисе сегодня: ' + sh : ''}</p>`; })()}
+          <div class="acts">${btn('info', 'Фургоны и сервис', 'vans')}${btn('van', 'Купить фургон ' + usd(G.VAN_PRICE))}</div>`;
       }
       if (k === 'crew') { const r = by('rest'); return `<h2>${ic('rest')} Комната отдыха</h2>${r.length ? r.map(person).join('') : '<p class="dim">Сегодня никто не отдыхает. Выходной снимает усталость: дайте его тому, кто вымотался.</p>'}`; }
       if (k === 'store') return `<h2>${ic('box')} Склад</h2><p class="dim">Деталь едет один день. Красным — не хватает по заявкам.</p><div class="grid">${Object.keys(G.PARTS).map(partCard).join('')}</div>`;
@@ -358,7 +359,7 @@
     prob(o) {
       const p = o.p, where = { tickets: 'К заявкам', staff: 'К мастеру', store: 'На склад', firm: 'В раздел «Фирма»' }[p.tab];
       return `<h2 class="${p.bad ? 'bad' : 'acc'}">${ic(p.ic)} ${p.bad ? 'Проблема' : 'Стоит заметить'}</h2><p>${esc(p.text)}</p>
-        <div class="acts">${btn('go', where, p.tab, p.tech ? 'p' + p.tech : p.zone ? 'z' + p.zone : '')}${p.k === 'idle' ? btn('who', 'Отправить на осмотр', p.tech) : ''}${p.k === 'novan' && s.staff.length > 1 ? btn('who', 'Сделать напарником', p.tech) : ''}</div>`;
+        <div class="acts">${p.tab === 'vans' ? btn('info', 'К фургонам', 'vans', '', false, 'main') : btn('go', where, p.tab, p.tech ? 'p' + p.tech : p.zone ? 'z' + p.zone : '')}${p.k === 'idle' ? btn('who', 'Отправить на осмотр', p.tech) : ''}${p.k === 'novan' && s.staff.length > 1 ? btn('who', 'Сделать напарником', p.tech) : ''}</div>`;
     },
     summary() {
       const r = s.report, techName = id => { const p = s.staff.find(x => x.id === id); return p ? p : null; };
@@ -369,13 +370,13 @@
       }).join('');
       const late = r.late.map(l => `<div class="res">${ic('fire', 18)}<span class="grow">Просрочено: ${esc(l.client)}</span><b class="bad">${l.fine ? '−' + usd(l.fine) : 'клиент ушёл'}</b></div>`).join('');
       const pay = r.pay ? `<div class="res">${ic('cal', 18)}<span class="grow">Пятница: зарплата и аренда${r.pay.contracts ? ', контракты +' + usd(r.pay.contracts) : ''}</span><b class="bad">−${usd(r.pay.salaries + r.pay.fixed)}</b></div>${r.pay.quit.map(n => `<div class="res">${ic('cross', 18)}<span class="grow bad">${esc(n)}: заявление на стол</span></div>`).join('')}` : '';
-      const notes = r.notes.map(n => `<div class="res">${ic(n.ic, 18)}<span class="grow${n.good ? ' good' : ''}">${esc(n.text)}</span></div>`).join('') + r.rest.map(id => { const p = techName(id); return p ? `<div class="res">${ic('rest', 18)}<span class="grow">${esc(p.name)}: выходной, сил прибавилось</span></div>` : ''; }).join('');
+      const notes = r.notes.map(n => `<div class="res">${ic(n.ic, 18)}<span class="grow${n.good ? ' good' : n.bad ? ' bad' : ''}">${esc(n.text)}</span></div>`).join('') + r.rest.map(id => { const p = techName(id); return p ? `<div class="res">${ic('rest', 18)}<span class="grow">${esc(p.name)}: выходной, сил прибавилось</span></div>` : ''; }).join('');
       const dRep = Math.round((r.rep1 - r.rep0) * 10) / 10, f1 = v => String(Math.round(v * 10) / 10).replace('.', ',');
       const dCash = r.cash1 - r.cash0, payNet = r.pay ? r.pay.contracts - r.pay.salaries - r.pay.fixed : 0;
-      const pe = r.projEnd ? r.projEnd.pay : 0, other = dCash - (r.jobs || 0) + (r.gas || 0) + (r.fines || 0) - payNet - (r.bonus || 0) - pe;
+      const pe = r.projEnd ? r.projEnd.pay : 0, other = dCash - (r.jobs || 0) + (r.gas || 0) + (r.fines || 0) - payNet - (r.bonus || 0) - pe + (r.towed || 0);
       const part = (label, v, fmt) => v ? `<span class="nowrap">${label} <b class="${v > 0 ? 'good' : 'bad'}">${fmt(v)}</b></span>` : '';
       const sg = v => (v > 0 ? '+' : '−') + f1(Math.abs(v));
-      const whyCash = [part('работа', r.jobs || 0, signed), part('бензин', -(r.gas || 0), signed), part('штрафы', -(r.fines || 0), signed), part('пятница', payNet, signed), part('большой заказ', pe, signed), part('награда за цель', r.bonus || 0, signed), part('прочее', other, signed)].filter(Boolean).join(' · ');
+      const whyCash = [part('работа', r.jobs || 0, signed), part('бензин', -(r.gas || 0), signed), part('штрафы', -(r.fines || 0), signed), part('буксир и ремонт', -(r.towed || 0), signed), part('пятница', payNet, signed), part('большой заказ', pe, signed), part('награда за цель', r.bonus || 0, signed), part('прочее', other, signed)].filter(Boolean).join(' · ');
       const w = r.why || { ok: 0, fail: 0, late: 0 }, pr = r.projEnd ? r.projEnd.rep || 0 : 0, capped = Math.abs((w.ok - w.fail - w.late + pr) - (r.rep1 - r.rep0)) > 0.05;
       const whyRep = [part('сделано', w.ok, sg), part('переделки', -w.fail, sg), part('просрочки', -w.late, sg), part('большой заказ', pr, sg)].filter(Boolean).join(' · ') + (capped && (w.ok || w.fail || w.late || pr) ? ' <span class="dim">(упёрлась в край шкалы или вмешалось событие)</span>' : '');
       return `<h2>${ic('sun')} Итог: ${dayName(r.day)}</h2>
@@ -584,8 +585,14 @@
       };
       return `<h2>${ic('van')} Фургоны: ${v.vans}</h2>
         <p>Фургон — это выезд. Один фургон возит одного мастера; кто без фургона, тот сидит на базе и заявок не берёт. Каждый фургон стоит ${usd(v.weekly)} в неделю.</p>
-        ${v.without.length ? `<p class="bad">${ic('warn', 18)}Без фургона: ${v.without.length}. Купите ещё один или пересадите людей.</p>` : v.free ? `<p class="dim">Свободных фургонов: ${v.free} — пригодятся новым мастерам.</p>` : '<p class="good">У каждого мастера свой фургон.</p>'}
+        ${v.without.length ? `<p class="bad">${ic('warn', 18)}Без фургона: ${v.without.length}. Купите ещё один или пересадите людей.</p>` : v.free ? `<p class="dim">Свободных фургонов: ${v.free} — пригодятся новым мастерам и как запасные на день сервиса.</p>` : '<p class="good">У каждого мастера свой фургон.</p>'}
         ${s.staff.map(line).join('')}
+        <h3>${ic('wrench', 18)}Износ и сервис</h3>
+        <p class="dim">На выездах фургон изнашивается. После ${v.warnAt}% он может встать на линии: буксир и ремонт ${usd(v.tow)}, мастер теряет ${v.towHours} ч. Сервис — ${usd(v.service)} и ${v.hours} ч утром; мастер на учёбе, выходном или большом заказе часов не теряет, а при запасном фургоне пересядет на него.</p>
+        ${v.fleet.map(f => `<div class="res vanrow fleetrow"><span class="grow"><b>${ic('van', 18)}№${f.n} · ${f.name ? esc(f.name) : 'запасной'}</b>
+          ${bar(f.wear, f.wear >= v.warnAt ? 'var(--bad)' : f.wear >= 40 ? 'var(--acc)' : 'var(--good)')}
+          <span class="${f.shop ? 'good' : f.warn ? 'bad' : 'dim'}">${f.shop ? 'в сервисе: вечером износ 0%' + (f.idle ? '' : ', на заявки ' + (G.DAY_HOURS - v.hours) + ' ч') : 'износ ' + f.wear + '%' + (f.warn ? ' · риск встать ' + Math.max(1, f.risk) + '% в день' : '')}</span></span>
+          ${f.shop ? btn('vserv', 'Отменить', f.id) : btn('vserv', 'В сервис ' + usd(v.service), f.id, '', !f.can, f.warn ? 'main' : '')}</div>`).join('')}
         <div class="acts">${btn('van', 'Купить фургон ' + usd(v.price))}</div>`;
     },
     move() {
@@ -604,7 +611,7 @@
         <p>Клиенты присылают заявки, вы решаете, кто из мастеров куда едет, и жмёте «Рабочий день». За готовую работу платят, за просрочки и переделки страдает репутация.</p>
         <div class="res">${ic('rep', 18)}<span class="grow">Репутация выше ${G.RULES.REP_SLOW} растёт всё медленнее, а теряется как раньше: высокое имя держится только на работе без промахов</span></div>
         <details class="hsec" open><summary>${ic('map', 18)}<b>Экран и шапка</b></summary><div class="res">${ic('map', 18)}<span class="grow">Карта — заявки по районам и база: кто где и чем занят</span></div><div class="res">${ic('money', 18)}<span class="grow">Касание денег, репутации и фургонов в шапке объясняет их с цифрами</span></div><div class="res">${ic('warn', 18)}<span class="grow">Плашки над картой — что требует внимания; касание ведёт к решению</span></div></details>
-        <details class="hsec"><summary>${ic('ticket', 18)}<b>Заявки и дорога</b></summary><div class="res">${ic('van', 18)}<span class="grow">Заявки одного района отдавайте одному мастеру: вторая и следующие «по пути», дорога втрое короче</span></div><div class="res">${ic('clock', 18)}<span class="grow">У назначенной заявки три режима: «Быстро» — меньше часов, но чаще переделка; «На совесть» — дольше, зато надёжнее, а клиент доволен больше. Есть свободные часы — делайте на совесть</span></div><div class="res">${ic('box', 18)}<span class="grow">Нет детали — закажите прямо в заявке: обычная приедет завтра, курьер везёт сегодня, но дороже</span></div><div class="res">${ic('rain', 18)}<span class="grow">В ливень и снегопад дорога дольше. Прогноз на завтра виден над картой и в утренней сводке — дальние заявки закрывайте заранее</span></div></details>
+        <details class="hsec"><summary>${ic('ticket', 18)}<b>Заявки и дорога</b></summary><div class="res">${ic('van', 18)}<span class="grow">Заявки одного района отдавайте одному мастеру: вторая и следующие «по пути», дорога втрое короче</span></div><div class="res">${ic('clock', 18)}<span class="grow">У назначенной заявки три режима: «Быстро» — меньше часов, но чаще переделка; «На совесть» — дольше, зато надёжнее, а клиент доволен больше. Есть свободные часы — делайте на совесть</span></div><div class="res">${ic('box', 18)}<span class="grow">Нет детали — закажите прямо в заявке: обычная приедет завтра, курьер везёт сегодня, но дороже</span></div><div class="res">${ic('rain', 18)}<span class="grow">В ливень и снегопад дорога дольше. Прогноз на завтра виден над картой и в утренней сводке — дальние заявки закрывайте заранее</span></div><div class="res">${ic('wrench', 18)}<span class="grow">Фургоны изнашиваются. После 60% фургон может встать на линии — это буксир, ремонт и потерянные часы. Сервис в листе «Фургоны» дешевле; записывайте фургон в день, когда мастер учится или отдыхает</span></div></details>
         <details class="hsec"><summary>${ic('person', 18)}<b>Мастера</b></summary><div class="res">${ic('person', 18)}<span class="grow">У мастеров бывает характер: у каждого свой плюс и свой минус. Он написан в карточке — смотрите до найма</span></div><div class="res">${ic('person', 18)}<span class="grow">Новичка можно приставить напарником к опытному (в карточке мастера): едут в одном фургоне, наставник работает быстрее и надёжнее, новичок учится вдвое быстрее, но своих заявок не берёт</span></div><div class="res">${ic('medal', 18)}<span class="grow">Мастер, дотянувший навык до ${G.PERK.AT}, становится специалистом: вы выбираете ему одно из двух умений — навсегда. Зарплата при этом немного вырастет</span></div><div class="res">${ic('check', 18)}<span class="grow">Свободного мастера можно отправить на осмотр к клиенту (в его карточке): небольшая плата и доверие клиента. Осмотр по контракту на неделю убавляет вызовы. К одному клиенту — не чаще раза в ${G.PM.GAP} рабочих дней</span></div></details>
         <details class="hsec"><summary>${ic('heart', 18)}<b>Клиенты и город</b></summary><div class="res">${ic('heart', 18)}<span class="grow">Когда репутация растёт, в город приходят новые клиенты и просят взять их. Это больше заявок каждый день — берите, если команда потянет</span></div><div class="res">${ic('heart', 18)}<span class="grow">У каждого клиента своё доверие к фирме (раздел «Фирма»). Постоянные платят больше и ждут дольше, обиженные уходят на две недели</span></div><div class="res">${ic('rival', 18)}<span class="grow">С пятой недели в районы заглядывает конкурент: неделю переманивает клиентов. Ответьте рекламой или скидкой — или просто не подводите этот район</span></div><div class="res">${ic('wrench', 18)}<span class="grow">Раз в несколько недель клиент предлагает большой заказ: партию техники привозят к вам на стенд. Мастера на заказе по заявкам не ездят, зато и фургон им не нужен. Сдали в срок — крупная оплата и репутация, не успели — половина за сделанное и минус к репутации</span></div><div class="res">${ic('medal', 18)}<span class="grow">С третьей недели раз в месяц выбираете цель из трёх: за выполненную — награда, провал ничего не стоит</span></div></details>
         <details class="hsec"><summary>${ic('dispatcher', 18)}<b>Диспетчер</b></summary><div class="res">${ic('dispatcher', 18)}<span class="grow">Купленному диспетчеру дают приказ: что главное — сроки, деньги, отдых людей или учёба — и занимать ли свободные часы осмотрами. Коснитесь комнаты «Диспетчер» на базе</span></div></details>
@@ -784,6 +791,7 @@
       loan: () => G.takeLoan(s),
       repay: () => G.repayLoan(s),
       givevan: () => G.giveVan(s, n),
+      vserv: () => { const was = (s.fleet.find(v => v.id === n) || {}).shop; const e = G.vanService(s, n); if (!e) toast(was ? 'Запись в сервис отменена, деньги вернули' : 'Фургон в сервисе: вечером будет как новый', 'good'); return e; },
     };
     const good = { hire: 'Принят на работу', buy: 'Заказано, приедет завтра', buy3: 'Заказано 3 шт., приедут завтра', rush: 'Курьер привёз, деталь на складе', sign: 'Контракт подписан', upg: 'Куплено', office: 'Переехали!', van: 'Фургон куплен', givevan: 'Фургон выдан', raise: 'Зарплата поднята, настрой лучше', loan: 'Кредит получен', repay: 'Часть долга возвращена' };
     let after = null;
@@ -809,7 +817,7 @@
     else if (name === 'summary') open({ kind: 'summary', modal: true });
     else if (name === 'mline') {
       const l = G.morning(s)[n];
-      if (!l) sheet = null; else if (l.k === 'boss') open({ kind: 'boss' }); else if (l.k === 'goal') open({ kind: 'goal' }); else if (l.k === 'rival') open({ kind: 'rival' }); else if (l.k === 'lead') open({ kind: 'lead' }); else if (l.k === 'perk') open({ kind: 'perk', id: l.tech }); else if (l.k === 'proj') open({ kind: 'proj' }); else if (l.k === 'wx') open({ kind: 'info', id: 'wx' }); else if (l.tab === 'cash') open({ kind: 'info', id: 'cash' });
+      if (!l) sheet = null; else if (l.k === 'boss') open({ kind: 'boss' }); else if (l.k === 'goal') open({ kind: 'goal' }); else if (l.k === 'rival') open({ kind: 'rival' }); else if (l.k === 'lead') open({ kind: 'lead' }); else if (l.k === 'perk') open({ kind: 'perk', id: l.tech }); else if (l.k === 'proj') open({ kind: 'proj' }); else if (l.k === 'wx') open({ kind: 'info', id: 'wx' }); else if (l.tab === 'vans') open({ kind: 'info', id: 'vans' }); else if (l.tab === 'cash') open({ kind: 'info', id: 'cash' });
       else if (['fresh', 'parts', 'payday', 'due', 'nobody', 'part'].includes(l.k)) { tab = l.tab; sheet = null; scrollTo(0, 0); }
       else open({ kind: 'prob', p: l });
     }
