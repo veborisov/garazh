@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.26';
+  const VERSION = '0.27';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -1279,6 +1279,47 @@
       s.goal = null; s.goalNext = s.day + 1;
     }
   }
+  // ---------- Награды фирмы: таблички на стене. Ничего не дают, кроме гордости и подсказки, куда расти. ----------
+  const loyalCount = s => CLIENTS.filter(c => isLoyal((s.clients || {})[c.name])).length;
+  const AWARDS = [
+    { id: 'first', name: 'Первый вызов', text: 'Выполнить первую заявку', n: s => s.stats.done, need: 1 },
+    { id: 'd50', name: 'Полсотни', text: 'Выполнить 50 заявок', n: s => s.stats.done, need: 50 },
+    { id: 'd250', name: 'Рабочая лошадка', text: 'Выполнить 250 заявок', n: s => s.stats.done, need: 250 },
+    { id: 'd1000', name: 'Тысяча вызовов', text: 'Выполнить 1000 заявок', n: s => s.stats.done, need: 1000 },
+    { id: 'clean', name: 'Неделя без промаха', text: 'Пять рабочих дней подряд без переделок и просрочек', n: s => s.streak || 0, need: 5 },
+    { id: 'team5', name: 'Бригада', text: 'Пять мастеров в штате', n: s => s.staff.length, need: 5 },
+    { id: 'spec', name: 'Свой специалист', text: 'Мастер со специализацией', n: s => s.staff.filter(p => p.perk).length, need: 1 },
+    { id: 'loyal3', name: 'Свои люди', text: 'Три постоянных клиента сразу', n: loyalCount, need: 3 },
+    { id: 'loyal8', name: 'Город за нас', text: 'Восемь постоянных клиентов сразу', n: loyalCount, need: 8 },
+    { id: 'rep50', name: 'На слуху', text: 'Репутация 50', n: s => Math.floor(s.rep), need: 50 },
+    { id: 'rep80', name: 'Знает весь штат', text: 'Репутация 80', n: s => Math.floor(s.rep), need: 80 },
+    { id: 'cash50', name: 'Подушка', text: '$50 000 на счету без учёта долга', n: s => Math.round(s.cash - s.loan), need: 50000, money: true },
+    { id: 'goal3', name: 'Слово держим', text: 'Выполнить три цели на месяц', n: s => s.goalsDone || 0, need: 3 },
+    { id: 'proj', name: 'Сдано в срок', text: 'Сдать большой заказ', n: s => s.projOk || 0, need: 1 },
+    { id: 'office', name: 'Новоселье', text: 'Переехать в помещение побольше', n: s => s.office, need: 1 },
+    { id: 'branch', name: 'Два города', text: 'Открыть мастерскую в Акроне', n: s => s.branch ? 1 : 0, need: 1 },
+    { id: 'win', name: 'Главная фирма Огайо', text: 'Достичь цели игры', n: s => s.won || (s.cash - s.loan >= RULES.WIN_CASH && s.rep >= RULES.WIN_REP) ? 1 : 0, need: 1 },
+  ];
+  // Вечером: серия чистых дней и новые награды. В перенесённой партии первые награды приходят одной строкой.
+  function awardEvening(s, R) {
+    if (!s.awards) s.awards = {};
+    const fail = R.trips.some(t => t.res === 'fail') || R.late.length > 0;
+    if (fail) s.streak = 0; else if (R.trips.some(t => t.res === 'ok')) s.streak = (s.streak || 0) + 1;
+    if (R.projEnd && R.projEnd.ok) s.projOk = (s.projOk || 0) + 1;
+    const got = AWARDS.filter(a => !s.awards[a.id] && a.n(s) >= a.need);
+    if (!got.length) return;
+    got.forEach(a => { s.awards[a.id] = s.day - 1; });
+    R.awards = got.map(a => a.id);
+    const text = got.length > 2 ? 'Новые награды фирмы: ' + got.length + ' — смотрите в разделе «Фирма»' : 'Награда фирмы: «' + got.map(a => a.name).join('» и «') + '»';
+    R.notes.push({ ic: 'medal', good: true, text });
+    note(s, text + '.', 'good');
+  }
+  function awardView(s) {
+    const have = s.awards || {};
+    const list = AWARDS.map(a => ({ id: a.id, name: a.name, text: a.text, day: have[a.id] || 0, n: Math.max(0, Math.min(a.n(s), a.need)), need: a.need, money: !!a.money }));
+    return { list, got: list.filter(a => a.day).length, all: list.length };
+  }
+
   // Для экрана: что предлагают, что выбрано и сколько осталось.
   function goalView(s) {
     const card = g => { const G = GOALS[g.id]; return { id: g.id, ic: G.ic, title: G.title(g), hint: G.hint, reward: G.reward, row: !!G.row, money: !!G.money, need: g.need }; };
@@ -1901,6 +1942,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     leadMorning(s, R);
     if (!s.rival && s.day >= (s.rivalNext || RIVAL.FROM) && !s.over) rivalStart(s, R);
 
+    awardEvening(s, R);
     if (s.cash < RULES.DEBT_LIMIT) { s.over = 'lose'; note(s, 'Банк закрыл счета. Фирма обанкротилась.', 'bad'); }
     else if (!s.won && s.cash - s.loan >= RULES.WIN_CASH && s.rep >= RULES.WIN_REP) { s.won = true; note(s, 'Вы — главная сервисная фирма Огайо! Цель достигнута, играть можно дальше.', 'good'); }
     if (s.upgrades.dispatcher && s.autoServ && !s.over) {   // диспетчер сам записывает в сервис самый изношенный фургон — не больше одного в день
@@ -1951,7 +1993,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, LEAD, clientOn, liveClients, leadView, leadTake, leadDecline, ZONES, COURSES, OFFICES, UPGRADES, CONTRACTS, VAN_PRICE,
     newGame, nextDay, assign, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
-    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, keepMissing, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, isLoyal, trustAdd, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
+    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, keepMissing, AWARDS, awardView, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, isLoyal, trustAdd, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
   };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Game = api;

@@ -315,6 +315,9 @@
             <div class="acts">${btn('branch', v.open ? 'Кто в Акроне' : 'Подробнее', '', '', false, !v.open && !v.block ? 'main' : '')}</div></div>`; })()}
           <div class="card"><div class="row top">${ic('van', 36)}<div class="grow"><h3>Фургоны: ${s.vans}</h3><div class="dim">Каждому выездному мастеру нужен свой. Обслуживание ${usd(G.RULES.VAN_WEEKLY)} в неделю.</div></div></div>
             <div class="acts">${btn('van', 'Купить ' + usd(G.VAN_PRICE))}${btn('info', 'Кому какой', 'vans')}</div></div>${ups}</div>
+        ${(() => { const v = G.awardView(s); return `<h2>Награды</h2><div class="card" id="awardcard"><div class="row top">${ic('medal', 36)}<div class="grow"><h3>Получено ${v.got} из ${v.all}</h3><div class="dim">Таблички висят на стене в комнате отдыха. Денег не дают — показывают, чего фирма добилась.</div></div></div>
+          <div class="awstrip">${v.list.map(a => `<span class="aw${a.day ? '' : ' off'}" title="${esc(a.name)}">${ic('medal', 18)}</span>`).join('')}</div>
+          <div class="acts">${btn('awards', 'Все награды')}</div></div>`; })()}
         <h2>Партия</h2><div class="acts">${btn('tutstart', 'Пройти обучение')}${btn('reset', 'Начать заново')}</div>`;
     },
     log() {
@@ -361,7 +364,7 @@
           ${(() => { const v = G.vanInfo(s), w = v.fleet.filter(f => f.warn && !f.shop).length, sh = v.fleet.filter(f => f.shop).length; return `<p class="${w ? 'bad' : 'dim'}">${ic('wrench', 18)}${w ? 'Изношенных фургонов: ' + w + ' — могут встать на линии, запишите в сервис' : 'Самый изношенный фургон: ' + v.worst + '%. После ' + v.warnAt + '% нужен сервис'}${sh ? '. В сервисе сегодня: ' + sh : ''}</p>`; })()}
           <div class="acts">${btn('info', 'Фургоны и сервис', 'vans')}${btn('van', 'Купить фургон ' + usd(G.VAN_PRICE))}</div>`;
       }
-      if (k === 'crew') { const r = by('rest'); return `<h2>${ic('rest')} Комната отдыха</h2>${r.length ? r.map(person).join('') : '<p class="dim">Сегодня никто не отдыхает. Выходной снимает усталость: дайте его тому, кто вымотался.</p>'}`; }
+      if (k === 'crew') { const r = by('rest'), aw = G.awardView(s); return `<h2>${ic('rest')} Комната отдыха</h2>${r.length ? r.map(person).join('') : '<p class="dim">Сегодня никто не отдыхает. Выходной снимает усталость: дайте его тому, кто вымотался.</p>'}<p class="dim">${ic('medal', 18)}На стене наград: ${aw.got} из ${aw.all}.</p><div class="acts">${btn('awards', 'Все награды')}</div>`; }
       if (k === 'store') return `<h2>${ic('box')} Склад</h2><p class="dim">Деталь едет один день. Красным — не хватает по заявкам.</p><div class="grid">${Object.keys(G.PARTS).map(partCard).join('')}</div>`;
       if (k === 'class') { const c = by('course'); return `<h2>${ic('course')} Учёба</h2>${c.length ? c.map(person).join('') : '<p class="dim">Никто не учится. Курсы поднимают навык и дают сертификат.</p>'}<div class="acts">${btn('go', 'К мастерам', 'staff')}</div>`; }
       const uk = k === 'disp' ? 'dispatcher' : 'lab', u = G.UPGRADES[uk], pj = k === 'lab' && (s.project || s.projOffer) ? `<p>${s.project ? 'На стенде идёт большой заказ.' : 'Вам предлагают большой заказ.'}</p>${by('proj').map(person).join('')}<div class="acts">${btn('proj', 'Большой заказ', '', '', false, 'main')}</div>` : '';
@@ -491,6 +494,11 @@
         <h3>Клиенты района</h3>
         ${v.clients.map(c => `<div class="res">${ic(c.away ? 'cross' : c.loyal ? 'heart' : 'pin', 18)}<span class="grow">${esc(c.name)}</span><b class="${c.away || c.low ? 'bad' : c.loyal ? 'good' : ''}">${c.away ? 'ушёл' : 'доверие ' + c.t}</b></div>`).join('')}
         ${v.lost ? '' : `<p class="dim small">Не потеряете доверия до конца недели — репутация +${G.RIVAL.REP}.</p>`}`;
+    },
+    awards() {
+      const v = G.awardView(s), num = (a, x) => a.money ? usd(x) : x;
+      return `<h2>${ic('medal')} Награды: ${v.got} из ${v.all}</h2>
+        ${v.list.map(a => `<div class="res aw${a.day ? '' : ' off'}">${ic('medal', 18)}<span class="grow"><b>${esc(a.name)}</b><br><span class="dim">${esc(a.text)}</span></span>${a.day ? `<span class="good small nowrap">${ic('check', 18)}нед. ${Math.ceil(a.day / 5)}</span>` : `<span class="dim small nowrap">${a.need > 1 ? num(a, a.n) + ' из ' + num(a, a.need) : 'ещё нет'}</span>`}</div>`).join('')}`;
     },
     goal() {
       const v = G.goalView(s), g = v.goal;
@@ -775,7 +783,7 @@
     sheet = null;
     const done = () => {
       const R = s.report || {};
-      sndSet(s.over ? 'lose' : R.won ? 'win' : s.event ? 'event' : R.pay ? 'week' : null);
+      sndSet(s.over ? 'lose' : R.won || R.awards ? 'win' : s.event ? 'event' : R.pay ? 'week' : null);
       // Тихий день обходится без окна итога: он одной строкой стоит в утренней сводке.
       if (G.quietDay(s) && !s.tut) { tab = 'map'; open({ kind: 'morning' }); } else open({ kind: 'summary', modal: true });
       tutEvent('day'); save(); render();
@@ -839,6 +847,7 @@
     else if (name === 'boss') open({ kind: 'boss' });
     else if (name === 'morning') open({ kind: 'morning' });
     else if (name === 'goal') open({ kind: 'goal' });
+    else if (name === 'awards') open({ kind: 'awards' });
     else if (name === 'rival') open({ kind: 'rival' });
     else if (name === 'rivaldo') { const err = G.rivalDo(s, id); if (err) toast(err); else { toast('Ответ конкуренту выбран', 'good'); open({ kind: 'rival' }); } }
     else if (name === 'perk') open({ kind: 'perk', id: n });
