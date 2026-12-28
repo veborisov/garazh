@@ -75,6 +75,7 @@
     poach: 't14a7 T424 T43 T73 y5622',
     moon: 'y514 y423 y333 y3424 y383 y493 y5a4 w94 wa7',
     check: 'n162 n272 n382 n492 n582 n672 n762 n852 n942 na32',
+    med: 'w1199 s1b91 r5227 r2572',
     cross: 'r222 r332 r442 r552 r662 r772 r882 r822 r732 r642 r462 r372 r282',
     warn: 'y5122 y4342 y3562 y2782 y19a2 k5424 k592',
     bang: 'r316a r13a6 r2288 w5225 w582',
@@ -290,6 +291,8 @@
     factory: 't06c8 g9026 d0442 d5432 y1822 y5822 k8a34',
     post: 'w05c9 B03c2 w3064 G40 G51 G62 G71 G80 c1722 c9722 k5a24 r0dc',
     office: 'W04ca G02c2 b5022 c1522 c5522 c9522 c1822 c9822 k5a24',
+    clinic: 'w05c9 N04c w3065 r5113 r4231 c1722 c9722 k5a24 c1a22 c9a22',
+    hospital: 'W03ci d02c1 c1522 c9522 c1922 c9922 c1d22 c9d22 w3457 r5515 r4731 k5c25',
     br: 'o03c2 t05c9 W1757 G185 G1a5 G1c5 c8733 kab23 y4052',
     hq0: 'g03e2 G05e t06e8 W2757 G285 G2a5 G2c5 y9142 kb925',
     hq1: 'd02e2 e04ea c1622 c5622 c9622 c1a22 c9a22 t5a34 y3083 k41 k61 k81',
@@ -319,8 +322,8 @@
   const ZANCHOR = { center: [86, 44], east: [120, 56], parma: [68, 88], lake: [28, 50], akron: [130, 104] };
   const ZLABEL = { center: [84, 27], east: [141, 78], parma: [34, 97], lake: [27, 33], akron: [149, 95] };
   // Мастерская в Акроне и два её клиента стоят на своих местах: по милям они легли бы друг на друга.
-  const SPOT = { 'Summit Mall Kiosks': [121, 96], 'Portage Lakes Credit Union': [101, 101], 'Harbor Post Office': [154, 45], 'Parma Post Office': [30, 73], 'City Services Center': [86, 85] }, BR = [153, 113];
-  const CONTRACT_KIND = { gas: 'gas', super: 'shop', bank: 'bank', post: 'post' };
+  const SPOT = { 'Summit Mall Kiosks': [121, 96], 'Portage Lakes Credit Union': [101, 101], 'Harbor Post Office': [154, 45], 'Parma Post Office': [30, 73], 'City Services Center': [86, 85], 'Eastside Family Clinic': [133, 65], 'Ridgewood Clinic': [9, 72], 'Erie Shore Hospital': [157, 66] }, BR = [153, 113];
+  const CONTRACT_KIND = { gas: 'gas', super: 'shop', bank: 'bank', post: 'post', med: 'hospital' };
   const ROOMS = [['garage', 'Гараж'], ['crew', 'Комната мастеров'], ['store', 'Склад'], ['disp', 'Диспетчер'], ['lab', 'Стенд'], ['class', 'Учёба']];
 
   function layout(W) {

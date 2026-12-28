@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.61';
+  const VERSION = '0.62';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -38,7 +38,7 @@
     // Рабочие места и очередь: только с направлением (s.desk). Дописывать в конец: горячие дни помнят номер поломки.
     { ic: 'psu', dev: 'PC', desk: true, name: 'Компьютер не включается',     skill: 'pos', diff: 2, hours: 1,   pay: 260, part: 'psu', chain: 'power' },
     { ic: 'disk', dev: 'PC', desk: true, name: 'Компьютер не загружается',   skill: 'net', diff: 3, hours: 2,   pay: 430, part: 'disk', chain: 'pcboot' },
-    { ic: 'monitor', dev: 'PC', desk: true, name: 'Тёмный монитор у кассира', skill: 'pos', diff: 1, hours: 0.5, pay: 270, part: 'monitor', chain: 'screen' },
+    { ic: 'monitor', dev: 'PC', desk: true, noMed: true, name: 'Тёмный монитор у кассира', skill: 'pos', diff: 1, hours: 0.5, pay: 270, part: 'monitor', chain: 'screen' },
     { ic: 'input', dev: 'PC', desk: true, name: 'Не работают клавиатура и мышь', skill: 'pos', diff: 1, hours: 0.5, pay: 150, part: 'input', chain: 'input' },
     { ic: 'printer', dev: 'PC', desk: true, name: 'Принтер жуёт документы',  skill: 'pos', diff: 2, hours: 1,   pay: 200, part: null, chain: 'feed' },
     { ic: 'bug', dev: 'PC', desk: true, name: 'Вирус на рабочем месте',      skill: 'net', diff: 4, hours: 2,   pay: 470, part: null, chain: 'pcboot' },
@@ -48,6 +48,11 @@
     { ic: 'signal', dev: 'QUEUE', desk: true, name: 'Окна не вызывают следующего', skill: 'net', diff: 2, hours: 1, pay: 270, part: null, chain: 'qlink' },
     { ic: 'sound', dev: 'QUEUE', desk: true, name: 'Молчит голос, зовущий к окну', skill: 'atm', diff: 1, hours: 0.5, pay: 160, part: null, chain: 'voice' },
     { ic: 'gear', dev: 'QUEUE', desk: true, name: 'Настроить очередь под новые окна', skill: 'net', diff: 3, hours: 2, pay: 440, part: null, chain: 'qset' },
+    // Только поликлиники и больницы (med). Приборы не трогаем: компьютеры, печать и очередь.
+    { ic: 'pc', dev: 'PC', desk: true, med: true, name: 'Врачу не открываются карты пациентов', skill: 'net', diff: 3, hours: 1.5, pay: 310, part: null, chain: 'medrec' },
+    { ic: 'printer', dev: 'PC', desk: true, med: true, name: 'Не печатаются наклейки на пробирки', skill: 'pos', diff: 2, hours: 1, pay: 210, part: 'printer', chain: 'paper' },
+    { ic: 'queue', dev: 'QUEUE', desk: true, med: true, name: 'Инфомат не записывает к врачу', skill: 'net', diff: 3, hours: 1.5, pay: 300, part: null, chain: 'medkiosk' },
+    { ic: 'tablo', dev: 'QUEUE', desk: true, med: true, name: 'Погасло табло у кабинета', skill: 'atm', diff: 2, hours: 1, pay: 380, part: 'tablo', chain: 'screen' },
   ];
 
   const CLIENTS = [
@@ -72,11 +77,15 @@
     { name: 'Harbor Post Office',    dev: 'DESK', miles: 7, zone: 'east', kind: 'post', slot: 3, desk: true },
     { name: 'Parma Post Office',     dev: 'DESK', miles: 14, zone: 'parma', kind: 'post', slot: 3, desk: true },
     { name: 'City Services Center',  dev: 'DESK', miles: 3, zone: 'center', kind: 'office', slot: 3, desk: true },
+    // Поликлиники и больница: через неделю после открытия направления (s.desk.med).
+    { name: 'Eastside Family Clinic', dev: 'DESK', miles: 8, zone: 'east', kind: 'clinic', slot: 3, desk: true, med: true },
+    { name: 'Ridgewood Clinic',      dev: 'DESK', miles: 12, zone: 'parma', kind: 'clinic', slot: 3, desk: true, med: true },
+    { name: 'Erie Shore Hospital',   dev: 'DESK', miles: 10, zone: 'east', kind: 'hospital', slot: 3, desk: true, med: true },
   ];
   // Новый клиент: ждёт ответа WAIT дней, после ответа следующий не раньше чем через AGAIN; CALLS — сколько заявок в день добавляет.
   const LEAD = { FROM: 12, WAIT: 4, AGAIN: 15, CALLS: 0.4, TRUST: 60, PROBE: 10, PAY: 0.1, REP: 2, STAY: 10, GRUDGE: 40, HARD: 5 };   // PROBE — испытательный срок: сроки строже, платит больше, просрочка — уходит
-  const clientOn = (s, c) => c.desk ? !!s.desk : c.branch ? !!s.branch : !c.late || (s.joined || []).includes(c.name);
-  const fits = (c, f) => c.dev === 'DESK' ? !!f.desk : !f.desk && (c.dev === 'any' || f.dev === c.dev);   // чью технику чинит клиент
+  const clientOn = (s, c) => c.med ? !!(s.desk && s.desk.med) : c.desk ? !!s.desk : c.branch ? !!s.branch : !c.late || (s.joined || []).includes(c.name);
+  const fits = (c, f) => c.dev === 'DESK' ? !!f.desk && (c.med ? !f.noMed : !f.med) : !f.desk && (c.dev === 'any' || f.dev === c.dev);   // чью технику чинит клиент
   const partKeys = s => Object.keys(PARTS).filter(k => s.desk || !PARTS[k].desk);
   const liveClients = s => CLIENTS.filter(c => clientOn(s, c));
 
@@ -129,6 +138,7 @@
     { id: 'super', name: 'Супермаркеты Great Lakes', weekly: 2100, rep: 45, staff: 4, cert: 0, calls: 1.6 },
     { id: 'bank',  name: 'Банк First Erie',        weekly: 4800, rep: 65, staff: 6, cert: 2, calls: 2.5 },
     { id: 'post',  name: 'Почта Огайо: окна и очередь', weekly: 1100, rep: 45, staff: 3, cert: 0, calls: 1.2, desk: true },
+    { id: 'med',   name: 'Больничная сеть Lakeshore', weekly: 1500, rep: 60, staff: 5, cert: 0, calls: 1.6, desk: true, med: true },
   ];
 
   const FIRST = ['Mike', 'Sarah', 'Devon', 'Maria', 'Tyrone', 'Kevin', 'Priya', 'Luis', 'Hannah', 'Greg', 'Olga', 'Sam', 'Rachel', 'Andre', 'Wei', 'Dolores'];
@@ -534,7 +544,7 @@
 
   function spawnTicket(s, contract, forced) {
     const client = forced || (contract
-      ? { name: contract.name, dev: contract.desk ? 'DESK' : contract.id === 'bank' ? 'ATM' : 'any', miles: rint(s, 3, 35) }
+      ? { name: contract.name, dev: contract.desk ? 'DESK' : contract.id === 'bank' ? 'ATM' : 'any', miles: rint(s, 3, 35), med: contract.med }
       : pickClient(s));
     if (!client) return;
     if (!contract && s.rival && !s.rival.def && client.zone === s.rival.zone && rnd(s) < RIVAL.STEAL) return;   // звонок ушёл конкуренту
@@ -554,12 +564,13 @@
     });
     if (loyal) s.tickets[s.tickets.length - 1].loyal = true;
     if (probe) s.tickets[s.tickets.length - 1].probe = true;
+    if (client.med) s.tickets[s.tickets.length - 1].med = true;
     if (f.dev === 'QUEUE') s.tickets[s.tickets.length - 1].hall = s.day;   // зал стоит: починить в день звонка — надбавка
   }
 
   // ---------- Направление «Рабочие места и очередь»: компьютеры сотрудников, периферия и электронная очередь в банках и на почте. ----------
   // Открывает игрок. Приходят две почты и городская приёмная, а банки, которые уже с нами, зовут ещё и к своим компьютерам.
-  const DESK = { name: 'Рабочие места и очередь', cost: 3000, week: 250, from: 10, rep: 35, staff: 2, calls: 0.7, HALL: 0.25, KINDS: ['bank', 'post', 'office'] };
+  const DESK = { name: 'Рабочие места и очередь', cost: 3000, week: 250, from: 10, rep: 35, staff: 2, calls: 0.7, HALL: 0.25, KINDS: ['bank', 'post', 'office', 'clinic', 'hospital'], MED_IN: 5, MED_CALLS: 0.1, MED_HALL: 0.4 };
   function deskBlock(s) {
     if (s.day < DESK.from) return 'откроется с ' + Math.ceil(DESK.from / 5 + 0.1) + '-й недели';
     if (s.rep < DESK.rep) return 'нужна репутация ' + DESK.rep;
@@ -576,11 +587,11 @@
     money(s, -DESK.cost, 'buy');
     s.desk = { day: s.day };
     for (const k of ['psu', 'monitor', 'input']) s.parts[k] = (s.parts[k] || 0) + 1;   // первый набор деталей входит в цену
-    for (const c of CLIENTS) if (c.desk) { clientOf(s, c.name); deskTicket(s, c); }
-    note(s, 'Открыто направление «' + DESK.name + '»: почта, банки и городская приёмная зовут чинить компьютеры и электронную очередь.', 'good');
+    for (const c of CLIENTS) if (c.desk && !c.med) { clientOf(s, c.name); deskTicket(s, c); }
+    note(s, 'Открыто направление «' + DESK.name + '»: почта, банки и городская приёмная зовут чинить компьютеры и электронную очередь. Поликлиники и больница присмотрятся и позвонят через неделю.', 'good');
     return null;
   }
-  // Свернуть: новые клиенты и контракт почты уходят, заявки направления снимаются без штрафа.
+  // Свернуть: новые клиенты и контракты направления уходят, заявки направления снимаются без штрафа.
   function deskClose(s) {
     if (!s.desk) return 'Направление не открыто';
     const gone = t => t.dev === 'PC' || t.dev === 'QUEUE';
@@ -597,15 +608,23 @@
       if (!s.deskTold && !deskBlock(s)) { s.deskTold = s.day; R.notes.push({ ic: 'pc', good: true, text: 'Новое направление по силам: рабочие места и очередь в банках и на почте (раздел «Фирма»)' }); note(s, 'Можно открыть направление «' + DESK.name + '»: компьютеры сотрудников и электронная очередь. Раздел «Фирма».', 'good'); }
       return;
     }
+    if (!s.desk.med && s.day >= s.desk.day + DESK.MED_IN) {
+      s.desk.med = s.day;
+      const med = CLIENTS.filter(c => c.med);
+      for (const c of med) clientOf(s, c.name);
+      deskTicket(s, med[0]); deskTicket(s, med[2]);
+      R.notes.push({ ic: 'med', good: true, text: 'Позвонили поликлиники и больница: теперь чиним компьютеры и очередь и у них. Регистратура стоит — платят больше' });
+      note(s, 'Новые клиенты: ' + med.map(c => c.name).join(', ') + '.', 'good');
+    }
     const CL = deskClients(s);
-    let k = DESK.calls;
+    let k = DESK.calls + (s.desk.med ? DESK.MED_CALLS : 0);
     while (CL.length && k > 0 && rnd(s) < k && s.tickets.length < 30) { deskTicket(s, pick(s, CL)); k--; }
   }
-  const hallPay = (s, t) => t.hall && s.day <= t.hall ? Math.round(t.pay * DESK.HALL / 5) * 5 : 0;
+  const hallPay = (s, t) => t.hall && s.day <= t.hall ? Math.round(t.pay * (t.med ? DESK.MED_HALL : DESK.HALL) / 5) * 5 : 0;
   function deskView(s) {
     const T = s.tickets.filter(t => t.dev === 'PC' || t.dev === 'QUEUE'), avg = k => { const n = s.staff.length || 1; return Math.round(s.staff.reduce((a, p) => a + p[k], 0) / n); };
-    return { open: !!s.desk, block: s.desk ? null : deskBlock(s), cost: DESK.cost, week: DESK.week, calls: Math.round(DESK.calls * 5), hall: Math.round(DESK.HALL * 100), pc: T.filter(t => t.dev === 'PC').length, queue: T.filter(t => t.dev === 'QUEUE').length, free: T.filter(t => !t.tech).length,
-      clients: CLIENTS.filter(c => c.desk).map(c => c.name), banks: liveClients(s).filter(c => c.kind === 'bank').map(c => c.name), skill: { pos: avg('pos'), net: avg('net'), atm: avg('atm') },
+    return { open: !!s.desk, block: s.desk ? null : deskBlock(s), cost: DESK.cost, week: DESK.week, calls: Math.round((DESK.calls + (s.desk && s.desk.med ? DESK.MED_CALLS : 0)) * 5), medHall: Math.round(DESK.MED_HALL * 100), med: !!(s.desk && s.desk.med), medIn: s.desk && !s.desk.med ? Math.max(1, s.desk.day + DESK.MED_IN - s.day) : 0, medNames: CLIENTS.filter(c => c.med).map(c => c.name), hall: Math.round(DESK.HALL * 100), pc: T.filter(t => t.dev === 'PC').length, queue: T.filter(t => t.dev === 'QUEUE').length, free: T.filter(t => !t.tech).length,
+      clients: CLIENTS.filter(c => c.desk && !c.med).map(c => c.name), banks: liveClients(s).filter(c => c.kind === 'bank').map(c => c.name), skill: { pos: avg('pos'), net: avg('net'), atm: avg('atm') },
       faults: d => FAULTS.filter(f => f.dev === d), crew: s.staff.filter(p => p.van).length, load: Math.round((demand(s) + s.contracts.reduce((a, id) => a + CONTRACTS.find(x => x.id === id).calls, 0) + (s.branch ? BRANCH.calls : 0) + DESK.calls) * 10) / 10 };
   }
 
@@ -1677,6 +1696,7 @@
 
   function contractBlock(s, c) {
     if (c.desk && !s.desk) return 'нужно направление «' + DESK.name + '»';
+    if (c.med && !s.desk.med) return 'больницы пока присматриваются к вам';
     if (s.rep < c.rep) return 'нужна репутация ' + c.rep;
     if (s.staff.length < c.staff) return 'нужно мастеров: ' + c.staff;
     if (s.staff.filter(p => p.cert).length < c.cert) return 'нужно сертифицированных: ' + c.cert;
@@ -1868,8 +1888,8 @@
     }
   }
   // ---------- Награды фирмы: таблички на стене. Ничего не дают, кроме гордости и подсказки, куда расти. ----------
-  const cityNeed = s => CLIENTS.filter(c => !c.desk || s.desk).length;   // кто не открывал рабочие места, тому почта для вершины не нужна
-  const loyalCount = s => CLIENTS.filter(c => (!c.desk || s.desk) && isLoyal((s.clients || {})[c.name])).length;
+  const cityNeed = s => CLIENTS.filter(c => !c.desk || clientOn(s, c)).length;   // кто не открывал рабочие места, тому почта для вершины не нужна
+  const loyalCount = s => CLIENTS.filter(c => (!c.desk || clientOn(s, c)) && isLoyal((s.clients || {})[c.name])).length;
   const AWARDS = [
     { id: 'first', name: 'Первый вызов', text: 'Выполнить первую заявку', n: s => s.stats.done, need: 1 },
     { id: 'd50', name: 'Полсотни', text: 'Выполнить 50 заявок', n: s => s.stats.done, need: 50 },
@@ -2626,7 +2646,9 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     input: { ok: 'нажатие видно', bad: 'нажатия нет', n: [['Клавиши', 5], ['Кабель', 5], ['Разветвитель', 10], ['Порт', 10], ['Драйвер', 15], ['Рабочая программа', 10]] },
     feed: { ok: 'лист дошёл', bad: 'лист не дошёл', n: [['Лоток', 5], ['Ролик захвата', 10], ['Датчик листа', 10], ['Барабан', 15], ['Печка', 15], ['Выходные ролики', 10], ['Крышка', 5]] },
     seat: { ok: 'шаг проходит', bad: 'тут уже ошибка', n: [['Питание', 5], ['Сеть', 10], ['Учётная запись', 5], ['Права доступа', 15], ['Рабочая программа', 15], ['Принтер', 10], ['Сканер', 10]] },
-    qlink: { ok: 'вызов прошёл', bad: 'вызов пропал', n: [['Кнопка у кассира', 5], ['Компьютер окна', 10], ['Сетевая розетка', 5], ['Коммутатор', 15], ['Сервер очереди', 15], ['Табло', 10]] },
+    qlink: { ok: 'вызов прошёл', bad: 'вызов пропал', n: [['Кнопка вызова', 5], ['Компьютер окна', 10], ['Сетевая розетка', 5], ['Коммутатор', 15], ['Сервер очереди', 15], ['Табло', 10]] },
+    medrec: { ok: 'карта открылась', bad: 'карта не открылась', n: [['Учётная запись', 5], ['Права доступа', 10], ['Рабочая программа', 10], ['Сетевая розетка', 5], ['Коммутатор', 15], ['Сервер карт', 15], ['Архив', 10]] },
+    medkiosk: { ok: 'запись прошла', bad: 'запись пропала', n: [['Сенсорный слой', 5], ['Считыватель карты', 10], ['Программа записи', 15], ['Сеть', 5], ['Расписание врачей', 10], ['Сервер очереди', 15], ['Печать талона', 5]] },
     voice: { ok: 'звук есть', bad: 'звука нет', n: [['Запись голоса', 5], ['Сервер очереди', 15], ['Усилитель', 10], ['Кабель', 10], ['Колонка', 5]] },
     qset: { ok: 'шаг проходит', bad: 'тут уже ошибка', n: [['Список окон', 5], ['Виды услуг', 10], ['Номера талонов', 10], ['Приоритеты', 15], ['Киоск', 10], ['Табло', 10], ['Голос', 5]] },
   };
@@ -3019,7 +3041,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
   // ---------- Летопись: что было за всю жизнь фирмы. Пишется вечером сравнением с прошлым вечером, партию не меняет и rnd(s) не трогает. ----------
   // s.book = { seen — что уже записано, w — недели [номер, деньги, репутация, доход, расход, сделано, сбоев, людей], e — события { d, ic, t, k, big }, ... }
   const BOOK = { MAX: 160, WEEKS: 520 };
-  const bookSeen = s => ({ staff: s.staff.map(p => [p.id, p.name]), office: s.office, contracts: s.contracts.slice(), ups: Object.keys(s.upgrades), home: Object.keys(s.comfort || {}), vans: s.vans, branch: !!s.branch, desk: !!s.desk, joined: (s.joined || []).slice(), goals: s.goalsDone || 0, loan: s.loan, neg: s.cash < 0 });
+  const bookSeen = s => ({ staff: s.staff.map(p => [p.id, p.name]), office: s.office, contracts: s.contracts.slice(), ups: Object.keys(s.upgrades), home: Object.keys(s.comfort || {}), vans: s.vans, branch: !!s.branch, desk: !!s.desk, med: !!(s.desk && s.desk.med), joined: (s.joined || []).slice(), goals: s.goalsDone || 0, loan: s.loan, neg: s.cash < 0 });
   function bookNew(s) { return { from: s.day, seen: bookSeen(s), w: [], e: [], hired: 0, left: 0, low: Math.round(s.cash), day: null, loyal: loyalCount(s) ? clientList(s).filter(c => c.loyal).map(c => c.name) : [], lost: [] }; }
   // Партия до 0.49: недели известны только по деньгам, из дней — награды, вершины и мастерская.
   function bookOld(s) {
@@ -3047,6 +3069,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     if (now.vans > was.vans) add('van', 'Фургонов стало ' + now.vans);
     if (now.branch !== was.branch) add('firm', now.branch ? 'Открыта мастерская в Акроне' : 'Мастерская в Акроне закрыта', now.branch ? 'good' : 'bad', 1);
     if (now.desk !== !!was.desk) add('pc', now.desk ? 'Открыто направление «' + DESK.name + '»' : 'Направление «' + DESK.name + '» свёрнуто', now.desk ? 'good' : 'bad', 1);
+    if (now.med && !was.med) add('med', 'Нас позвали поликлиники и больница', 'good', 1);
     for (const n of fresh(now.joined, was.joined)) add('ticket', 'Новый клиент: ' + n, 'good');
     if (now.goals > was.goals) add('medal', 'Выполнена цель месяца', 'good');
     if (now.loan > was.loan) add('money', 'Взят кредит, долг банку $' + now.loan, 'bad');
