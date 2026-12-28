@@ -168,11 +168,13 @@
   function ticketCard(t) {
     const tech = techOf(t);
     const plan = tech ? G.forecast(s)[t.id] : null;
+    let give = null;   // кому отдать одним касанием: кто успеет раньше, при равенстве — у кого выше шанс
     const options = s.staff.map(p => {
       const no = p.course ? 'на учёбе' : p.rest ? 'выходной' : !G.hasVan(s, p) ? 'без фургона' : t.cert && !p.cert ? 'нет сертификата' : '';
       const near = t.tech !== p.id && p.queue.some(q => { const x = s.tickets.find(y => y.id === q); return x && x.zone === t.zone; });
-      const when = no ? '' : whenText(t.tech === p.id ? plan : G.forecast(s, { tech: p.id, ticket: t.id })[t.id]);
-      const info = no || `${when} · ${Math.round(G.chance(p, t) * 100)}% · ${f1(G.jobHours(s, p, t, t.tech === p.id ? null : near))} ч${G.isRemote(s, p, t) ? ' · по сети' : near || (t.tech === p.id && G.isNear(s, p, t)) ? ' · по пути' : ''}`;
+      const fc = no ? null : t.tech === p.id ? plan : G.forecast(s, { tech: p.id, ticket: t.id })[t.id], when = whenText(fc), c = no ? 0 : G.chance(p, t);
+      if (!tech && fc && !fc.late && fc.d != null && c >= 0.6 && !p.proj && !p.with && (!give || fc.d < give.d || fc.d === give.d && c > give.c)) give = { p, d: fc.d, c, when };
+      const info = no || `${when} · ${Math.round(c * 100)}% · ${f1(G.jobHours(s, p, t, t.tech === p.id ? null : near))} ч${G.isRemote(s, p, t) ? ' · по сети' : near || (t.tech === p.id && G.isNear(s, p, t)) ? ' · по пути' : ''}`;
       return `<option value="${p.id}"${t.tech === p.id ? ' selected' : ''}${no ? ' disabled' : ''}>${esc(p.name)}${p.at ? ' (Акрон)' : ''} — ${info}</option>`;
     }).join('');
     let part = '';
@@ -197,6 +199,7 @@
       ${t.hot ? `<div class="line acc">${ic('fire', 18)}горячая заявка: платят в полтора раза, отвечаете за весь наплыв сразу</div>` : ''}${hallLine(t, plan)}${part}${loyal}
       ${t.left != null && tech ? `<div class="line dim">${ic('wrench', 18)}в работе, осталось ${f1(t.left)} ч</div>` : ''}
       <div class="assign">${tech ? X.portrait(tech, 32) : `<span class="noface">${ic('person')}</span>`}<select data-ticket="${t.id}"><option value="0">— мастер не назначен —</option>${options}</select></div>
+      ${give && !s.over ? `<button class="give" data-act="giveto" data-id="${t.id}" data-x="${give.p.id}">${X.portrait(give.p, 32)}<span class="grow">Отдать: <b>${esc(give.p.name.split(' ')[0])}</b><small>готово ${give.when} · шанс ${Math.round(give.c * 100)}%</small></span></button>` : ''}
       ${showPlan ? `<div class="line plan ${plan.late ? 'bad' : plan.d == null || plan.part ? 'acc' : 'good'}">${ic(plan.late ? 'warn' : plan.d == null ? 'box' : 'check', 18)}<span class="grow">${plan.late ? (plan.part ? 'К сроку не успеть: нет детали' : 'К сроку не успеть: в очереди она ' + (tech.queue.indexOf(t.id) + 1) + '-я') : plan.d == null ? 'Ждёт деталь' : 'По плану готово ' + whenText(plan) + (plan.part ? ', когда приедет деталь' : '')}</span>${tech.queue.indexOf(t.id) > 0 ? btn('qfirst', 'Сделать первой', t.id) : ''}</div>` : ''}
       ${modes}
     </div>`;
@@ -382,7 +385,7 @@
     const cv = G.cupView(s), cupChip = s.over || !cv.st || cv.st === 'done' || (cv.st !== 'offer' && !cv.tech) ? '' : `<button class="chip ${cv.st === 'prep' ? (cv.fatigue >= 50 ? 'warn' : 'ok') : 'boss'}" data-act="cup">${ic('medal', 18)}Чемпионат: ${cv.st === 'offer' ? 'кого отправим?' : cv.st === 'live' ? 'ваш выход' : cv.left === 1 ? 'завтра' : 'через ' + cv.left + ' дн.'}</button>`;
     const tv = !s.over && G.taleView(s), taleChip = tv ? `<button class="chip boss" data-act="tale">${ic('heart', 18)}${esc(tv.name)}: есть разговор</button>` : '';
     const FC = G.forecast(s), late = s.over ? [] : s.tickets.filter(t => (FC[t.id] || {}).late), lateChip = late.length ? `<button class="chip bad" data-act="latelist">${ic('clock', 18)}Не успеть к сроку: ${late.length}</button>` : '';
-    return `<div class="chips">${lateChip}${urgent}${sprintChip}${taleChip}${cupChip}${hotChip}${rivalChip}${leadChip}${projChip}${perkChip}${wxChip}${bossChip}${goalChip}<button class="chip" data-act="morning">${ic('sun', 18)}Сводка</button>${chips}</div>
+    return `<div class="chips">${lateChip}${urgent}${sprintChip}${taleChip}${cupChip}${hotChip}${rivalChip}${leadChip}${projChip}${perkChip}${wxChip}${chips}${bossChip}${goalChip}<button class="chip" data-act="morning">${ic('sun', 18)}Сводка</button></div>
       <div class="scene" style="width:${L.W * k}px;height:${L.H * k}px"><canvas id="scene" width="${L.W}" height="${L.H}"></canvas>
         <span class="lake" style="top:${3 * k}px">озеро Эри</span>${zones}${rooms}
         <span class="sign" style="top:${L.mapH * k}px;height:${L.roof * k}px">${esc(G.OFFICES[s.office].name)}</span>${who}${marks}${leadMark}</div>
@@ -1199,7 +1202,7 @@ ${chart}
       hl: '#st-cash', done: (e, id) => e === 'info' && id === 'cash' },
     { text: () => 'Метки на карте — заявки клиентов. Цифра на метке — сколько дней до срока, красная — срок сегодня. Коснитесь любой метки.',
       tab: 'map', hl: '.mark', done: e => e === 'mark', skip: () => !s.tickets.length },
-    { text: () => 'Выберите мастера в списке под заявкой. Проценты — шанс починить с первого раза, часы — работа вместе с дорогой, дальше — когда мастер до неё доберётся и закончит. Под списком появятся три режима: есть свободные часы — делайте «на совесть». Заявки одного района выгодно отдавать одному мастеру: «по пути» дорога короче.',
+    { text: () => 'Отдайте заявку мастеру: кнопкой «Отдать» или в списке под заявкой. Проценты — шанс починить с первого раза, часы — работа вместе с дорогой, дальше — когда мастер до неё доберётся и закончит. Под списком появятся три режима: есть свободные часы — делайте «на совесть». Заявки одного района выгодно отдавать одному мастеру: «по пути» дорога короче.',
       sheet: 'tickets', back: '.mark', hl: '#sheet select[data-ticket]', done: e => e === 'assign', skip: () => !s.tickets.length || !canGo() || s.tickets.some(t => t.tech) },
     { text: () => 'Для части поломок нужна деталь, а едет она один день (курьером — сразу, но дороже) — держите запас. Откройте «Склад» и закажите любую деталь.',
       tab: 'store', hl: '[data-act=buy]', done: e => e === 'buy' || e === 'buy3', skip: () => s.cash < Math.min(...G.partKeys(s).map(k => G.partPrice(s, k))) },
@@ -1387,6 +1390,7 @@ ${chart}
       loan: () => G.takeLoan(s),
       repay: () => G.repayLoan(s),
       givevan: () => G.giveVan(s, n),
+      giveto: () => { const e = G.assign(s, n, Number(x)); if (!e) tutEvent('assign'); return e; },
       vserv: () => { const was = (s.fleet.find(v => v.id === n) || {}).shop; const e = G.vanService(s, n); if (!e) toast(was ? 'Запись в сервис отменена, деньги вернули' : 'Фургон в сервисе: вечером будет как новый', 'good'); return e; },
     };
     const good = { hire: 'Принят на работу', sign: 'Контракт подписан', upg: 'Куплено', comfort: 'Уже на базе', office: 'Переехали!', van: 'Фургон куплен', givevan: 'Фургон выдан', raise: 'Зарплата поднята, настрой лучше', loan: 'Кредит получен', repay: 'Часть долга возвращена' };
