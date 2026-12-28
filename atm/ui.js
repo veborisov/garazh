@@ -307,12 +307,19 @@
         <div class="acts">${s.upgrades[k] ? `<span class="good">${ic('check', 18)}Есть</span>` + (k === 'dispatcher' ? btn('room', 'Приказ: ' + G.ORDERS[G.orderView(s).order].name.toLowerCase(), 'disp') : '') : btn('upg', 'Купить ' + usd(u.cost), k)}</div></div>`).join('');
       const T = G.TRUST, clients = G.clientList(s).map(c => `<div class="cl"><div class="row"><span class="grow">${esc(c.name)}</span>${c.away ? `<span class="small bad nowrap">ушёл на ${c.away} дн.</span>` : c.probe ? `<span class="small acc nowrap">новый · испытание ${c.probe} дн.</span>` : c.loyal ? `<span class="small good">${ic('heart', 18)}постоянный</span>` : c.low ? '<span class="small bad">на грани</span>' : c.isNew ? '<span class="small dim">новый</span>' : ''}<b>${c.away ? '—' : c.t}</b></div>${bar(c.away ? 0 : c.t, c.loyal ? 'var(--good)' : c.low ? 'var(--bad)' : '')}</div>`).join('');
       const lw = s.lastWeek, max = Math.max(1, ...s.history.map(Math.abs));
-      const chart = s.history.length ? `<div class="chart">${s.history.map(v => `<div title="${usd(v)}" style="height:${Math.max(3, Math.abs(v) / max * 100)}%;background:var(--${v < 0 ? 'bad' : 'good'})"></div>`).join('')}</div>` : '';
-      return `<h2>Деньги</h2><div class="card">
+      // Цель игры: две шкалы и срок при нынешнем темпе (среднее за последние недели, не больше четырёх).
+      const worth = Math.round(s.cash - s.loan), WC = G.RULES.WIN_CASH, WR = G.RULES.WIN_REP, H = s.history, back = Math.min(4, H.length - 1);
+      const pace = back > 0 ? (H[H.length - 1] - H[H.length - 1 - back]) / back : 0, weeks = worth >= WC ? 0 : pace > 50 ? Math.ceil((WC - worth) / pace) : null;
+      const goalCard = `<div class="card wincard"><div class="row">${ic('medal', 36)}<div class="grow"><b>Цель игры: главная фирма Огайо</b><div class="dim">${s.won ? '<span class="good">Достигнута. Играть можно дальше.</span>' : 'Накопить ' + usd(WC) + ' без учёта долга и держать репутацию от ' + WR + '.'}</div></div></div>
+          <div class="grow2"><div class="line">${ic('money', 18)}<span class="grow">Деньги</span><b class="${worth >= WC ? 'good' : worth < 0 ? 'bad' : ''}">${usd(worth)}</b><span class="dim">&nbsp;из ${usd(WC)}</span></div>${bar(Math.max(0, Math.min(100, worth / WC * 100)), worth >= WC ? '' : 'var(--acc)')}
+          <div class="line">${ic('rep', 18)}<span class="grow">Репутация</span><b class="${s.rep >= WR ? 'good' : ''}">${Math.round(s.rep)}</b><span class="dim">&nbsp;из ${WR}</span></div>${bar(Math.min(100, s.rep / WR * 100), s.rep >= WR ? '' : 'var(--acc)')}</div>
+          ${s.won ? '' : `<div class="dim small">${back < 1 ? 'Темп станет виден после второй пятницы.' : weeks === 0 ? 'Денег хватает — дело за репутацией.' : weeks == null ? 'За последние недели денег не прибавилось: при таком темпе до цели не дойти.' : 'При темпе последних недель (' + signed(Math.round(pace)) + ' в неделю) денег хватит через ' + weeks + ' нед.'}</div>`}</div>`;
+      const chart = s.history.length ? `<div class="dim small chartcap">Деньги по пятницам${s.history.length > 1 ? ': от ' + usd(Math.min(...s.history)) + ' до ' + usd(Math.max(...s.history)) : ''}</div><div class="chart">${s.history.map(v => `<div title="${usd(v)}" style="height:${Math.max(3, Math.abs(v) / max * 100)}%;background:var(--${v < 0 ? 'bad' : 'good'})"></div>`).join('')}</div>` : '';
+      return `${goalCard}<h2>Деньги</h2><div class="card">
           <div class="line">${ic('money', 18)}${lw ? `Прошлая неделя: доход <b class="good">${usd(lw.income)}</b>, расход <b class="bad">${usd(lw.costs)}</b>` : '<span class="dim">Первая неделя ещё идёт.</span>'}</div>
           <div class="line dim">${ic('cal', 18)}В пятницу уйдёт ${usd(G.weeklyCosts(s))}: зарплаты, аренда, фургоны.</div>
           <div class="line dim">${ic('check', 18)}Выполнено ${s.stats.done} · переделок ${s.stats.failed} · просрочено ${s.stats.late}</div>
-          <div class="line dim">${ic('rep', 18)}Цель: ${usd(G.RULES.WIN_CASH)} без учёта долга и репутация ${G.RULES.WIN_REP}.</div>${chart}
+${chart}
           <div class="acts">${btn('loan', 'Кредит +$10 000 (1% в неделю)')}${s.loan ? btn('repay', 'Вернуть $10 000') : ''}</div></div>
         <h2>Контракты</h2><div class="grid">${contracts}</div>
         <h2>Клиенты</h2><div class="card clients"><div class="dim">Сделали в срок — доверие растёт, переделка и просрочка его роняют. С ${T.LOYAL} клиент постоянный: платит на ${Math.round(T.BONUS * 100)}% больше и ждёт на день дольше. Упадёт до ${T.GONE} — уйдёт на две недели.</div>${clients}
