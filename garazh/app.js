@@ -380,11 +380,14 @@ ${done ? `<div class="actions"><button class="small" data-reset="${esc(l.id)}">�
 /* ---------- отчёт: только то, что вписал владелец ---------- */
 function renderReport() {
   const cost = $('repCost').checked, photos = $('repPhoto').checked, extra = $('repParts').checked;
+  const row = e => `<div class="rep"><div>${ru(e.date)}<span class="muted">${e.km !== null ? nf(e.km) + ' км' : 'пробег не записан'}</span></div><div><b>${esc(e.what)}</b>${cost && e.cost !== null ? `<span>${nf(e.cost)} ₽</span>` : ''}${e.note ? `<span class="muted">${esc(e.note)}</span>` : ''}${photos ? pics(e).map(ph => `<img class="photo" src="${ph}" alt="Фото к записи">`).join('') : ''}</div></div>`;
   const kms = S.log.filter(e => e.km !== null).map(e => e.km), dates = S.log.map(e => e.date).sort();
   const span = dates.length > 1 ? `Записи ведутся с ${ru(dates[0])} по ${ru(dates[dates.length - 1])}${kms.length > 1 && Math.max(...kms) > Math.min(...kms) ? `, пробег в записях от ${nf(Math.min(...kms))} до ${nf(Math.max(...kms))} км` : ''}.` : '';
   const partsHTML = extra && S.parts.length ? `<h3>Расходники, записанные владельцем</h3>${S.parts.map(p => `<div class="rep"><div>${esc(p.name)}</div><div>${esc(p.code) || 'артикул не записан'}${p.note ? `<span class="muted">${esc(p.note)}</span>` : ''}</div></div>`).join('')}` : '';
   const tiresHTML = extra && S.tires.length ? `<h3>Шины</h3>${S.tires.map(t => `<div class="rep"><div>${esc(t.name)}</div><div>${esc([SEASON[t.season], t.size].filter(Boolean).join(' · ')) || 'без описания'}<span class="muted">${[t.on ? 'стоят сейчас' : '', tireRun(t) ? 'прошли ' + nf(tireRun(t)) + ' км по записям владельца' : ''].filter(Boolean).join(', ')}</span></div></div>`).join('')}` : '';
   const works = S.log.filter(e => e.liters === null).sort((a, b) => b.date.localeCompare(a.date) || (b.km ?? 0) - (a.km ?? 0));
+  const years = [...new Set(works.map(e => e.date.slice(0, 4)))];
+  document.querySelectorAll('[data-rep]').forEach(b => b.setAttribute('aria-pressed', !!b.dataset.rep === repBuyer));
   const fs = fuelStats(S.log);
   const total = works.reduce((a, e) => a + (e.cost || 0), 0);
   const rules = S.rules.map(r => {
@@ -393,19 +396,21 @@ function renderReport() {
     const was = [last.date ? ru(last.date) : '', last.km !== null ? nf(last.km) + ' км' : ''].filter(Boolean).join(', ');
     return `<div class="rep"><div>${esc(r.name)}</div><div>${every || 'срок не вписан'}<span class="muted">последний раз: ${was || 'нет записи'}</span></div></div>`;
   }).join('');
-  $('repBody').innerHTML = `<h2>Сервисная история: ${esc(S.car.name || 'автомобиль')}</h2>
+  $('repBody').innerHTML = `<h2>${repBuyer ? 'Сервисная история автомобиля' : 'Сервисная история: ' + esc(S.car.name || 'автомобиль')}</h2>
+${repBuyer ? `<p class="big">${esc(S.car.name || 'Автомобиль')}</p>` : ''}
 <p>Составлено ${ru(today())}.${S.car.km !== null ? ' Пробег со слов владельца: ' + nf(S.car.km) + ' км.' : ''} ${span}</p>
-<h3>Работы и расходы${works.length ? ': записей ' + works.length : ''}</h3>
-${works.length ? works.map(e => `<div class="rep"><div>${ru(e.date)}<span class="muted">${e.km !== null ? nf(e.km) + ' км' : 'пробег не записан'}</span></div><div><b>${esc(e.what)}</b>${cost && e.cost !== null ? `<span>${nf(e.cost)} ₽</span>` : ''}${e.note ? `<span class="muted">${esc(e.note)}</span>` : ''}${photos ? pics(e).map(ph => `<img class="photo" src="${ph}" alt="Фото к записи">`).join('') : ''}</div></div>`).join('') : '<p class="muted">Записей о работах нет.</p>'}
+${repBuyer ? (works.length ? `<p>Работ записано: ${works.length}${years.length > 1 ? ', за ' + years.length + ' ' + (years.length < 5 ? 'года' : 'лет') + ' с записями' : ''}.</p>` : '') : `<h3>Работы и расходы${works.length ? ': записей ' + works.length : ''}</h3>`}
+${works.length ? (repBuyer ? years.map(y => `<h3>${y} год: записей ${works.filter(e => e.date.startsWith(y)).length}</h3>` + works.filter(e => e.date.startsWith(y)).map(row).join('')).join('') : works.map(row).join('')) : '<p class="muted">Записей о работах нет.</p>'}
 ${cost && total ? `<p>Всего по этим записям: ${nf(total)} ₽.</p>` : ''}
 ${rules ? `<h3>Регулярное обслуживание</h3><p class="muted">Сроки вписаны владельцем.</p>${rules}` : ''}
 ${fs.avg !== null ? `<h3>Топливо</h3><p>Средний расход ${fx(fs.avg, 1)} л/100 км: посчитан по ${nf(fs.dist)} км между заправками до полного бака, заправок записано ${fs.n}.</p>` : ''}
 ${partsHTML}${tiresHTML}
+${repBuyer ? '<p style="margin-top:28px">Владелец: ____________________ Подпись: ______________</p>' : ''}
 <p class="muted">Отчёт составлен владельцем по его собственным записям в приложении «Гараж». Приложение записи не проверяет и ничего от себя не добавляет.</p>`;
 }
 
 /* ---------- формы ---------- */
-let onOk, onDel, busy = false, filter = 'all', query = '', byYear = false, undoSnap = '', undoTimer = 0;
+let repBuyer = false, onOk, onDel, busy = false, filter = 'all', query = '', byYear = false, undoSnap = '', undoTimer = 0;
 function dialog(title, html, ok, del) {
   $('dlgTitle').textContent = title;
   $('fields').innerHTML = html;
@@ -592,6 +597,7 @@ document.addEventListener('click', e => {
   else if (d.log) { const x = S.log.find(x => x.id === d.log); (x.liters !== null ? editFuel : editLog)(x); }
   else if (d.car) { openCar(garage(), +d.car); save(true); }
   else if (d.filter) { filter = d.filter; render(); }
+  else if (d.rep !== undefined) { repBuyer = !!d.rep; $('repCost').checked = !repBuyer; renderReport(); }
   else if (d.years !== undefined) { byYear = !!d.years; render(); }
   else if (d.again) { const x = S.log.find(x => x.id === d.again); $('dlg').close(); if (x) editLog(null, x.rule, x); }
   else if (d.part) editPart(S.parts.find(p => p.id === d.part));

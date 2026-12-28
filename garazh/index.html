@@ -122,7 +122,7 @@ header,nav,footer,.noprint,dialog{display:none!important}
 </style>
 </head>
 <body>
-<div class="wrap"><header><a href="/">Гараж</a><button class="small" id="theme" type="button"></button><span class="ver">v1.10</span></header></div>
+<div class="wrap"><header><a href="/">Гараж</a><button class="small" id="theme" type="button"></button><span class="ver">v1.11</span></header></div>
 <nav aria-label="Разделы"><div class="wrap" role="tablist">
 <button role="tab" data-tab="due" aria-selected="true">Что пора</button>
 <button role="tab" data-tab="log" aria-selected="false">Журнал</button>
@@ -218,10 +218,11 @@ header,nav,footer,.noprint,dialog{display:none!important}
 <section id="reportView" hidden>
 <div class="noprint">
 <div class="actions" style="margin:16px 0 12px"><button id="repBack">Назад в журнал</button><button class="main" id="repPrint">Печать или PDF</button></div>
+<div class="chips"><button data-rep="">Для себя</button><button data-rep="1">Для покупателя</button></div>
 <label class="check"><input type="checkbox" id="repCost" checked>показывать суммы</label>
 <label class="check"><input type="checkbox" id="repPhoto">приложить фото чеков</label>
 <label class="check"><input type="checkbox" id="repParts">добавить расходники и шины</label>
-<p class="muted">В окне печати выберите «Сохранить как PDF». Заправки в отчёт не входят, только итоговый расход.</p>
+<p class="muted">Вид «Для покупателя»: записи по годам, без сумм, со строкой для подписи. В окне печати выберите «Сохранить как PDF». Заправки в отчёт не входят, только итоговый расход.</p>
 </div>
 <div id="repBody"></div>
 </section>
@@ -233,6 +234,6 @@ header,nav,footer,.noprint,dialog{display:none!important}
 <dialog id="dlg"><form id="form" method="dialog"><h2 id="dlgTitle"></h2><div id="fields"></div>
 <div class="actions"><button class="main" value="ok">Сохранить</button><button type="button" id="cancel">Отмена</button><button type="button" id="del">Удалить</button></div></form></dialog>
 
-<script src="app.js?v=1.10"></script>
+<script src="app.js?v=1.11"></script>
 </body>
 </html>
