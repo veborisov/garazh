@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.76';
+  const VERSION = '0.77';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -1350,6 +1350,46 @@
       }
       if (best) assign(s, t.id, best.id);
     }
+  }
+  // Как успеть к сроку: перебирает порядок очереди, другого мастера и «Быстро», берёт шаг, который спасает больше заявок.
+  // Без go только показывает план и возвращает всё как было; с go применяет, snap — для отмены.
+  const RESCUE = { STEPS: 12, CHANCE: 0.5 };
+  const rescueSnap = s => ({ q: s.staff.map(p => [p.id, p.queue.slice()]), t: s.tickets.map(t => [t.id, { tech: t.tech, left: t.left, mode: t.mode, remote: t.remote, field: t.field }]) });
+  function rescueBack(s, snap) {
+    for (const [id, q] of snap.q) { const p = s.staff.find(x => x.id === id); if (p) p.queue = q.slice(); }
+    for (const [id, o] of snap.t) { const t = s.tickets.find(x => x.id === id); if (t) for (const k in o) if (o[k] === undefined) delete t[k]; else t[k] = o[k]; }
+  }
+  function rescue(s, go) {
+    const first = rescueSnap(s), late = () => { const F = forecast(s); return s.tickets.filter(t => (F[t.id] || {}).late); };
+    let L = late(), steps = [];
+    const was = L.length;
+    for (let i = 0; i < RESCUE.STEPS && L.length; i++) {
+      const base = rescueSnap(s), tries = [];
+      for (const id of new Set(L.map(t => t.tech))) tries.push({ k: 'due', tech: id, run: () => queueByDue(s, id) });
+      for (const t of L) {
+        tries.push({ k: 'first', t, run: () => queueFirst(s, t.id) });
+        if (t.left != null) continue;
+        const fast = p => t.mode !== 'fast' && chance(p, Object.assign({}, t, { mode: 'fast' })) >= RESCUE.CHANCE;
+        for (const p of s.staff) {
+          if (p.id !== t.tech && (p.course || p.rest || p.proj || p.with || !hasVan(s, p) || (t.cert && !p.cert) || chance(p, t) < RESCUE.CHANCE)) continue;
+          const give = () => p.id === t.tech ? null : assign(s, t.id, p.id);
+          if (p.id !== t.tech) tries.push({ k: 'give', t, tech: p.id, run: give }, { k: 'give', t, tech: p.id, run: () => give() || queueFirst(s, t.id) });
+          if (fast(p)) tries.push({ k: p.id === t.tech ? 'fast' : 'give', fast: true, t, tech: p.id, run: () => give() || queueFirst(s, t.id) || setMode(s, t.id, 'fast') });
+        }
+      }
+      let best = null;
+      for (const x of tries) { if (!x.run()) { const n = late().length; if (n < (best ? best.n : L.length)) best = { x, n }; } rescueBack(s, base); }
+      if (!best) break;
+      best.x.run(); steps.push(best.x); L = late();
+    }
+    // по одной строке на заявку: последний шаг главнее
+    const seen = new Set(), list = steps.reverse().filter(x => { const k = x.t ? x.t.id : 'q' + x.tech; return !seen.has(k) && seen.add(k); }).reverse().map(x => {
+      const p = s.staff.find(q => q.id === (x.t ? x.t.tech : x.tech));
+      return { k: x.k, id: x.t ? x.t.id : 0, client: x.t ? x.t.client : '', tech: p.id, name: p.name, fast: !!x.t && x.t.mode === 'fast', pct: x.t ? Math.round(chance(p, x.t) * 100) : 0 };
+    });
+    const out = { was, left: L.length, saved: was - L.length, steps: list, snap: first };
+    if (!go) rescueBack(s, first);
+    return out;
   }
   // Почему заявки остались без мастера: первая причина, которую надо снять. Состояние не меняет.
   function whyLeft(s) {
@@ -3377,7 +3417,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
   const api = {
     DESK, deskOpen, deskClose, deskView, hallPay, partKeys,
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, LEAD, clientOn, liveClients, leadView, leadTake, leadDecline, ZONES, COURSES, OFFICES, UPGRADES, COMFORT, comfortBuy, comfortView, courseCost, CONTRACTS, VAN_PRICE,
-    newGame, nextDay, bookView, assign, forecast, queueFirst, queueByDue, autoAssign, whyLeft, chance, jobHours, queuedHours, hasVan, mobile,
+    newGame, nextDay, bookView, assign, forecast, queueFirst, queueByDue, autoAssign, whyLeft, rescue, rescueBack, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partNeed, unbuy, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
     LIVERY, liveryOf, liveryCost, markOpen, setLivery, TALE, TALES, talePick, taleView, taleOf, NIGHT, dutySet, dutyNext, dutySpread, dutyView, planOff, planSpread, planClear, planView, CUP, cupEnter, cupSkip, cupDrill, cupPlay, cupView, HOT, HOTS, hotTake, hotSkip, hotBuy, hotView, spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, vanInfo, bossOptions, bossDo, STARTS, SPRINT, sprintView, debtLimit, BENCH, benchLots, benchBlock, benchBuy, benchView, benchProbe, benchSwap, benchOut, DIAG, diagView, diagProbe, diagName, TALK, talkView, talkSay, talkEnd, knowOf, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, keepMissing, partsFix, partsFixDo, AWARDS, awardView, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, isLoyal, trustAdd, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, STAR, STARS, starView, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
   };

@@ -77,6 +77,15 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { el.style.display = 'none'; }, b0 ? 6000 : 2600);
   }
+  // Просрочки: готовый план, который можно принять одним касанием.
+  let lastPlan = null;
+  function rescueHTML() {
+    const R = G.rescue(s), nm = n => esc(n.split(' ')[0]);
+    if (!R.was) return '';
+    if (!R.saved) return `<p class="dim">Перестановкой не спасти: не хватает рук или часов. Наймите мастера, отложите выходной или выберите, что важнее.</p>`;
+    const row = x => x.k === 'due' ? `Очередь по срокам: <b>${nm(x.name)}</b>` : `${esc(x.client)} → <b>${x.k === 'give' ? nm(x.name) : 'первой'}</b><br><span class="dim small">${x.fast ? '«Быстро», ' : ''}шанс ${x.pct}%</span>`;
+    return `<div class="pmbox rescue"><b>${ic('check', 18)}${R.left ? 'Можно успеть: ' + R.saved + ' из ' + R.was : R.was > 1 ? 'Можно успеть всё' : 'Можно успеть'}</b>${R.steps.map(x => `<div class="res">${ic(x.k === 'due' ? 'ticket' : x.k === 'give' ? 'person' : 'clock', 18)}<span class="grow">${row(x)}</span></div>`).join('')}<div class="acts">${btn('rescue', 'Сделать так', '', '', false, 'main')}</div></div>`;
+  }
   // Итог раздачи: сколько отдано, что мешает остальным и кнопка, которая это решает.
   const WHY = { part: 'нет детали', hours: 'мало часов', skill: 'мало навыка', cert: 'нужен сертификат', van: 'нет фургона', crew: 'все заняты' };
   function autoToast(n) {
@@ -578,7 +587,7 @@ ${chart}
       if (!list.length) return `<h2>${o.title || 'Заявки'}</h2>${o.people || ''}<p class="dim">Здесь сейчас заявок нет.</p>`;
       const title = o.title || (list.length === 1 ? 'Заявка' : new Set(list.map(t => t.client)).size === 1 ? esc(list[0].client) + ': ' + list.length : 'Рядом заявок: ' + list.length);
       const kinds = new Set(list.map(clientKind)), kind = kinds.size === 1 ? [...kinds][0] : null;
-      return `<h2>${title}</h2>${kind ? art('cl_' + kind, 'strip') : ''}${o.people || ''}${o.auto && list.some(t => !t.tech) ? `<div class="acts">${btn('probauto', 'Раздать все заявки')}</div>` : ''}<div class="grid">${list.map(ticketCard).join('')}</div>`;
+      return `<h2>${title}</h2>${o.rescue ? rescueHTML() : ''}${kind ? art('cl_' + kind, 'strip') : ''}${o.people || ''}${o.auto && list.some(t => !t.tech) ? `<div class="acts">${btn('probauto', 'Раздать все заявки')}</div>` : ''}<div class="grid">${list.map(ticketCard).join('')}</div>`;
     },
     who(o) {
       const p = s.staff.find(x => x.id === o.id);
@@ -1538,7 +1547,14 @@ ${chart}
     else if (name === 'undo') { const L = lastBuy; lastBuy = null; const err = !L || L.game !== s ? 'Отменять нечего' : G.unbuy(s, L.list, L.day); toast(err || 'Заказ отменён, деньги вернули', err ? '' : 'good'); }
     else if (name === 'qfirst') { const err = G.queueFirst(s, n); toast(err || 'Эта заявка теперь первая', err ? '' : 'good'); }
     else if (name === 'qdue') { const err = G.queueByDue(s, n); toast(err || 'Очередь выстроена по срокам', err ? '' : 'good'); }
-    else if (name === 'latelist') { const F = G.forecast(s); open({ kind: 'tickets', title: ic('clock') + ' Не успеть к сроку', ids: s.tickets.filter(t => (F[t.id] || {}).late).map(t => t.id) }); }
+    else if (name === 'latelist') { const F = G.forecast(s); open({ kind: 'tickets', title: ic('clock') + ' Не успеть к сроку', rescue: true, ids: s.tickets.filter(t => (F[t.id] || {}).late).map(t => t.id) }); }
+    else if (name === 'rescue') {
+      const R = G.rescue(s, true), F = G.forecast(s);
+      lastPlan = { snap: R.snap, day: s.day, game: s };
+      if (sheet) { if (R.left) sheet.ids = s.tickets.filter(t => (F[t.id] || {}).late).map(t => t.id); else sheet = null; }
+      toast(R.left ? 'Успеем: ' + R.saved + ', не успеть: ' + R.left : 'Теперь всё по срокам', 'good', false, { act: 'unrescue', text: 'Отменить' });
+    }
+    else if (name === 'unrescue') { const P = lastPlan; lastPlan = null; const ok = P && P.game === s && P.day === s.day; if (ok) G.rescueBack(s, P.snap); toast(ok ? 'Вернули прежний план' : 'Отменять нечего', ok ? 'good' : ''); }
     else if (name === 'probauto') { const f = () => s.tickets.filter(t => !t.tech).length, was = f(); G.autoAssign(s); const k = was - f(); autoToast(k); }
     else if (name === 'partsfix') { const f = G.partsFix(s), err = G.partsFixDo(s); if (err) toast(err); else toast((f.n ? 'Заказано деталей: ' + f.n + ' — приедут завтра' : 'Запас поставлен') + (f.keep && f.n ? '. Склад будет держать запас' : ''), 'good'); }
     else if (name === 'keepmiss') { const got = G.keepMissing(s); if (got.length) toast('Склад будет держать запас: ' + got.join(', '), 'good'); }
