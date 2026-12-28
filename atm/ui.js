@@ -171,14 +171,32 @@
     return `<div class="pmbox">${head}<select data-mate="${p.id}"><option value="">— без пары, свои заявки —</option>${list.map(t => `<option value="${t.id}"${p.with === t.id ? ' selected' : ''}>с: ${esc(t.name)} · навык до ${t.top}</option>`).join('')}</select>${line}</div>`;
   }
 
+  // Что даст кандидат прямо сейчас: сколько открытых заявок ему по силам и будет ли на чём ездить.
+  function candHint(p) {
+    const open = s.tickets.filter(t => t.left == null), fit = open.filter(t => G.chance(p, t) >= 0.6).length;
+    const free = s.vans - s.staff.filter(q => q.van).length, full = s.staff.length >= G.seats(s);
+    const rows = [];
+    if (open.length) rows.push(`<div class="${fit ? 'good' : 'dim'}">${ic('wrench', 18)}Уверенно починит ${fit} из ${open.length} нынешних заявок</div>`);
+    if (full) rows.push(`<div class="bad">${ic('firm', 18)}Мест в фирме нет: нужен офис побольше</div>`);
+    else if (free <= 0) rows.push(`<div class="acc">${ic('van', 18)}Свободного фургона нет: ещё ${usd(G.VAN_PRICE)}, иначе не выезжает</div>`);
+    else rows.push(`<div class="dim">${ic('van', 18)}Свободный фургон есть — выедет завтра же</div>`);
+    return `<div class="chint">${rows.join('')}</div>`;
+  }
+  // Вся команда одной строкой: лицо и чем занят; касание ведёт к карточке.
+  function teamStrip() {
+    if (s.staff.length < 2) return '';
+    const mark = { course: 'course', rest: 'rest', proj: 'wrench', mate: 'person', novan: 'van', pm: 'check', job: 'wrench', idle: 'zz' };
+    return `<div class="team">${s.staff.map(p => { const st = G.techState(s, p).st, bad = st === 'novan' || p.morale < 40 || p.fatigue >= 70;
+      return `<button class="tm${bad ? ' bad' : st === 'idle' ? ' idle' : ''}" data-act="go" data-id="staff" data-x="p${p.id}" title="${esc(p.name)}">${X.portrait(p, 32)}<em>${ic(mark[st] || 'info', 18)}</em><span>${esc(p.name.split(' ')[0])}</span></button>`; }).join('')}</div>`;
+  }
   function personCard(p, hired) {
-    const skills = Object.entries(G.SKILLS).map(([k, n]) => `<div class="skill">${ic(k, 18)}<span>${n}</span>${bar(p[k])}<b>${Math.round(p[k])}</b></div>`).join('');
+    const tile = (icn, n, v, color) => `<div class="sk">${ic(icn, 18)}<b>${Math.round(v)}</b><span>${n}</span>${bar(v, color)}</div>`;
+    const skills = `<div class="sk3">${Object.entries(G.SKILLS).map(([k, n]) => tile(k, n, p[k])).join('')}</div>`;
     let body = `<div class="card" id="p${p.id}"><div class="row top">${X.portrait(p, 64)}
       <div class="grow"><h3>${esc(p.name)}${p.cert ? ' ' + ic('cert', 18) : ''}</h3><div class="dim">${usd(p.salary)} в неделю${hired ? ' · выполнено ' + p.done : ''}${hired && p.at ? ' · Акрон' : ''}</div>
       ${hired ? `<div class="line">${stateLine(p)}</div>` : ''}</div></div>${traitLine(p)}${perkLine(p)}${skills}`;
-    if (!hired) return body + `<div class="acts">${btn('hire', 'Нанять ($400)', p.id)}</div></div>`;
-    body += `<div class="skill">${ic('heart', 18)}<span>Настрой</span>${bar(p.morale, p.morale < 40 ? 'var(--bad)' : 'var(--good)')}<b>${Math.round(p.morale)}</b></div>
-      <div class="skill">${ic('zz', 18)}<span>Усталость</span>${bar(p.fatigue, p.fatigue >= 70 ? 'var(--bad)' : 'var(--acc)')}<b>${Math.round(p.fatigue)}</b></div>
+    if (!hired) return body + candHint(p) + `<div class="acts">${btn('hire', 'Нанять ($400)', p.id)}</div></div>`;
+    body += `<div class="sk3 two">${tile('heart', 'Настрой', p.morale, p.morale < 40 ? 'var(--bad)' : 'var(--good)')}${tile('zz', 'Усталость', p.fatigue, p.fatigue >= 70 ? 'var(--bad)' : 'var(--acc)')}</div>
       <div class="acts"><select data-train="${p.id}"${p.course ? ' disabled' : ''}><option value="">Отправить на курс…</option>${G.COURSES.filter(c => !(c.cert && p.cert)).map(c => `<option value="${c.id}">${c.name} — ${usd(c.cost)}, ${c.days} дн.</option>`).join('')}</select></div>${pmHTML(p)}${hired ? mateHTML(p) : ''}
       <div class="acts">${(() => { const v = G.vanOf(s, p), w = v ? Math.round(v.wear) : 0; return btn('info', ic('van', 18) + (!p.van ? 'Без фургона' : v && v.shop ? 'Фургон в сервисе' : v ? 'Фургон: износ ' + w + '%' : 'Фургон есть'), 'vans', '', false, !p.van || (w >= G.VAN.WARN && !v.shop) ? 'badb' : ''); })()}${btn('raise', 'Зарплата +10%', p.id)}${btn('rest', p.rest ? 'Отменить выходной' : 'Дать выходной', p.id, '', !!p.course)}${s.branch ? btn('bmove', p.at ? 'Вернуть в Кливленд' : 'Перевести в Акрон', p.id) : ''}${btn('fire', 'Уволить', p.id)}</div></div>`;
     return body;
@@ -290,7 +308,7 @@
       return filter + (list.length ? `<div class="grid">${list.map(ticketCard).join('')}</div>` : '<p class="dim">Заявок нет — спокойный день.</p>');
     },
     staff() {
-      return `<h2>Ваши люди</h2><div class="grid">${s.staff.map(p => personCard(p, true)).join('')}</div>
+      return `<h2>Ваши люди</h2>${teamStrip()}<div class="grid">${s.staff.map(p => personCard(p, true)).join('')}</div>
         <h2>Кандидаты <span class="dim">(новые по пятницам)</span></h2><div class="grid">${s.market.map(p => personCard(p, false)).join('') || '<p class="dim">Пока никого.</p>'}</div>`;
     },
     store() { return `<p class="dim">Запас — сколько штук склад держит сам: утром он дозаказывает недостающее по обычной цене, в долг не берёт. Деньги лежат в деталях, зато мастера не ездят впустую.</p><div class="grid">${Object.keys(G.PARTS).map(partCard).join('')}</div>`; },
@@ -602,6 +620,7 @@ ${chart}
           ${row('ticket', 'Новых заявок в день', 'от ' + r.perDay[0] + ' до ' + r.perDay[1])}
           ${row('money', 'Надбавка к цене разовой заявки', '+' + r.bonusPct + '%', 'good')}
           ${row('wrench', 'Вам доверяют поломки', `<span class="acc">до ${stars(r.maxDiff)}</span>`)}
+          ${r.easyLeft ? row('info', 'Первая неделя щадящая: через ' + r.easyLeft + ' дн. понесут и сложное', `<span class="dim">до ${stars(r.easyDiff)}</span>`) : ''}
           ${r.nextDiff ? row('clock', 'С репутации ' + r.nextDiff.rep + ' — сложнее и дороже', `<span class="dim">до ${stars(r.nextDiff.diff)}</span>`) : ''}
           ${nc ? row('ticket', 'Следующий контракт: ' + nc.name + ', ' + usd(nc.weekly) + ' в неделю', nc.need ? 'ещё ' + nc.need : nc.block ? esc(nc.block) : 'можно подписать', nc.need || nc.block ? 'acc' : 'good') : row('check', 'Все контракты подписаны')}
           <h3>Что её меняет</h3>
