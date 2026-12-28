@@ -217,6 +217,21 @@
     </div>`;
   }
 
+  // Отданная заявка, у которой всё по плану, — одной строкой; касание раскрывает карточку.
+  function ticketRow(t, f) {
+    const p = techOf(t), c = Math.round(G.chance(p, t) * 100);
+    return `<button class="tkrow" id="t${t.id}" data-act="pmore" data-id="tk_${t.id}" aria-expanded="false">${X.portrait(p, 32)}<span class="grow"><b>${esc(t.client)}</b><small>${esc(p.name.split(' ')[0])}: ${whenText(f)} · шанс ${c}%</small></span><span class="good nowrap">${usd(t.pay)}</span><span class="dim">›</span></button>`;
+  }
+  // Список вкладки: без мастера, под угрозой, всё по плану. Короткий список показываем целиком.
+  function ticketGroups(list) {
+    if (list.length <= 4) return list.map(ticketCard).join('');
+    const F = G.forecast(s), risky = t => { const f = F[t.id]; return !f || f.late || f.d == null || !!f.part || G.chance(techOf(t), t) < 0.6; };
+    const free = list.filter(t => !t.tech), risk = list.filter(t => t.tech && risky(t)), fine = list.filter(t => t.tech && !risky(t));
+    const head = (icon, name, l, cls) => l.length ? `<div class="tkh ${cls}">${ic(icon, 18)}<b>${name}: ${l.length}</b></div>` : '';
+    return head('person', 'Без мастера', free, 'acc') + free.map(ticketCard).join('') + head('warn', 'Стоит проверить', risk, 'bad') + risk.map(ticketCard).join('')
+      + head('check', 'Идут по плану', fine, 'good') + fine.map(t => moreOpen['tk_' + t.id] ? ticketCard(t).replace(/<\/div>$/, `<div class="acts"><button data-act="pmore" data-id="tk_${t.id}" aria-expanded="true">Свернуть</button></div></div>`) : ticketRow(t, F[t.id])).join('');
+  }
+
   // Как делать заявку: три кнопки с шансом и часами у назначенного мастера.
   function modesHTML(t) {
     const mv = G.modeView(s, t);
@@ -453,7 +468,7 @@
       const all = list.length;
       if (zoneFilter) list = list.filter(t => t.zone === zoneFilter);
       const filter = zoneFilter ? `<div class="chips"><button class="chip warn" data-act="nozone">${ic('pin', 18)}${G.ZONES[zoneFilter].name}: ${list.length} из ${all} · показать все</button></div>` : '';
-      return filter + (list.length ? `<div class="grid">${list.map(ticketCard).join('')}</div>` : '<p class="dim">Заявок нет — спокойный день.</p>');
+      return filter + (list.length ? `<div class="grid">${ticketGroups(list)}</div>` : '<p class="dim">Заявок нет — спокойный день.</p>');
     },
     staff() {
       return `${handsCard('staff')}<h2>Ваши люди</h2>${teamStrip()}<div class="grid">${s.staff.map(p => personCard(p, true)).join('')}</div>

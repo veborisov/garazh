@@ -263,6 +263,8 @@
   .hsec summary::after { content:'›'; margin-left:auto; font-size:20px; opacity:.6; transition:transform .15s; }
   .hsec[open] summary::after { transform:rotate(90deg); }
   .hsec .res:last-child { margin-bottom:10px; }
+  .tkh { grid-column:1 / -1; display:flex; gap:8px; align-items:center; margin:10px 2px 0; font-size:14px; } .tkh:first-child { margin-top:0; }
+  .tkrow { display:flex; gap:10px; align-items:center; width:100%; min-height:54px; padding:7px 12px; text-align:left; font-weight:400; background:var(--panel, #1b232e); } .tkrow .grow { min-width:0; } .tkrow b, .tkrow small { display:block; } .tkrow .grow b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .tkrow small { color:var(--dim); font-size:12px; margin-top:2px; }
   .later { margin:6px 0; } .later .mline:last-child { margin-bottom:10px; }
   .repslow { margin:6px 0 8px; }
   #day .cap { font-size:18px; font-weight:700; color:var(--acc); display:flex; gap:8px; align-items:center; }
@@ -281,9 +283,9 @@
   <button id="auto" title="Раздать свободные заявки">Раздать заявки</button>
   <button id="next">Рабочий день ▶</button>
 </div>
-<script src="engine.js?v=0.74"></script>
-<script src="gfx.js?v=0.74"></script>
-<script src="sfx.js?v=0.74"></script>
-<script src="ui.js?v=0.74"></script>
+<script src="engine.js?v=0.75"></script>
+<script src="gfx.js?v=0.75"></script>
+<script src="sfx.js?v=0.75"></script>
+<script src="ui.js?v=0.75"></script>
 </body>
 </html>
