@@ -329,6 +329,7 @@
     },
     store() { return `${art('store', 'strip')}<div class="team">${Object.keys(G.PARTS).map(k => { const need = s.tickets.filter(t => t.part === k && t.left == null).length, coming = s.orders.filter(o => o.part === k).length, lack = need > s.parts[k] + coming;
       return `<button class="tm pt${lack ? ' bad' : need > s.parts[k] ? ' idle' : ''}" data-act="go" data-id="store" data-x="pt_${k}" title="${G.PARTS[k].name}">${ic(k, 36)}<b>${s.parts[k]}${coming ? `<span class="dim">+${coming}</span>` : ''}</b><span>${lack ? 'нужно ' + need : need ? 'заявок ' + need : s.min[k] ? 'запас ' + s.min[k] : '&nbsp;'}</span></button>`; }).join('')}</div>
+      ${(() => { const pf = G.partsFix(s); return pf.list.length && pf.n ? `<button class="mfix storefix" data-act="partsfix"${pf.can ? '' : ' disabled'}>${ic('box', 18)}<span class="grow">Дозаказать всё недостающее: ${pf.n} шт. за ${usd(pf.cost)}<br><span class="dim small">${pf.can ? 'приедут завтра' + (pf.keep ? '; дальше склад сам держит по штуке' : '') : 'не хватает денег'}</span></span></button>` : ''; })()}
       <p class="dim">Запас — сколько штук склад держит сам: утром он дозаказывает недостающее по обычной цене, в долг не берёт. Деньги лежат в деталях, зато мастера не ездят впустую.</p><div class="grid">${Object.keys(G.PARTS).map(partCard).join('')}</div>`; },
     firm() {
       const next = G.OFFICES[s.office + 1];
@@ -391,7 +392,7 @@ ${chart}
     return `<div class="card" id="pt_${k}"><div class="row top">${ic(k, 36)}<div class="grow"><h3>${p.name}</h3>
       <div class="dim">едет ${coming} · нужно по заявкам <b class="${need > s.parts[k] + coming ? 'bad' : ''}">${need}</b></div></div><b class="pay">${s.parts[k]} шт.</b></div>
       ${uses.length ? `<div class="dim small puse">Чинит: ${uses.join('; ')}</div>` : ''}
-      <div class="acts">${btn('buy', 'Заказать ' + usd(G.partPrice(s, k)), k)}${btn('buy3', '×3', k)}${btn('rush', 'Сегодня ' + usd(G.rushPrice(s, k)), k)}</div>
+      <div class="acts pbuy">${btn('buy', 'Заказать ' + usd(G.partPrice(s, k)), k)}${btn('buy3', '×3', k)}${btn('rush', 'Сегодня ' + usd(G.rushPrice(s, k)), k)}</div>
       <div class="minrow"><span class="grow${s.min[k] ? '' : ' dim'}">${s.min[k] ? 'Склад сам держит не меньше' : 'Держать запас: нет'}</span>${btn('min', '−', k, -1, !s.min[k])}<b>${s.min[k] || 0}</b>${btn('min', '+', k, 1, (s.min[k] || 0) >= G.RULES_MIN_MAX)}</div></div>`;
   }
 
