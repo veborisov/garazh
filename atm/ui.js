@@ -206,7 +206,7 @@
       const need = s.tickets.filter(x => x.part === t.part && x.left == null).length, short = have < need;
       part = `<div class="line ${short ? 'bad' : 'dim'}">${ic(t.part, 18)}${G.PARTS[t.part].name}: на складе ${have}${short ? ', нужно ' + need : ''}${coming ? ', едет ' + coming : ''}</div>`;
       if (have < 1 && tech && tech.perk === 'field') part += `<div class="line good">${ic('wrench', 18)}полевой ремонт: ${esc(tech.name)} раз в день справится и без детали, но провозится дольше</div>`;
-      if (short) part += `<div class="acts partbuy"><span class="dim">Заказать:</span>${have + coming < need ? btn('buy', 'завтра ' + usd(G.partPrice(s, t.part)), t.part) : ''}${btn('rush', 'сегодня ' + usd(G.rushPrice(s, t.part)), t.part)}</div>`;
+      if (short) part += `<div class="acts partbuy"><span class="dim">Заказать:</span>${have + coming < need ? btn('buy', 'завтра ' + usd(G.partPrice(s, t.part)), t.part, '', s.cash < G.partPrice(s, t.part)) : ''}${btn('rush', 'сегодня ' + usd(G.rushPrice(s, t.part)), t.part, '', s.cash < G.rushPrice(s, t.part))}</div>`;
     }
     const cl = (s.clients || {})[t.client], T = G.TRUST;
     const loyal = t.probe && cl && cl.probe ? `<div class="line acc">${ic('warn', 18)}новый клиент на испытательном сроке: платит больше, но просрочите — уйдёт совсем</div>` : t.loyal ? '' : cl && !cl.away && cl.t <= T.LOW ? `<div class="line bad">${ic('warn', 18)}доверие на исходе: просрочите — уйдёт на две недели</div>` : '';
@@ -348,7 +348,7 @@
     if (!hired) {
       // Нет свободного фургона, и никто из своих его не ждёт — предлагаем сразу купить вместе с наймом.
       const pack = s.staff.length < G.seats(s) && G.freeVans(s) <= 0 && !G.vanInfo(s).without.length, sum = 400 + G.VAN_PRICE;
-      return body + candHint(p) + `<div class="acts">${pack ? btn('hirevan', 'Нанять с фургоном ' + usd(sum), p.id, '', s.cash < sum) : ''}${btn('hire', pack ? 'Только нанять $400' : 'Нанять ($400)', p.id)}</div></div>`;
+      return body + candHint(p) + `<div class="acts">${pack ? btn('hirevan', 'Нанять с фургоном ' + usd(sum), p.id, '', s.cash < sum) : ''}${btn('hire', pack ? 'Только нанять $400' : 'Нанять ($400)', p.id, '', s.cash < 400)}</div></div>`;
     }
     body += `<div class="sk3 two">${tile('heart', 'Настрой', p.morale, p.morale < 40 ? 'var(--bad)' : 'var(--good)')}${tile('zz', 'Усталость', p.fatigue, p.fatigue >= 70 ? 'var(--bad)' : 'var(--acc)')}</div>
       ${planHTML(p)}`;
@@ -499,6 +499,7 @@
     store() { return `${art('store', 'strip')}<div class="team">${G.partKeys(s).map(k => { const need = s.tickets.filter(t => t.part === k && t.left == null).length, coming = s.orders.filter(o => o.part === k).length, lack = need > s.parts[k] + coming;
       return `<button class="tm pt${lack ? ' bad' : need > s.parts[k] ? ' idle' : ''}" data-act="go" data-id="store" data-x="pt_${k}" title="${G.PARTS[k].name}">${ic(k, 36)}<b>${s.parts[k]}${coming ? `<span class="dim">+${coming}</span>` : ''}</b><span>${lack ? 'нужно ' + need : need ? 'заявок ' + need : s.min[k] ? 'запас ' + s.min[k] : '&nbsp;'}</span></button>`; }).join('')}</div>
       ${(() => { const pf = G.partsFix(s); return pf.list.length && pf.n ? `<button class="mfix storefix" data-act="partsfix"${pf.can ? '' : ' disabled'}>${ic('box', 18)}<span class="grow">Дозаказать всё недостающее: ${pf.n} шт. за ${usd(pf.cost)}<br><span class="dim small">${pf.can ? 'приедут завтра' + (pf.keep ? '; дальше склад сам держит по штуке' : '') : 'не хватает денег'}</span></span></button>` : ''; })()}
+      ${s.cash < Math.max(...G.partKeys(s).map(k => G.partPrice(s, k))) ? `<button class="mfix storefix poornote" data-act="info" data-id="cash">${ic('money', 18)}<span class="grow">В кассе ${usd(s.cash)}: хватит не на всё<br><span class="dim small">${s.loan < 30000 ? 'Куда уходят деньги и кредит' : 'Куда уходят деньги'}</span></span><span class="dim">›</span></button>` : ''}
       <p class="dim small">Заказ приезжает завтра. Под «Ещё…» — курьер на сегодня и запас, который склад держит сам.</p><div class="grid">${G.partKeys(s).map(partCard).join('')}</div>`; },
     firm() {
       const next = G.OFFICES[s.office + 1];
@@ -513,7 +514,7 @@
           <div class="acts">${on ? `<span class="good">${ic('check', 18)}Подписан</span>` : btn('sign', 'Подписать', c.id)}</div></div>`;
       }).join('');
       const ups = Object.entries(G.UPGRADES).map(([k, u]) => `<div class="card"><div class="row top">${ic(uic[k], 36)}<div class="grow"><h3>${u.name}</h3><div class="dim">${u.desc}</div></div></div>
-        <div class="acts">${s.upgrades[k] ? `<span class="good">${ic('check', 18)}Есть</span>` + (k === 'dispatcher' ? btn('room', 'Приказ: ' + G.ORDERS[G.orderView(s).order].name.toLowerCase(), 'disp') : '') : btn('upg', 'Купить ' + usd(u.cost), k)}</div></div>`).join('');
+        <div class="acts">${s.upgrades[k] ? `<span class="good">${ic('check', 18)}Есть</span>` + (k === 'dispatcher' ? btn('room', 'Приказ: ' + G.ORDERS[G.orderView(s).order].name.toLowerCase(), 'disp') : '') : btn('upg', 'Купить ' + usd(u.cost), k, '', s.cash < u.cost)}</div></div>`).join('');
       const T = G.TRUST, row = c => `<div class="cl"><div class="row"><span class="grow">${esc(c.name)}</span>${c.away ? `<span class="small bad nowrap">ушёл на ${c.away} дн.</span>` : c.probe ? `<span class="small acc nowrap">новый · испытание ${c.probe} дн.</span>` : c.loyal ? `<span class="small good">${ic('heart', 18)}постоянный</span>` : c.low ? '<span class="small bad">на грани</span>' : c.isNew ? '<span class="small dim">новый</span>' : ''}<b>${c.away ? '—' : c.t}</b></div>${bar(c.away ? 0 : c.t, c.loyal ? 'var(--good)' : c.low ? 'var(--bad)' : '')}${G.knowOf(s, c.name) ? `<div class="small dim">${G.knowOf(s, c.name)}</div>` : ''}</div>`,
         list0 = G.clientList(s), usual = list0.filter(c => !c.away && !c.probe && !c.loyal && !c.low && !c.isNew && !G.knowOf(s, c.name)), few = usual.length < 4,
         clients = list0.filter(c => few || !usual.includes(c)).map(row).join('') + (few ? '' : `<details class="hsec usual"><summary>${ic('person', 18)}<b>${usual.length === list0.length ? 'Все клиенты' : 'Остальные'}</b><span class="dim">${usual.length}, доверие ${[...new Set([Math.min(...usual.map(c => c.t)), Math.max(...usual.map(c => c.t))])].join('–')}</span></summary>${usual.map(row).join('')}</details>`);
@@ -543,7 +544,7 @@
           <div class="line dim">${ic('cal', 18)}В пятницу уйдёт ${usd(G.weeklyCosts(s))}: зарплаты, аренда, фургоны.</div>
           <div class="line dim">${ic('check', 18)}Выполнено ${s.stats.done} · переделок ${s.stats.failed} · просрочено ${s.stats.late}</div>
 ${chart}
-          <div class="acts">${btn('loan', 'Кредит +$10 000 (1% в неделю)')}${s.loan ? btn('repay', 'Вернуть $10 000') : ''}</div></div>`)}
+          <div class="acts">${btn('loan', 'Кредит +$10 000 (1% в неделю)', '', '', s.loan >= 30000)}${s.loan ? btn('repay', 'Вернуть $10 000', '', '', s.cash < 10000) : ''}</div></div>`)}
         ${sec('deals', 'ticket', 'Контракты', 'подписано ' + s.contracts.length + (canSign ? ' · можно подписать ' + canSign : firstRep ? ' · следующий с репутации ' + firstRep : ''), canSign ? 'acc' : '', `<div class="grid">${contracts}</div>${shut.length ? `<div class="card"><b>Откроются позже</b>${shut.join('')}</div>` : ''}`)}
         ${sec('clients', 'heart', 'Клиенты', 'всего ' + CL.length + list(loyal, 'постоянных') + list(low, 'на грани') + list(gone, 'ушли на время:'), low || gone ? 'bad' : '', `<div class="card clients"><div class="dim">Сделали в срок — доверие растёт, переделка и просрочка его роняют. С ${T.LOYAL} клиент постоянный: платит на ${Math.round(T.BONUS * 100)}% больше и ждёт на день дольше. Упадёт до ${T.GONE} — уйдёт на две недели.</div>${clients}
           <div class="acts">${btn('boss', 'Заехать к клиенту: доверие +' + T.VISIT)}</div></div>`)}
@@ -583,7 +584,7 @@ ${chart}
     return `<div class="card" id="pt_${k}"><div class="row top">${ic(k, 36)}<div class="grow"><h3>${p.name}</h3>
       <div class="dim small">${[need ? `нужно по заявкам <b class="${lack ? 'bad' : ''}">${need}</b>` : 'по заявкам не нужно', coming ? 'едет ' + coming : '', s.min[k] ? 'запас ' + s.min[k] : ''].filter(Boolean).join(' · ')}</div></div><b class="pay">${s.parts[k]} шт.</b></div>
       ${all && uses.length ? `<div class="dim small puse">Чинит: ${uses.join('; ')}</div>` : ''}
-      <div class="acts pbuy">${btn('buy', 'Заказать ' + usd(G.partPrice(s, k)), k)}${all ? btn('buy3', '×3', k) : ''}${all || lack ? btn('rush', 'Сегодня ' + usd(G.rushPrice(s, k)), k) : ''}${all ? '' : `<button data-act="pmore" data-id="pt_${k}" aria-expanded="false">Ещё…</button>`}</div>
+      <div class="acts pbuy">${btn('buy', 'Заказать ' + usd(G.partPrice(s, k)), k, '', s.cash < G.partPrice(s, k))}${all ? btn('buy3', '×3', k, '', s.cash < 3 * G.partPrice(s, k)) : ''}${all || lack ? btn('rush', 'Сегодня ' + usd(G.rushPrice(s, k)), k, '', s.cash < G.rushPrice(s, k)) : ''}${all ? '' : `<button data-act="pmore" data-id="pt_${k}" aria-expanded="false">Ещё…</button>`}</div>
       ${all ? `<div class="minrow"><span class="grow${s.min[k] ? '' : ' dim'}">${s.min[k] ? 'Склад сам держит не меньше' : 'Держать запас: нет'}</span>${btn('min', '−', k, -1, !s.min[k])}<b>${s.min[k] || 0}</b>${btn('min', '+', k, 1, (s.min[k] || 0) >= G.RULES_MIN_MAX)}</div><div class="dim small">Недостающее до запаса склад дозаказывает утром по обычной цене, в долг не берёт.</div><div class="acts"><button data-act="pmore" data-id="pt_${k}" aria-expanded="true">Свернуть</button></div>` : ''}</div>`;
   }
 
@@ -631,8 +632,8 @@ ${chart}
       const uk = k === 'disp' ? 'dispatcher' : 'lab', u = G.UPGRADES[uk], pj = k === 'lab' && (s.project || s.projOffer) ? `<p>${s.project ? 'На стенде идёт большой заказ.' : 'Вам предлагают большой заказ.'}</p>${by('proj').map(person).join('')}<div class="acts">${btn('proj', 'Большой заказ', '', '', false, 'main')}</div>` : '';
       if (k === 'disp' && s.upgrades.dispatcher) return ordersHTML();
       if (k === 'lab') return `<h2>${ic(uk)} ${s.upgrades.lab ? u.name : 'Верстак'}</h2>${pj}<p>${s.bench ? 'На верстаке ' + G.benchView(s).kind.name.toLowerCase() + ': ' + G.benchView(s).sign + '.' : 'На верстаке пусто. Сломанную технику можно купить, починить и продать.'}</p><div class="acts">${btn('bench', s.bench ? 'К верстаку' : 'Лоты недели', '', '', false, pj ? '' : 'main')}</div>
-        <p class="dim">${s.upgrades.lab ? '' : 'Ремонтный стенд. '}${u.desc}</p><div class="acts">${s.upgrades.lab ? `<span class="good">${ic('check', 18)}Уже работает</span>` : btn('upg', 'Купить стенд ' + usd(u.cost), uk)}</div>`;
-      return `<h2>${ic(uk)} ${u.name}</h2>${pj}<p>${u.desc}</p><div class="acts">${s.upgrades[uk] ? `<span class="good">${ic('check', 18)}Уже работает</span>` : btn('upg', 'Купить ' + usd(u.cost), uk)}</div>`;
+        <p class="dim">${s.upgrades.lab ? '' : 'Ремонтный стенд. '}${u.desc}</p><div class="acts">${s.upgrades.lab ? `<span class="good">${ic('check', 18)}Уже работает</span>` : btn('upg', 'Купить стенд ' + usd(u.cost), uk, '', s.cash < u.cost)}</div>`;
+      return `<h2>${ic(uk)} ${u.name}</h2>${pj}<p>${u.desc}</p><div class="acts">${s.upgrades[uk] ? `<span class="good">${ic('check', 18)}Уже работает</span>` : btn('upg', 'Купить ' + usd(u.cost), uk, '', s.cash < u.cost)}</div>`;
     },
     // Несколько одинаковых тревог списком; строка ведёт к той же починке, что и отдельная плашка.
     probs(o) {
@@ -1112,7 +1113,7 @@ ${chart}
           ${c.contracts ? row('ticket', 'Контракты платят', '+' + usd(c.contracts), 'good') : ''}
           ${row(c.enough ? 'check' : 'warn', c.enough ? 'После выплат останется' : 'Не хватает: после выплат будет', usd(c.after), c.enough ? 'good' : 'bad')}
           <p class="dim">Ещё деньги уходят на детали, бензин и штрафы по контрактам (${usd(c.fine)} за просрочку). Цель — ${usd(c.winCash)} без учёта долга, сейчас ${usd(c.worth)}.</p>
-          <div class="acts">${btn('loan', 'Кредит +$10 000')}${s.loan ? btn('repay', 'Вернуть $10 000') : ''}${btn('go', 'Раздел «Фирма»', 'firm', 'smoney')}</div>`;
+          <div class="acts">${btn('loan', 'Кредит +$10 000', '', '', s.loan >= 30000)}${s.loan ? btn('repay', 'Вернуть $10 000', '', '', s.cash < 10000) : ''}${btn('go', 'Раздел «Фирма»', 'firm', 'smoney')}</div>`;
       }
       if (o.id === 'rep') {
         const r = G.repInfo(s), stars = n => DIFF2[n - 1], f = v => String(Math.round(v * 10) / 10).replace('.', ','), f2 = v => String(Math.round(v * 100) / 100).replace('.', ',');
