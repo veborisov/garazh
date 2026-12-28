@@ -434,7 +434,7 @@
       if (!o && !pr) return `<h2>${ic('wrench')} Большой заказ</h2><p class="dim">Сейчас большого заказа нет. Такие предлагают раз в несколько недель фирмам с репутацией от ${G.PROJ.MIN_REP} и хотя бы двумя мастерами.</p>`;
       const x = o || pr, sk = G.SKILLS[x.skill];
       const row = p => `<div class="res projrow${p.on ? ' on' : ''}">${X.portrait(s.staff.find(q => q.id === p.id), 32)}<span class="grow"><b>${esc(p.name)}</b><br><span class="dim">${p.course ? 'на учёбе' : `${f1(p.speed)} ч в день${p.on ? '' : p.queue ? ' · заявок: ' + p.queue : p.van ? '' : ' · без фургона'}`}</span></span>${pr ? btn('projtog', p.on ? 'Снять' : 'На заказ', p.id, '', p.course, p.on ? 'on' : '') : ''}</div>`;
-      if (o) return `<h2>${ic('wrench')} Большой заказ</h2>${art('cl_' + o.kind)}
+      if (o) return `<h2>${ic('wrench')} Большой заказ</h2>${art('order')}
         <p><b>${esc(o.title)}.</b> ${esc(o.client)} ${esc(o.what)}</p>
         <div class="res">${ic('clock', 18)}<span class="grow">Работы на стенде</span><b>${o.hours} ч</b></div>
         <div class="res">${ic('cal', 18)}<span class="grow">Срок</span><b>${o.days} рабочих дней</b></div>
@@ -448,7 +448,7 @@
       const verdict = !v.crew ? `<p class="bad">${ic('warn', 18)}На заказе никого нет. Чтобы успеть, нужно ${f1(v.needPerDay)} ч в день.</p>`
         : v.ok ? `<p class="good">${ic('check', 18)}Делаете ${f1(v.perDay)} ч в день — закончите за ${v.eta} дн., в срок.${v.eta < v.daysLeft && v.crew > 1 ? ' Есть запас: кого-то можно вернуть на заявки.' : ''}</p>`
         : `<p class="bad">${ic('warn', 18)}Делаете ${f1(v.perDay)} ч в день, а нужно ${f1(v.needPerDay)}. Добавьте мастеров, иначе не успеть.</p>`;
-      return `<h2>${ic('wrench')} Большой заказ</h2>${art('cl_' + pr.kind)}
+      return `<h2>${ic('wrench')} Большой заказ</h2>${art('order', 'strip')}
         <p><b>${esc(pr.title)}</b> · ${esc(pr.client)} · ${usd(pr.pay)}</p>
         <div class="bar gbar"><i style="width:${v.pct}%"></i></div>
         <div class="res">${ic('clock', 18)}<span class="grow">Сделано</span><b>${f1(v.done)} из ${pr.hours} ч</b></div>
@@ -470,7 +470,7 @@
       const o = G.leadView(s).offer;
       if (!o) return `<h2>${ic('heart')} Новый клиент</h2><p class="dim">Сейчас никто не просится. Новые клиенты приходят сами, когда репутация дорастает до их планки.</p>`;
       const dev = o.dev === 'ATM' ? 'банкоматы' : o.dev === 'POS' ? 'POS-терминалы' : 'банкоматы и POS';
-      return `<h2>${ic('heart')} Новый клиент</h2>${art('cl_' + o.kind)}
+      return `<h2>${ic('heart')} Новый клиент</h2>${art('lead')}
         <p>В <b>${esc(o.name)}</b> слышали о вас хорошее и просят взять их технику на обслуживание.</p>
         <div class="res">${ic('map', 18)}<span class="grow">Где</span><b>${esc(o.zoneName)}, ${o.miles} миль</b></div>
         <div class="res">${ic('wrench', 18)}<span class="grow">Техника</span><b>${dev}</b></div>
@@ -485,7 +485,7 @@
     rival() {
       const v = G.rivalView(s);
       if (!v.active) return `<h2>${ic('rival')} Конкурент</h2><p class="dim">Сейчас «${v.name}» в ваши районы не лезет.</p>`;
-      return `<h2>${ic('rival')} Конкурент: ${v.zoneName}</h2>
+      return `<h2>${ic('rival')} Конкурент: ${v.zoneName}</h2>${art('rival', v.def ? 'strip' : '')}
         <p>Фирма «${v.name}» ещё <b>${v.left} дн.</b> переманивает клиентов района.</p>
         ${v.def ? `<p class="good">${ic('check', 18)}Ваш ответ: <b>${v.defTitle.toLowerCase()}</b>. Клиенты остаются с вами.</p>`
           : `<p class="dim">Без ответа: доверие каждого клиента района −${v.drop} в день, кроме тех, кому сегодня сделали заявку. Около ${v.steal}% звонков района уходит сопернику.${v.lost ? ` Уже потеряно доверия: <b class="bad">${v.lost}</b>.` : ''}</p>
@@ -622,14 +622,14 @@
         <div class="res">${ic('person', 18)}<span class="grow">Мест в фирме</span><b>${v.open ? G.seats(s) : v.homeSeats + ' → <span class="good">' + (v.homeSeats + v.seats) + '</span>'}</b></div>
         <div class="res">${ic('heart', 18)}<span class="grow">Новые клиенты рядом</span><b>${v.clients.length}</b></div>
         <div class="res">${ic('cal', 18)}<span class="grow">Аренда в неделю</span><b class="bad">${usd(v.rent)}</b></div>`;
-      if (!v.open) return `<h2>${ic('firm')} ${B.name}</h2>${art('office0')}
+      if (!v.open) return `<h2>${ic('firm')} ${B.name}</h2>${art('akron')}
         <p>Вторая база на юге. Мастер оттуда ездит по Акрону за минуты, а не через полштата — и успевает за день вдвое больше дальних заявок.</p>${facts}
         <div class="res">${ic('money', 18)}<span class="grow">Открыть стоит</span><b class="${lack > 0 ? 'bad' : ''}">${usd(v.cost)}</b></div>
         <p class="dim">${v.block ? 'Пока рано: ' + v.block + '.' : lack > 0 ? 'Не хватает ' + usd(lack) + '.' : 'После открытия останется ' + usd(s.cash - v.cost) + '.'} Вместе с мастерской придут ${v.clients.map(c => esc(c.name)).join(' и ')}: заявок в Акроне станет больше примерно на ${v.perWeek} в неделю. Пока в мастерской никого нет, её клиенты не звонят — остаётся одна аренда.</p>
         <div class="acts">${btn('bopen', 'Открыть за ' + usd(v.cost), '', '', !!v.block || lack > 0, 'main')}</div>`;
       const row = p => `<div class="res">${X.portrait(p, 32)}<span class="grow"><b>${esc(p.name)}</b><br><span class="dim">${p.at ? (p.queue.length ? 'заявок: ' + p.queue.length : 'свободен') : 'в Кливленде'}${G.hasVan(s, p) ? '' : ' · без фургона'}</span></span>${btn('bmove', p.at ? 'Вернуть' : 'В Акрон', p.id, '', !p.at && v.people.length >= v.max)}</div>`;
       const there = s.staff.filter(p => p.at), here = s.staff.filter(p => !p.at);
-      return `<h2>${ic('firm')} ${B.name}</h2>${art('office0')}
+      return `<h2>${ic('firm')} ${B.name}</h2>${art('akron')}
         <div class="res">${ic('ticket', 18)}<span class="grow">Заявок в Акроне сейчас</span><b class="${v.free ? 'acc' : ''}">${v.tickets}${v.free ? ', без мастера ' + v.free : ''}</b></div>${facts}
         <h3>Работают в Акроне: ${there.length} из ${v.max}</h3>${there.length ? there.map(row).join('') : '<p class="bad">Никого. Клиенты мастерской не звонят, а аренда идёт.</p>'}
         ${here.length ? '<h3>Перевести из Кливленда</h3>' + here.map(row).join('') : ''}
