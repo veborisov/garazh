@@ -123,6 +123,7 @@
       <div class="modes orders" role="group" aria-label="Приказ диспетчеру">${v.list.map(o => `<button data-act="order" data-id="${o.id}" class="${o.on ? 'on' : ''}">${ic(o.ic, 18)}${o.name}</button>`).join('')}</div>
       <p class="ordtext">${ic(on.ic, 18)}<b>${on.name}.</b> ${on.text}</p>
       <button class="tog${v.pm ? ' on' : ''}" data-act="autopm">${ic(v.pm ? 'check' : 'cross', 18)}<span class="grow"><b>Осмотры в свободные часы: ${v.pm ? 'да' : 'нет'}</b><small>Кому заявок не хватило на день, едет на осмотр: сперва по контрактам, потом к клиентам, где доверие ниже.</small></span></button>
+      <button class="tog${v.serv ? ' on' : ''}" data-act="autoserv">${ic(v.serv ? 'check' : 'cross', 18)}<span class="grow"><b>Фургоны в сервис сам: ${v.serv ? 'да' : 'нет'}</b><small>Износ дошёл до ${v.servAt}% — утром записывает фургон в сервис за ${usd(v.servCost)}. Не больше одного в день и только если в кассе останется запас.</small></span></button>
       <p class="dim small">Заявки, которые вы раздали сами, диспетчер не трогает. Режим «быстро / на совесть», напарников и большой заказ решаете вы.</p>
       <div class="acts">${btn('go', 'К заявкам', 'tickets')}</div>`;
   }
@@ -854,6 +855,7 @@
     else if (name === 'bossdo') { const err = G.bossDo(s, id); if (err) toast(err); else { toast('Решено: ' + s.boss.title.toLowerCase(), 'good'); sheet = null; } }
     else if (name === 'forceday' || name === 'autorun') { if (name === 'autorun') G.autoAssign(s); sheet = null; save(); render(); return runDay(true); }
     else if (name === 'order') { const err = G.setOrder(s, id); if (err) toast(err); else { G.dispatch(s); toast('Приказ принят: ' + G.ORDERS[id].name.toLowerCase(), 'good'); } }
+    else if (name === 'autoserv') { s.autoServ = !s.autoServ; toast(s.autoServ ? 'Диспетчер следит за износом фургонов' : 'Фургоны в сервис записываете сами', 'good'); }
     else if (name === 'autopm') { s.autoPm = !s.autoPm; if (s.autoPm) { G.dispatch(s); const n = s.staff.filter(p => p.pm).length; toast(n ? 'На осмотр сегодня едут: ' + n : 'Сегодня свободных часов на осмотр нет', 'good'); } else toast('Осмотры назначаете сами'); }
     else if (name === 'mode') { const err = G.setMode(s, n, x); if (err) toast(err); }
     else if (name === 'rushrun' || name === 'partgo') { if (name === 'rushrun') { const err = G.rushMissing(s); if (err) { toast(err); return render(); } } sheet = null; save(); render(); return runDay('part'); }
