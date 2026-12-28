@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.79';
+  const VERSION = '0.81';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -2073,7 +2073,7 @@
       }
     }
     { const st = s.stats, w0 = s.weekStats || { done: 0, failed: 0, late: 0 }, lw = s.lastWeek;
-      s.report.pay.week = { income: Math.round(s.week.income), costs: Math.round(s.week.costs), done: st.done - w0.done, failed: st.failed - w0.failed, late: st.late - w0.late, by: Object.assign({}, s.week.by || {}), prev: lw ? Math.round(lw.income - lw.costs) : null, n: Math.round(s.day / 5) };
+      s.report.pay.week = { income: Math.round(s.week.income), costs: Math.round(s.week.costs), done: st.done - w0.done, failed: st.failed - w0.failed, late: st.late - w0.late, by: Object.assign({}, s.week.by || {}), lw: Object.assign({}, s.week.lw || {}), prev: lw ? Math.round(lw.income - lw.costs) : null, n: Math.round(s.day / 5) };
       s.weekStats = { done: st.done, failed: st.failed, late: st.late }; }
     s.lastWeek = s.week;
     s.history.push(Math.round(s.cash));
@@ -3255,11 +3255,11 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
   function lateWhy(s, t, p, R) {
     const last = R.trips.filter(x => x.tid === t.id).pop(), none = t.part && t.left == null && s.parts[t.part] < 1;
     if (last && last.res === 'go') last.lost = true;   // в итоге дня это не «закончит завтра»
-    if (last && last.res === 'fail') return 'ремонт не удался';
-    if (last && last.res === 'part' || !p && none) return 'не было детали';
-    if (!p) return 'мастер не был назначен';
-    if (p.course || R.rest.includes(p.id)) return p.name.split(' ')[0] + (p.course ? ': учёба' : ': выходной');
-    return last || t.left != null ? 'не хватило рабочего дня' : 'не дошла очередь';
+    if (last && last.res === 'fail') return ['fail', 'ремонт не удался'];
+    if (last && last.res === 'part' || !p && none) return ['part', 'не было детали'];
+    if (!p) return ['none', 'мастер не был назначен'];
+    if (p.course || R.rest.includes(p.id)) return ['off', p.name.split(' ')[0] + (p.course ? ': учёба' : ': выходной')];
+    return ['time', last || t.left != null ? 'не хватило рабочего дня' : 'не дошла очередь'];
   }
   function nextDay(s) {
     if (s.over) return;
@@ -3312,7 +3312,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
       s.stats.late++; goalCount(s, 'late', t);
       const drop = (t.contract ? RULES.REP_LATE_CONTRACT : RULES.REP_LATE) * softK(s);
       s.rep = clamp(s.rep - drop, 0, 100); R.why.late += drop;
-      const why = lateWhy(s, t, owner, R);
+      const [wk, why] = lateWhy(s, t, owner, R), lw = s.week.lw = s.week.lw || {}; lw[wk] = (lw[wk] || 0) + 1;
       R.late.push({ client: t.client, zone: t.zone, fine, why });
       note(s, 'Просрочено: ' + t.client + (fine ? ', штраф $' + fine : ', заказ отменён') + ' — ' + why + '.', 'bad');
       trustAdd(s, t.client, -TRUST.LATE);
