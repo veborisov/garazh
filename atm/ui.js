@@ -428,7 +428,7 @@
   }
   const probTickets = g => { const z = g.list.map(x => x.p.zone); return s.tickets.filter(t => z.includes(t.zone) && (g.k === 'nobody' || t.due <= s.day)).sort((a, b) => !!a.tech - !!b.tech || a.due - b.due); };
   const goalNum = g => g.money ? usd(g.n) + ' из ' + usd(g.need) : g.n + ' из ' + g.need;
-  const chipText = p => p.text.length > 34 ? p.text.slice(0, 33) + '…' : p.text;
+  const chipText = p => p.k === 'part' && p.part ? (n => 'Не хватает: ' + (/^[А-Я][а-я]/.test(n) ? n[0].toLowerCase() + n.slice(1) : n))(G.PARTS[p.part].name) : p.text.length > 34 ? p.text.slice(0, 33) + '…' : p.text;
 
   function drawMap() {
     const c = $('#scene');
