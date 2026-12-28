@@ -1021,6 +1021,7 @@ ${chart}
       return `<h2>${ic('help')} Как тут всё устроено</h2>
         <p>Клиенты присылают заявки, вы решаете, кто из мастеров куда едет, и жмёте «Рабочий день». За готовую работу платят, за просрочки и переделки страдает репутация.</p>
         <div class="res">${ic('rep', 18)}<span class="grow">Репутация выше ${G.RULES.REP_SLOW} растёт всё медленнее, а теряется как раньше: высокое имя держится только на работе без промахов</span></div>
+        <details class="hsec keys"><summary>${ic('info', 18)}<b>Клавиши</b></summary>${[['1–6', 'разделы: карта, заявки, мастера и дальше по порядку'], ['Enter', 'рабочий день, а в открытом окне «Дальше»'], ['A', 'раздать заявки'], ['S', 'утренняя сводка'], ['G', 'график'], ['1–9', 'в разговорах и событиях: выбрать ответ по номеру'], ['Esc', 'закрыть окно']].map(([k, n]) => `<div class="res"><kbd>${k}</kbd><span class="grow">${n}</span></div>`).join('')}</details>
         <details class="hsec" open><summary>${ic('map', 18)}<b>Экран и шапка</b></summary><div class="res">${ic('map', 18)}<span class="grow">Карта — заявки по районам и база: кто где и чем занят</span></div><div class="res">${ic('money', 18)}<span class="grow">Касание денег, репутации и фургонов в шапке объясняет их с цифрами</span></div><div class="res">${ic('warn', 18)}<span class="grow">Плашки над картой — что требует внимания; касание ведёт к решению</span></div></details>
         <details class="hsec"><summary>${ic('ticket', 18)}<b>Заявки и дорога</b></summary><div class="res">${ic('van', 18)}<span class="grow">Заявки одного района отдавайте одному мастеру: вторая и следующие «по пути», дорога втрое короче</span></div><div class="res">${ic('clock', 18)}<span class="grow">У назначенной заявки три режима: «Быстро» — меньше часов, но чаще переделка; «На совесть» — дольше, зато надёжнее, а клиент доволен больше. Есть свободные часы — делайте на совесть</span></div><div class="res">${ic('box', 18)}<span class="grow">Нет детали — закажите прямо в заявке: обычная приедет завтра, курьер везёт сегодня, но дороже</span></div><div class="res">${ic('rain', 18)}<span class="grow">В ливень и снегопад дорога дольше. Прогноз на завтра виден над картой и в утренней сводке — дальние заявки закрывайте заранее</span></div><div class="res">${ic('wrench', 18)}<span class="grow">Фургоны изнашиваются. После 60% фургон может встать на линии — это буксир, ремонт и потерянные часы. Сервис в листе «Фургоны» дешевле; записывайте фургон в день, когда мастер учится или отдыхает</span></div></details>
         <details class="hsec"><summary>${ic('person', 18)}<b>Мастера</b></summary><div class="res">${ic('heart', 18)}<span class="grow">У мастеров есть своя жизнь. С ${Math.ceil(G.TALE.FROM / 5)}-й недели кто-нибудь зайдёт поговорить: три разговора, в каждом решаете вы. Поможете всерьёз, и мастер останется с фирмой навсегда</span></div><div class="res">${ic('moon', 18)}<span class="grow">С ${Math.ceil(G.NIGHT.FROM / 5)}-й недели можно назначать ночных дежурных: касание дня в шапке, строка «Ночь». Платят больше, но нужны свои детали и мастер потом не высыпается</span></div><div class="res">${ic('lab', 18)}<span class="grow">Верстак (личное дело): купите сломанный аппарат, найдите обрыв замерами, замените узел и мерьте дальше. Продавайте, когда прошёл последний замер</span></div><div class="res">${ic('wrench', 18)}<span class="grow">Поехали с мастером (личное дело) — помогите найти неисправный узел. Мерьте ближе к середине подозрительного участка: каждый замер отсекает лишнее. Верный диагноз поднимает шанс починить вдвое сильнее, чем просто ваше присутствие, и сокращает работу на четверть</span></div><div class="res">${ic('person', 18)}<span class="grow">У мастеров бывает характер: у каждого свой плюс и свой минус. Он написан в карточке — смотрите до найма</span></div><div class="res">${ic('person', 18)}<span class="grow">Новичка можно приставить напарником к опытному (в карточке мастера): едут в одном фургоне, наставник работает быстрее и надёжнее, новичок учится вдвое быстрее, но своих заявок не берёт</span></div><div class="res">${ic('medal', 18)}<span class="grow">Мастер, дотянувший навык до ${G.PERK.AT}, становится специалистом: вы выбираете ему одно из двух умений — навсегда. Зарплата при этом немного вырастет</span></div><div class="res">${ic('check', 18)}<span class="grow">Свободного мастера можно отправить на осмотр к клиенту (в его карточке): небольшая плата и доверие клиента. Осмотр по контракту на неделю убавляет вызовы. К одному клиенту — не чаще раза в ${G.PM.GAP} рабочих дней</span></div></details>
@@ -1391,6 +1392,27 @@ ${chart}
     else return;
     if (err) toast(err);
     save(); render();
+  });
+  // Клавиши: те же кнопки, что и на экране; печать в полях и сочетания с Ctrl не трогаем. По коду клавиши, чтобы раскладка не мешала.
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+    const c = e.code, at = document.activeElement, enter = c === 'Enter' || c === 'NumpadEnter' || c === 'Space';
+    if (at && /^(INPUT|SELECT|TEXTAREA|SUMMARY)$/.test(at.tagName) && c !== 'Escape') return;
+    if (!s) return;
+    if (anim) { if (enter || c === 'Escape') { e.preventDefault(); if (!e.repeat) anim.stop(); } return; }
+    const press = b => { e.preventDefault(); if (b && !b.disabled && !e.repeat) b.click(); };
+    const num = /^(?:Digit|Numpad)([1-9])$/.exec(c);
+    if (sheet) {
+      if (c === 'Escape') { if (!sheet.modal || $('#sheet .main[data-act=close]')) { e.preventDefault(); if (!e.repeat) act('close'); } return; }
+      if (num) { const l = document.querySelectorAll('#sheet .topt, #sheet [data-act=choose]'); if (l[num[1] - 1]) press(l[num[1] - 1]); return; }
+      if (enter && !(at && at.closest('#sheet') && at.tagName === 'BUTTON')) press($('#sheet .main[data-act=close]'));   // платные кнопки Enter сам не нажимает
+      return;
+    }
+    if (num) return press(document.querySelectorAll('nav [data-act=tab]')[num[1] - 1]);
+    if (c === 'KeyA') return press($('#auto'));
+    if (c === 'KeyS' && !s.over) { e.preventDefault(); return act('morning'); }
+    if (c === 'KeyG' && !s.over) { e.preventDefault(); return act('plan'); }
+    if (enter && (!at || at === document.body || at.id === 'next')) press($('#next'));
   });
   $('#next').addEventListener('click', e => { e.stopPropagation(); sndSet('tap'); runDay(); });
   $('#auto').addEventListener('click', () => {

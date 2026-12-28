@@ -74,6 +74,9 @@
   main { padding:12px; max-width:1100px; margin:0 auto; }
   button, select { font:inherit; color:var(--text); background:#243141; border:1px solid var(--line); border-radius:8px; padding:9px 12px; min-height:40px; cursor:pointer; }
   button:hover { border-color:var(--acc); }
+  html { color-scheme:dark; scrollbar-color:#46546a #141a24; } #sheet .box { scrollbar-width:thin; }
+  button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+  .keys { display:none; } @media (hover:hover) and (pointer:fine) { .keys { display:block; } } kbd { display:inline-block; min-width:22px; padding:1px 6px; text-align:center; border:1px solid #46546a; border-bottom-width:3px; border-radius:5px; background:#141a24; font:inherit; font-size:12px; }
   button:active:not(:disabled) { transform:translateY(1px) scale(.98); filter:brightness(1.25); }
   .art { display:block; width:100%; max-width:480px; height:auto; margin:0 auto 10px; border-radius:8px; border:1px solid var(--line); }
   canvas.live { image-rendering:pixelated; background:#131a22; } .cmf .btn, .cmf button { flex:none; } .cmf .grow { min-width:0; }
@@ -258,9 +261,9 @@
   <button id="auto" title="Раздать свободные заявки">Раздать заявки</button>
   <button id="next">Рабочий день ▶</button>
 </div>
-<script src="engine.js?v=0.56"></script>
-<script src="gfx.js?v=0.56"></script>
-<script src="sfx.js?v=0.56"></script>
-<script src="ui.js?v=0.56"></script>
+<script src="engine.js?v=0.57"></script>
+<script src="gfx.js?v=0.57"></script>
+<script src="sfx.js?v=0.57"></script>
+<script src="ui.js?v=0.57"></script>
 </body>
 </html>
