@@ -107,6 +107,13 @@
   .pgrid { display:grid; grid-template-columns:minmax(0,1.9fr) repeat(5,minmax(0,1fr)); gap:4px; margin:8px 0; } .ph { text-align:center; font-size:13px; padding:3px 0; border-radius:6px; min-width:0; } .ph.now { background:#2a2414; } .ph small, .pn small { display:block; color:var(--dim); font-size:10px; } .ph span { display:flex; flex-wrap:wrap; justify-content:center; min-height:20px; }
   .pn { display:flex; gap:5px; align-items:center; min-width:0; padding:2px; background:none; border:0; text-align:left; font-size:12px; font-weight:400; } .pn { letter-spacing:-.2px; } .pn .face { flex:none; width:28px; height:28px; } .pn > span { min-width:0; overflow:hidden; text-overflow:ellipsis; } .pn small .ic { width:12px; height:12px; } .pn small.bad { color:var(--bad); } .pn small.acc { color:var(--acc); } .pn.sum { color:var(--dim); } .ps { text-align:center; font-weight:700; padding:4px 0; }
   .pc { position:relative; display:grid; place-items:center; line-height:0; min-width:0; min-height:44px; padding:0; border-radius:6px; background:#141c26; } .pc.once, .pc.week { background:#1f3a2c; border-color:var(--good); } .pc.course { background:#22304a; opacity:1; } .pc.proj { background:#3a2f18; } .pc .ic { margin:0; } .pc b { position:absolute; right:3px; top:2px; line-height:1; font-style:normal; font-size:12px; color:var(--good); } .pday { margin:8px 0; } .pday > b { font-size:13px; color:var(--dim); }
+  .topts{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+  .topt{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;width:100%;min-height:48px;padding:9px 12px;white-space:normal}
+  .topt span{white-space:normal}
+  .tdots{display:inline-flex;gap:4px;margin-left:6px;vertical-align:middle}
+  .tdots i{width:10px;height:6px;background:#3a4658;display:block}
+  .tdots i.on{background:var(--good)} .tdots i.now{background:var(--acc)}
+  .tend{border-left:4px solid #5c6b7a;padding:2px 0 2px 12px;margin:10px 0} .tend.good{border-color:var(--good);color:inherit}
   .pc.duty { background:#141b36; } .pc.duty img { width:32px; height:32px; } .pc.clash { border-color:var(--bad); } .pc.clash img { opacity:.45; } .dutyrow .wd { width:24px; } .dutyrow small { font-size:12px; }
   .odds { display:inline-flex; gap:10px; font-size:13px; } .odds > span { display:inline-flex; gap:3px; align-items:center; } .cupman button { flex:none; }
   .cupmodes { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:8px 0; } .cupmodes button { display:flex; flex-direction:column; align-items:center; gap:3px; padding:9px 2px; min-width:0; font-size:13px; } .cupmodes small { color:var(--dim); font-size:11px; }
@@ -209,6 +216,7 @@
   #sheet .box { position:relative; width:100%; max-width:560px; max-height:86vh; overflow:auto; background:var(--card); border:1px solid var(--line); border-bottom:0; border-radius:16px 16px 0 0; padding:16px 14px 20px; }
   #sheet .box .card { background:#141b24; }
   #sheet .x { position:absolute; top:6px; right:6px; width:40px; height:40px; padding:0; font-size:22px; line-height:1; background:none; border:0; color:var(--dim); }
+  #sheet .x:has(+ .art) { background:#0b0f14b3; border-radius:10px; color:var(--text); }
   #sheet h2 { margin:0 44px 8px 0; display:flex; align-items:center; gap:8px; }
   #sheet .grid { grid-template-columns:1fr; }
   .pline { display:flex; gap:10px; align-items:center; width:100%; text-align:left; margin:6px 0; padding:6px 8px; }
@@ -248,9 +256,9 @@
   <button id="auto" title="Раздать свободные заявки">Раздать заявки</button>
   <button id="next">Рабочий день ▶</button>
 </div>
-<script src="engine.js?v=0.54"></script>
-<script src="gfx.js?v=0.54"></script>
-<script src="sfx.js?v=0.54"></script>
-<script src="ui.js?v=0.54"></script>
+<script src="engine.js?v=0.55"></script>
+<script src="gfx.js?v=0.55"></script>
+<script src="sfx.js?v=0.55"></script>
+<script src="ui.js?v=0.55"></script>
 </body>
 </html>

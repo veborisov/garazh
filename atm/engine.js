@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.54';
+  const VERSION = '0.55';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -1731,6 +1731,7 @@
     { id: 'bench', name: 'Золотые руки', text: 'Вернуть к жизни пять аппаратов на верстаке', n: s => s.stats.bench || 0, need: 5 },
     { id: 'hot', name: 'В самый разгар', text: 'Выстоять три горячих дня', n: s => s.stats.hot || 0, need: 3 },
     { id: 'night', name: 'Ночной дозор', text: 'Выполнить 15 ночных вызовов', n: s => s.stats.night || 0, need: 15 },
+    { id: 'tales', name: 'Плечо рядом', text: 'Довести до хорошей развязки три личные истории', n: s => s.stats.tales || 0, need: 3 },
     { id: 'cup', name: 'Золотая отвёртка', text: 'Выиграть чемпионат мастеров', n: s => s.stats.cup || 0, need: 1 },
     { id: 'legend', name: 'Легенда Огайо', text: 'Взять все три вершины', n: s => Object.keys(s.stars || {}).length, need: 3 },
   ];
@@ -1823,7 +1824,7 @@
     for (const p of [...s.staff]) {
       const fair = 420 + (p.atm + p.pos + p.net) * 3.6;
       if (p.salary < fair * 0.85) p.morale = clamp(p.morale - 8, 0, 100);
-      if (p.morale < 25 && rnd(s) < 0.5 && s.staff.length > 1) {
+      if (p.morale < 25 && !p.bond && rnd(s) < 0.5 && s.staff.length > 1) {
         release(s, p);
         s.staff = s.staff.filter(x => x !== p);
         fillVans(s);
@@ -2135,6 +2136,120 @@
     if (EVENTS[id].init) EVENTS[id].init(s, s.event.d);
     s.evlog[id] = s.day; s.evlast = s.day;
   }
+
+  // ---------- Личные истории мастеров: три главы, в каждой решение начальника. ----------
+  // o — варианты [текст, участие 0–2, последствия]; набралось TALE.GOOD участия — хорошая развязка: мастер остаётся с фирмой насовсем (p.bond).
+  // Последствия: cash, m и f — настрой и усталость мастера, all — настрой всей бригады, allf — усталость бригады, off — завтра выходной, rep, up — навыки, trust, cert.
+  // {n} — имя; о мастерах пишем без рода.
+  const TALE = { FROM: 22, NEW: 12, GAP: 8, WAIT: 5, GOOD: 4 };
+  const TALES = {
+    house: { name: 'Дом у озера', img: 'tale_house', ch: [
+      ['{n} мечтает о старом доме на берегу Эри. Банк готов дать ссуду, но просит первый взнос побольше.', [['Выписать премию на взнос', 2, { cash: -600, m: 8 }], ['Написать в банк хорошее письмо', 1, { m: 4 }], ['Сейчас не лучшее время', 0, { m: -4 }]]],
+      ['Дом куплен, но крыша течёт. До дождей её надо перекрыть, а рук мало.', [['Приехать всей бригадой', 2, { m: 8, allf: 8 }], ['Дать свободный день', 1, { m: 4, off: 1 }], ['Посоветовать кровельщиков', 0, {}]]],
+      ['Осталось провести свет в сарай, там будет мастерская. Старая проводка не внушает доверия.', [['Купить кабель и щиток', 2, { cash: -250, m: 6 }], ['Заехать вечером и проверить вместе', 1, { m: 4, f: 5 }], ['Пусть смотрит электрик', 0, {}]]]],
+      good: ['Новоселье на всю бригаду. С крыльца видно озеро, и {n} говорит, что уезжать отсюда не собирается.', { all: 5 }], plain: ['Дом стоит, крыша держит. На новоселье зовут только соседей.', { m: 4 }] },
+    college: { name: 'Вечерний колледж', img: 'tale_college', ch: [
+      ['{n} хочет на вечернее отделение: сети и безопасность. Занятия четыре раза в неделю.', [['Оплатить половину учёбы', 2, { cash: -500, m: 8 }], ['Отпускать пораньше', 1, { m: 5 }], ['Сначала работа', 0, { m: -4 }]]],
+      ['Послезавтра экзамен, а в голове каша после недели выездов.', [['Дать завтра выходной', 2, { off: 1, m: 5 }], ['Позаниматься вместе вечером', 1, { up: { net: 2 }, f: 6 }], ['Обойтись без поблажек', 0, { m: -3 }]]],
+      ['Для диплома нужен настоящий проект. {n} предлагает заново собрать сеть нашей базы.', [['Купить оборудование', 2, { cash: -300, up: { net: 2 } }], ['Разрешить по вечерам', 1, { up: { net: 1 }, f: 6 }], ['Работающую сеть не трогать', 0, {}]]]],
+      good: ['Диплом с отличием. Рядом с ним в рамке стоит фото нашей бригады.', { up: { net: 8 }, cert: 1 }], plain: ['Диплом получен. Праздник вышел тихий, зато знания остались.', { up: { net: 3 } }] },
+    band: { name: 'Короткое замыкание', img: 'tale_band', ch: [
+      ['{n} играет на басу, а группе негде репетировать. Наш гараж после смены пустует.', [['Отдать гараж на вечера', 2, { m: 8 }], ['Пускать по пятницам', 1, { m: 4 }], ['Гараж только для фургонов', 0, { m: -4 }]]],
+      ['Первый концерт в закусочной, а билеты почти не берут.', [['Купить билеты всей бригаде', 2, { cash: -180, all: 4 }], ['Раздать афиши клиентам', 1, { m: 4 }], ['Пожелать удачи', 0, {}]]],
+      ['Группу зовут на фестиваль в Сандаски. Играть надо завтра, в рабочий день.', [['Отпустить и оплатить дорогу', 2, { cash: -120, off: 1, m: 8 }], ['Отпустить на день', 1, { off: 1, m: 4 }], ['Слишком много работы', 0, { m: -6 }]]]],
+      good: ['Песню про ночной вызов крутит местное радио, и в припеве звучит название фирмы.', { rep: 4 }], plain: ['Группа играет по выходным для друзей. Бас стоит в углу комнаты отдыха.', { m: 4 }] },
+    dog: { name: 'Пёс с заправки', img: 'tale_dog', ch: [
+      ['У заправки живёт рыжий пёс. {n} каждый раз возит ему бутерброды.', [['Пусть ездит в фургоне', 2, { m: 8 }], ['Дать денег на корм', 1, { cash: -60, m: 4 }], ['Фургон не будка', 0, { m: -4 }]]],
+      ['Пёс хромает. Ветеринар называет сумму, и {n} молча пересчитывает купюры.', [['Оплатить лечение', 2, { cash: -350, m: 8 }], ['Скинуться пополам', 1, { cash: -175, m: 4 }], ['Это личные расходы', 0, { m: -5 }]]],
+      ['Хозяин квартиры против собаки. Псу негде ночевать.', [['Поселить на базе', 2, { all: 3 }], ['Дать день на поиски жилья', 1, { off: 1, m: 4 }], ['Предложить приют', 0, { m: -6 }]]]],
+      good: ['Пса зовут Винтик. На заправке машут нашему фургону ещё с дороги.', { all: 3, trust: ['Buckeye Gas & Go', 15] }], plain: ['Пёс живёт у соседей, по пятницам его навещают с бутербродом.', { m: 4 }] },
+    teacher: { name: 'Старая мастерская', img: 'tale_teacher', ch: [
+      ['Первый наставник, у которого {n} берёт советы до сих пор, закрывает мастерскую. Завтра переезд.', [['Дать день и оплатить грузовик', 2, { cash: -150, off: 1, m: 6 }], ['Отпустить на день', 1, { off: 1, m: 4 }], ['Для этого есть выходные', 0, { m: -3 }]]],
+      ['Инструменты наставника собираются сдать в лом. {n} просит их выкупить.', [['Выкупить всё', 2, { cash: -450, m: 6 }], ['Взять только осциллограф', 1, { cash: -150, m: 3 }], ['У нас есть свои', 0, { m: -3 }]]],
+      ['Наставник скучает без дела и готов вести кружок пайки, если найдётся место.', [['Открыть кружок на базе', 2, { rep: 1, allf: 3 }], ['Пускать раз в месяц', 1, { m: 3 }], ['База не школа', 0, { m: -3 }]]]],
+      good: ['По средам на базе пахнет канифолью. Старые приёмы пошли в дело, и руки работают увереннее.', { up: { atm: 6, pos: 4 } }], plain: ['Наставник шлёт открытки из Флориды. Одна висит над верстаком.', { up: { atm: 2 } }] },
+    run: { name: 'Сорок два километра', img: 'tale_run', ch: [
+      ['{n} бегает по утрам и хочет одолеть марафон в Кливленде.', [['Подарить хорошие кроссовки', 2, { cash: -160, m: 6 }], ['Составить план тренировок вместе', 1, { m: 4 }], ['Главное не опаздывать', 0, {}]]],
+      ['Колено ноет. Врач советует хотя бы день покоя.', [['Дать завтра выходной', 2, { off: 1, m: 4 }], ['Помочь донести инструмент', 1, { m: 3 }], ['Бегать никто не заставляет', 0, { m: -5 }]]],
+      ['В воскресенье старт. Бригада спорит, ехать ли болеть.', [['Ехать всем с плакатом', 2, { cash: -90, all: 3 }], ['Встретить на финише', 1, { m: 5 }], ['Посмотреть по телевизору', 0, {}]]]],
+      good: ['Финиш! На майке название фирмы, медаль висит у кофеварки, и её видит каждый клиент.', { rep: 2, m: 10, f: -40 }], plain: ['Финиш пройден пешком, но пройден. Дата следующего забега уже обведена в календаре.', { m: 4 }] },
+  };
+  const taleTech = s => (s.tale && s.staff.find(p => p.id === s.tale.pid)) || null;
+  // Что написать на кнопке: последствия словами.
+  function taleHint(fx) {
+    const H = [], sg = v => (v > 0 ? '+' : '−') + Math.abs(v);
+    if (fx.cash) H.push('−$' + -fx.cash);
+    if (fx.m) H.push('настрой ' + sg(fx.m));
+    if (fx.f) H.push('усталость ' + sg(fx.f));
+    if (fx.all) H.push('настрой бригады ' + sg(fx.all));
+    if (fx.allf) H.push('усталость бригады ' + sg(fx.allf));
+    if (fx.off) H.push('завтра выходной');
+    if (fx.rep) H.push('репутация ' + sg(fx.rep));
+    for (const k in fx.up || {}) H.push(SKILLS[k][0].toLowerCase().replace('p', 'P') + SKILLS[k].slice(1) + ' ' + sg(fx.up[k]));
+    if (fx.cert) H.push('сертификат по безопасности');
+    if (fx.trust) H.push(fx.trust[0] + ': доверие ' + sg(fx.trust[1]));
+    return H.join(' · ');
+  }
+  function taleApply(s, p, fx) {
+    const m = (x, v) => { x.morale = clamp(x.morale + v, 0, 100); }, f = (x, v) => { x.fatigue = clamp(x.fatigue + v, 0, 100); };
+    if (fx.cash) money(s, fx.cash, 'buy');
+    if (fx.m) m(p, fx.m);
+    if (fx.f) f(p, fx.f);
+    for (const x of s.staff) { if (fx.all) m(x, fx.all); if (fx.allf) f(x, fx.allf); }
+    if (fx.off && !(p.off || []).includes(s.day + 1)) p.off = (p.off || []).concat(s.day + 1);
+    if (fx.rep) addRep(s, fx.rep);
+    for (const k in fx.up || {}) p[k] = clamp(p[k] + fx.up[k], 0, 99);
+    if (fx.cert) p.cert = true;
+    if (fx.trust) trustAdd(s, fx.trust[0], fx.trust[1]);
+  }
+  // Глава закрыта: копим участие; после третьей — развязка. Без участия начальника история проходит мимо фирмы.
+  function taleStep(s, p, k) {
+    const a = p.tale, T = TALES[a.id];
+    s.tale = null; a.k += k; a.ch++; a.next = s.day + TALE.GAP;
+    if (a.ch < T.ch.length) return null;
+    const good = a.k >= TALE.GOOD, e = good ? T.good : T.plain;
+    a.end = good ? 'good' : 'plain'; a.day = s.day; delete a.next;
+    if (a.k) taleApply(s, p, e[1]);
+    if (good) { p.bond = true; s.stats.tales = (s.stats.tales || 0) + 1; }
+    (s.tales = s.tales || []).push({ id: a.id, name: p.name, day: s.day, good });
+    note(s, '«' + T.name + '», ' + p.name + ': ' + e[0].replace('{n}', p.name), good ? 'good' : undefined);
+    return { good, text: e[0].replace('{n}', p.name), hint: a.k ? taleHint(e[1]) : '' };
+  }
+  function talePick(s, i) {
+    const p = taleTech(s);
+    if (!p) return { err: 'Сейчас никто ничего не просит' };
+    const o = TALES[p.tale.id].ch[p.tale.ch][1][i];
+    if (!o) return { err: 'Нет такого ответа' };
+    if (o[2].cash && s.cash < -o[2].cash) return { err: 'Не хватает денег' };
+    const id = p.tale.id, ch = p.tale.ch;
+    taleApply(s, p, o[2]);
+    note(s, '«' + TALES[id].name + '», ' + p.name + ': ' + o[0][0].toLowerCase() + o[0].slice(1) + '.', o[1] ? 'good' : undefined);
+    return { id, ch, pid: p.id, name: p.name, said: o[0], hint: taleHint(o[2]), k: o[1], end: taleStep(s, p, o[1]) };
+  }
+  function taleMorning(s, R) {
+    if (s.over) return;
+    if (s.tale) { const p = taleTech(s); if (!p) s.tale = null; else if (s.day - s.tale.day >= TALE.WAIT) taleStep(s, p, 0); }
+    if (s.tale) return;
+    let p = s.staff.find(x => x.tale && !x.tale.end && !x.course && s.day >= x.tale.next);
+    if (!p && s.day >= (s.taleNext || TALE.FROM)) {
+      const free = s.staff.filter(x => !x.tale && !x.course), used = (s.tales || []).map(x => x.id).concat(s.staff.filter(x => x.tale).map(x => x.tale.id));
+      const ids = Object.keys(TALES).filter(id => !used.includes(id));   // каждая история в партии одна
+      if (free.length && ids.length) {
+        const h = hash('история' + s.lots + ':' + s.day);
+        p = free[h % free.length]; p.tale = { id: ids[(h >>> 8) % ids.length], ch: 0, k: 0, next: s.day };
+        s.taleNext = s.day + TALE.NEW;
+      }
+    }
+    if (p) { s.tale = { pid: p.id, day: s.day }; R.tale = p.name; }
+  }
+  function taleView(s) {
+    const p = taleTech(s);
+    if (!p) return null;
+    const T = TALES[p.tale.id], c = T.ch[p.tale.ch];
+    return { pid: p.id, name: p.name, id: p.tale.id, title: T.name, img: T.img, ch: p.tale.ch, of: T.ch.length, left: s.tale.day + TALE.WAIT - s.day, text: c[0].replace('{n}', p.name),
+      opts: c[1].map(o => ({ text: o[0], hint: taleHint(o[2]) || 'без последствий', poor: !!o[2].cash && s.cash < -o[2].cash })) };
+  }
+  const taleOf = p => p && p.tale ? { title: TALES[p.tale.id].name, ch: p.tale.ch, of: TALES[p.tale.id].ch.length, end: p.tale.end || '', bond: !!p.bond } : null;
 
   // Отложенные последствия решений: сбываются с шансом p, попадают в итог дня.
   function runLater(s, R) {
@@ -2529,6 +2644,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
       else if (hv.take) out.push({ k: 'hot', ic: 'fire', text: hv.title + ' ' + d + ': ' + (hv.miss ? 'не хватает деталей: ' + hv.miss : 'детали готовы'), tab: 'hot', bad: hv.miss > 0 && hv.wait === 1 });
       else if (hv.id) out.push({ k: 'hot', ic: 'fire', text: hv.title + ' ' + d + ': взять дежурство?', tab: 'hot' }); }
     if (s.report && s.report.planOff && s.report.day === s.day - 1) out.push({ k: 'plan', ic: 'rest', text: 'По графику отдыхают: ' + s.report.planOff.join(', '), tab: 'plan' });
+    { const v = taleView(s); if (v) out.push({ k: 'tale', ic: 'heart', text: v.name + ' хочет поговорить: «' + v.title + '»' + (v.left <= 1 ? '. Сегодня последний день' : ''), tab: 'tale' }); }
     { const x = s.report && s.report.day === s.day - 1 && s.report.night;
       if (x) out.push({ k: 'night', ic: 'moon', tab: 'night', bad: x.res === 'part' || x.res === 'fail', text: 'Ночь, ' + x.tech + ': ' + ({ calm: 'звонков не было', ok: x.client + ', +$' + x.pay, fail: x.client + ', починить не вышло', part: x.client + ', не было детали', off: 'дежурства не было, мастер ' + x.why })[x.res] }); }
     { const c = cupView(s), who = c.tech ? c.tech.name : '';
@@ -2740,6 +2856,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     if (now.neg && !was.neg) add('money', 'Счёт ушёл в минус: −$' + Math.abs(Math.round(s.cash)), 'bad', 1);
     if (R.projEnd) add('wrench', 'Большой заказ ' + (R.projEnd.ok ? 'сдан: ' : 'сорван: ') + R.projEnd.client, R.projEnd.ok ? 'good' : 'bad', 1);
     if (R.hotEnd) add('fire', R.hotEnd.title + ': ' + R.hotEnd.ok + ' из ' + R.hotEnd.n, R.hotEnd.good ? 'good' : R.hotEnd.bad ? 'bad' : '', 1);
+    for (const x of s.tales || []) if (x.good && !x.log) { x.log = 1; add('heart', '«' + TALES[x.id].name + '»: ' + x.name + ' остаётся с фирмой', 'good'); }
     if (R.cupEnd) add('medal', 'Чемпионат мастеров: ' + R.cupEnd.name + ', место ' + R.cupEnd.place, R.cupEnd.place <= 3 ? 'good' : '', R.cupEnd.place === 1);
     for (const c of clientList(s)) {
       if (c.loyal && !b.loyal.includes(c.name)) { b.loyal.push(c.name); add('heart', 'Постоянный клиент: ' + c.name, 'good'); }
@@ -2881,6 +2998,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     planMorning(s, R);
     hotMorning(s, R);
     cupMorning(s, R);
+    taleMorning(s, R);
     if (!s.rival && s.day >= (s.rivalNext || RIVAL.FROM) && !s.over) rivalStart(s, R);
 
     s.lateLog = (s.lateLog || []).concat(R.late.length).slice(-3);   // для утренней подсказки «рук не хватает»
@@ -2927,6 +3045,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
       else if (R.hotNew) stop('Город предупреждает о горячих днях — нужен ваш ответ');
       else if (R.hotEnd) stop(R.hotEnd.title + ': сделано ' + R.hotEnd.ok + ' из ' + R.hotEnd.n, R.hotEnd.bad);
       else if (R.cupLive) stop('Суббота, чемпионат мастеров — выбирайте темп');
+      else if (R.tale) stop(R.tale + ' хочет поговорить о личном');
       else if (R.cupNew) stop('Приглашение на чемпионат мастеров — нужен ваш ответ');
       else if (R.rival) stop('В район ' + ZONES[R.rival].name + ' пришёл конкурент — решите, чем ответить');
       else if (R.perk) stop('Мастер дорос до специалиста — выберите специализацию');
@@ -2943,7 +3062,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, LEAD, clientOn, liveClients, leadView, leadTake, leadDecline, ZONES, COURSES, OFFICES, UPGRADES, COMFORT, comfortBuy, comfortView, courseCost, CONTRACTS, VAN_PRICE,
     newGame, nextDay, bookView, assign, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
-    NIGHT, dutySet, dutyNext, dutySpread, dutyView, planOff, planSpread, planClear, planView, CUP, cupEnter, cupSkip, cupDrill, cupPlay, cupView, HOT, HOTS, hotTake, hotSkip, hotBuy, hotView, spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, vanInfo, bossOptions, bossDo, STARTS, SPRINT, sprintView, debtLimit, BENCH, benchLots, benchBlock, benchBuy, benchView, benchProbe, benchSwap, benchOut, DIAG, diagView, diagProbe, diagName, TALK, talkView, talkSay, talkEnd, knowOf, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, keepMissing, partsFix, partsFixDo, AWARDS, awardView, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, isLoyal, trustAdd, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, STAR, STARS, starView, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
+    TALE, TALES, talePick, taleView, taleOf, NIGHT, dutySet, dutyNext, dutySpread, dutyView, planOff, planSpread, planClear, planView, CUP, cupEnter, cupSkip, cupDrill, cupPlay, cupView, HOT, HOTS, hotTake, hotSkip, hotBuy, hotView, spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, vanInfo, bossOptions, bossDo, STARTS, SPRINT, sprintView, debtLimit, BENCH, benchLots, benchBlock, benchBuy, benchView, benchProbe, benchSwap, benchOut, DIAG, diagView, diagProbe, diagName, TALK, talkView, talkSay, talkEnd, knowOf, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, keepMissing, partsFix, partsFixDo, AWARDS, awardView, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, isLoyal, trustAdd, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, STAR, STARS, starView, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
   };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Game = api;
