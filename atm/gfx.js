@@ -274,7 +274,7 @@
   const SECTOR = { center: [60, 130], east: [0, 50], parma: [190, 260], lake: [150, 172], akron: [300, 335] };
   const ZCOL = { center: [58, 66, 80], east: [50, 80, 62], parma: [60, 92, 58], lake: [54, 92, 90], akron: [94, 78, 58] };
   const ZANCHOR = { center: [86, 44], east: [120, 56], parma: [68, 88], lake: [28, 50], akron: [130, 104] };
-  const ZLABEL = { center: [84, 27], east: [141, 78], parma: [34, 97], lake: [26, 68], akron: [149, 95] };
+  const ZLABEL = { center: [84, 27], east: [141, 78], parma: [34, 97], lake: [27, 33], akron: [149, 95] };
   // Мастерская в Акроне и два её клиента стоят на своих местах: по милям они легли бы друг на друга.
   const SPOT = { 'Summit Mall Kiosks': [121, 96], 'Portage Lakes Credit Union': [101, 101] }, BR = [153, 113];
   const CONTRACT_KIND = { gas: 'gas', super: 'shop', bank: 'bank' };

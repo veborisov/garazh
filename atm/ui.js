@@ -55,6 +55,8 @@
   const btn = (act, label, id, extra, off, cls) => `<button data-act="${act}" data-id="${id == null ? '' : id}" data-x="${extra || ''}"${cls ? ` class="${cls}"` : ''}${off ? ' disabled' : ''}>${label}</button>`;
   const faultIcon = t => (G.FAULTS.find(f => f.name === t.fault && f.dev === t.dev) || {}).ic || 'wrench';
   const art = (name, cls) => `<img class="art px ${cls || ''}" src="art/${name}.png" alt="" width="160" height="90">`;
+  // «Рук не хватает»: та же строка, что в утренней сводке, картинкой наверху «Мастеров» и «Фирмы» (куда сводка и ведёт).
+  const handsCard = where => { const l = G.morning(s).find(x => x.k === 'hands'); return l && l.tab === where ? `<div class="card handscard">${art('hands', 'strip')}<div class="line bad">${ic('warn', 18)}<span class="grow">${esc(l.text)}.</span></div></div>` : ''; };
   const clientKind = t => { const c = G.CLIENTS.find(x => x.name === t.client); return c ? c.kind : null; };
   const devIcon = t => t.dev === 'ATM' ? 'atm' : 'pos';
   const techOf = t => s.staff.find(p => p.id === t.tech);
@@ -322,7 +324,7 @@
       return filter + (list.length ? `<div class="grid">${list.map(ticketCard).join('')}</div>` : '<p class="dim">Заявок нет — спокойный день.</p>');
     },
     staff() {
-      return `<h2>Ваши люди</h2>${teamStrip()}<div class="grid">${s.staff.map(p => personCard(p, true)).join('')}</div>
+      return `${handsCard('staff')}<h2>Ваши люди</h2>${teamStrip()}<div class="grid">${s.staff.map(p => personCard(p, true)).join('')}</div>
         <h2>Кандидаты <span class="dim">(новые по пятницам)</span></h2>${s.market.length ? art('hire', 'strip') : ''}<div class="grid">${s.market.map(p => personCard(p, false)).join('') || '<p class="dim">Пока никого.</p>'}</div>`;
     },
     store() { return `${art('store', 'strip')}<div class="team">${Object.keys(G.PARTS).map(k => { const need = s.tickets.filter(t => t.part === k && t.left == null).length, coming = s.orders.filter(o => o.part === k).length, lack = need > s.parts[k] + coming;
@@ -349,7 +351,7 @@
           <div class="line">${ic('rep', 18)}<span class="grow">Репутация</span><b class="${s.rep >= WR ? 'good' : ''}">${Math.round(s.rep)}</b><span class="dim">&nbsp;из ${WR}</span></div>${bar(Math.min(100, s.rep / WR * 100), s.rep >= WR ? '' : 'var(--acc)')}</div>
           ${s.won ? '' : `<div class="dim small">${back < 1 ? 'Темп станет виден после второй пятницы.' : weeks === 0 ? 'Денег хватает — дело за репутацией.' : weeks == null ? 'За последние недели денег не прибавилось: при таком темпе до цели не дойти.' : 'При темпе последних недель (' + signed(Math.round(pace)) + ' в неделю) денег хватит через ' + weeks + ' нед.'}</div>`}</div>`;
       const chart = s.history.length ? `<div class="dim small chartcap">Деньги по пятницам${s.history.length > 1 ? ': от ' + usd(Math.min(...s.history)) + ' до ' + usd(Math.max(...s.history)) : ''}</div><div class="chart">${s.history.map(v => `<div title="${usd(v)}" style="height:${Math.max(3, Math.abs(v) / max * 100)}%;background:var(--${v < 0 ? 'bad' : 'good'})"></div>`).join('')}</div>` : '';
-      return `${starsCard(s) || goalCard}<h2>Деньги</h2><div class="card">
+      return `${handsCard('firm')}${starsCard(s) || goalCard}<h2>Деньги</h2><div class="card">
           <div class="line">${ic('money', 18)}${lw ? `Прошлая неделя: доход <b class="good">${usd(lw.income)}</b>, расход <b class="bad">${usd(lw.costs)}</b>` : '<span class="dim">Первая неделя ещё идёт.</span>'}</div>
           <div class="line dim">${ic('cal', 18)}В пятницу уйдёт ${usd(G.weeklyCosts(s))}: зарплаты, аренда, фургоны.</div>
           <div class="line dim">${ic('check', 18)}Выполнено ${s.stats.done} · переделок ${s.stats.failed} · просрочено ${s.stats.late}</div>
@@ -424,7 +426,7 @@ ${chart}
       }
       if (k === 'crew') { const r = by('rest'), aw = G.awardView(s); return `<h2>${ic('rest')} Комната отдыха</h2>${r.length ? r.map(person).join('') : '<p class="dim">Сегодня никто не отдыхает. Выходной снимает усталость: дайте его тому, кто вымотался.</p>'}<p class="dim">${ic('medal', 18)}На стене наград: ${aw.got} из ${aw.all}.</p><div class="acts">${btn('awards', 'Все награды')}</div>`; }
       if (k === 'store') return `<h2>${ic('box')} Склад</h2><p class="dim">Деталь едет один день. Красным — не хватает по заявкам.</p><div class="grid">${Object.keys(G.PARTS).map(partCard).join('')}</div>`;
-      if (k === 'class') { const c = by('course'); return `<h2>${ic('course')} Учёба</h2>${c.length ? c.map(person).join('') : '<p class="dim">Никто не учится. Курсы поднимают навык и дают сертификат.</p>'}<div class="acts">${btn('go', 'К мастерам', 'staff')}</div>`; }
+      if (k === 'class') { const c = by('course'); return `<h2>${ic('course')} Учёба</h2>${art('course', 'strip')}${c.length ? c.map(person).join('') : '<p class="dim">Никто не учится. Курсы поднимают навык и дают сертификат.</p>'}<div class="acts">${btn('go', 'К мастерам', 'staff')}</div>`; }
       const uk = k === 'disp' ? 'dispatcher' : 'lab', u = G.UPGRADES[uk], pj = k === 'lab' && (s.project || s.projOffer) ? `<p>${s.project ? 'На стенде идёт большой заказ.' : 'Вам предлагают большой заказ.'}</p>${by('proj').map(person).join('')}<div class="acts">${btn('proj', 'Большой заказ', '', '', false, 'main')}</div>` : '';
       if (k === 'disp' && s.upgrades.dispatcher) return ordersHTML();
       return `<h2>${ic(uk)} ${u.name}</h2>${pj}<p>${u.desc}</p><div class="acts">${s.upgrades[uk] ? `<span class="good">${ic('check', 18)}Уже работает</span>` : btn('upg', 'Купить ' + usd(u.cost), uk)}</div>`;
@@ -456,6 +458,8 @@ ${chart}
       const pe = r.projEnd ? r.projEnd.pay : 0, other = dCash - (r.jobs || 0) + (r.gas || 0) + (r.fines || 0) - payNet - (r.bonus || 0) - pe + (r.towed || 0);
       const part = (label, v, fmt) => v ? `<span class="nowrap">${label} <b class="${v > 0 ? 'good' : 'bad'}">${fmt(v)}</b></span>` : '';
       const sg = v => (v > 0 ? '+' : '−') + f1(Math.abs(v));
+      const SP = { cash: 'capital', team: 'school_own', city: 'team' };
+      const peaks = (r.star || []).map(id => G.STARS.find(x => x.id === id)).filter(Boolean).map(x => `<div class="awcard peak">${art(SP[x.id], 'strip')}<div class="line">${ic('medal', 32)}<span class="grow"><span class="dim small">Вершина взята</span><br><b>${esc(x.name)}</b><br><span class="small">${esc(x.text)}</span></span></div></div>`).join('');
       const whyCash = [part('работа', r.jobs || 0, signed), part('бензин', -(r.gas || 0), signed), part('штрафы', -(r.fines || 0), signed), part('буксир и ремонт', -(r.towed || 0), signed), part('пятница', payNet, signed), part('большой заказ', pe, signed), part('награда за цель', r.bonus || 0, signed), part('прочее', other, signed)].filter(Boolean).join(' · ');
       const w = r.why || { ok: 0, fail: 0, late: 0 }, pr = r.projEnd ? r.projEnd.rep || 0 : 0, capped = Math.abs((w.ok - w.fail - w.late + pr) - (r.rep1 - r.rep0)) > 0.05;
       const whyRep = [part('сделано', w.ok, sg), part('переделки', -w.fail, sg), part('просрочки', -w.late, sg), part('большой заказ', pr, sg)].filter(Boolean).join(' · ') + (capped && (w.ok || w.fail || w.late || pr) ? ' <span class="dim">(упёрлась в край шкалы или вмешалось событие)</span>' : '');
@@ -465,7 +469,7 @@ ${chart}
         ${whyCash ? `<div class="why">${ic('money', 18)}<span>${whyCash}</span></div>` : ''}${whyRep ? `<div class="why">${ic('rep', 18)}<span>${whyRep}</span></div>` : ''}
         ${r.wx && r.wx !== 'clear' ? `<div class="res">${ic(G.WEATHER[r.wx].ic, 18)}<span class="grow">Весь день ${G.WEATHER[r.wx].name}: дорога ${G.WEATHER[r.wx].how}</span></div>` : ''}
         ${r.boss ? `<div class="res">${ic('rep', 18)}<span class="grow">Ваше личное дело: ${esc(r.boss.title.toLowerCase())}</span></div>` : ''}
-        ${awards}${week}
+        ${peaks}${awards}${week}
         ${rows || late || pay || r.proj ? '' : '<p class="dim">Никто никуда не выезжал. Назначьте мастеров на заявки: без выездов фирма только тратит.</p>'}
         ${rows}${r.proj && !r.projEnd ? `<div class="res">${ic('wrench', 18)}<span class="grow">Большой заказ: за день сделано</span><b>${f1(r.proj)} ч</b></div>` : ''}${late}${pay}${notes}
         ${r.parts ? `<div class="res">${ic('box', 18)}<span class="grow">Приехали детали: ${r.parts}</span></div>` : ''}
@@ -676,7 +680,7 @@ ${chart}
           : `<select data-van="${p.id}"><option value="">Забрать фургон у…</option>${holders.map(h => `<option value="${h.id}">${esc(h.name)}</option>`).join('')}</select>`;
         return `<div class="res vanrow">${X.portrait(p, 32)}<span class="grow"><b>${esc(p.name)}</b><br><span class="dim">${st === 'course' ? 'на учёбе' : st === 'rest' ? 'выходной' : st === 'proj' ? 'на большом заказе' : st === 'pm' ? 'едет на осмотр' : st === 'mate' ? 'ездит напарником' : p.queue.length ? 'заявок: ' + p.queue.length : 'без заявок'}</span></span>${ctl}</div>`;
       };
-      return `<h2>${ic('van')} Фургоны: ${v.vans}</h2>
+      return `<h2>${ic('van')} Фургоны: ${v.vans}</h2>${art('van_buy', 'strip')}
         <p>Фургон — это выезд. Один фургон возит одного мастера; кто без фургона, тот сидит на базе и заявок не берёт. Каждый фургон стоит ${usd(v.weekly)} в неделю.</p>
         ${v.without.length ? `<p class="bad">${ic('warn', 18)}Без фургона: ${v.without.length}. Купите ещё один или пересадите людей.</p>` : v.free ? `<p class="dim">Свободных фургонов: ${v.free} — пригодятся новым мастерам и как запасные на день сервиса.</p>` : '<p class="good">У каждого мастера свой фургон.</p>'}
         ${s.staff.map(line).join('')}
