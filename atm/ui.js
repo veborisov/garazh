@@ -78,13 +78,14 @@
     toastTimer = setTimeout(() => { el.style.display = 'none'; }, b0 ? 6000 : 2600);
   }
   // Итог раздачи: сколько отдано, что мешает остальным и кнопка, которая это решает.
-  const WHY = { part: 'нет детали', hours: 'не хватает часов', skill: 'не хватает навыка', cert: 'нужен сертификат', van: 'нет фургона', crew: 'все заняты' };
+  const WHY = { part: 'нет детали', hours: 'мало часов', skill: 'мало навыка', cert: 'нужен сертификат', van: 'нет фургона', crew: 'все заняты' };
   function autoToast(n) {
     const w = G.whyLeft(s), why = Object.keys(WHY).filter(k => w[k]).sort((a, b) => w[b] - w[a]), f = w.part ? G.partsFix(s) : null;
     if (!w.n) return toast(n ? 'Назначено заявок: ' + n : s.tickets.length ? 'Все заявки уже розданы' : 'Новых заявок нет', 'good');
     const hot = w.part ? G.problems(s).findIndex(p => p.k === 'part' && G.partNeed(s, p.part).hot) : -1;   // срок сегодня: завтрашний заказ не спасёт, в окне детали есть курьер
-    const go = hot >= 0 ? { act: 'prob', id: hot, text: 'Нужна сегодня' } : f && f.n && f.can ? { act: 'partsfix', text: 'Заказать ' + usd(f.cost) } : why[0] === 'part' ? { act: 'go', id: 'store', text: 'Склад' } : { act: 'go', id: 'staff', text: 'Мастера' };
-    toast(`${n ? 'Назначено: ' + n + '. ' : ''}Без мастера: ${w.n} — ${why.map(k => WHY[k] + (why.length > 1 ? ' ' + w[k] : '')).join(', ')}`, n ? 'good' : 'bad', false, go);
+    const go = hot >= 0 ? { act: 'prob', id: hot, text: 'Как успеть' } : f && f.n && f.can ? { act: 'partsfix', text: 'Заказать ' + usd(f.cost) } : why[0] === 'part' ? { act: 'go', id: 'store', text: 'Склад' } : { act: 'go', id: 'staff', text: 'Мастера' };
+    const rest = why.slice(2).reduce((a, k) => a + w[k], 0);   // две главные причины, остальное одним числом
+    toast(`${n ? 'Отдано: ' + n + '. ' : ''}Без мастера: ${w.n} — ${why.slice(0, 2).map(k => WHY[k] + (why.length > 1 ? ' ' + w[k] : '')).join(', ')}${rest ? ', другое ' + rest : ''}`, n ? 'good' : 'bad', false, go);
   }
   // Покупка деталей с отменой: list — [{ part, n, rush }]. Не хватает на всё — берём, на сколько хватает.
   function buyList(list) {
@@ -616,7 +617,7 @@ ${chart}
         const mix = N.hotN > 0 && N.hotN < N.today, pay = (rush, n, one) => { const can = Math.min(n, Math.floor(Math.max(0, s.cash) / one)), k = can || n; return `<button data-act="need${rush ? 'rush' : 'buy'}" data-id="${p.part}" class="needb${(rush ? N.hot && !mix : !N.hot) && !fine ? ' main' : ''}"${can ? '' : ' disabled'}><b>${mix ? 'Все ' : ''}${rush ? (mix ? 'сегодня' : 'Сегодня') + ', курьером' : mix ? 'завтра утром' : 'Завтра утром'}</b><span>${k} шт. за ${usd(k * one)}</span>${can ? '' : '<small>не хватает денег</small>'}</button>`; };
         return `<h2 class="${ok ? 'good' : N.later ? 'bad' : 'acc'}">${ic(p.part)} ${ok ? 'Деталей хватает' : N.later ? 'Не хватает детали' : 'Деталь едет'}</h2><p><b>${P.name}</b>. ${left}.${fine ? ' Приедет завтра утром.' : ''}</p>
           ${list.map(t => `<div class="res">${ic(devIcon(t), 18)}<span class="grow">${esc(t.client)}</span><span class="${t.due <= s.day ? 'bad' : 'dim'}">${dueText(t)}</span></div>`).join('')}
-          ${mix ? `<div class="needs"><button data-act="needmix" data-id="${p.part}" class="needb main"${s.cash >= N.costMix ? '' : ' disabled'}><b>${N.hotN > 1 ? 'Срочные' : 'Срочную'} сегодня${N.rest ? ', остальные завтра' : ''}</b><span>курьером ${N.hotN}${N.rest ? ', обычным заказом ' + N.rest : ''} за ${usd(N.costMix)}</span>${s.cash >= N.costMix ? '' : '<small>не хватает денег</small>'}</button></div>` : ''}
+          ${mix ? `<div class="needs"><button data-act="needmix" data-id="${p.part}" class="needb main"${s.cash >= N.costMix ? '' : ' disabled'}><b>${N.hotN > 1 ? 'Срочные' : 'Срочную'} сегодня</b><span>курьером ${N.hotN}${N.rest ? ', завтра ' + N.rest : ''} · ${usd(N.costMix)}</span>${s.cash >= N.costMix ? '' : '<small>не хватает денег</small>'}</button></div>` : ''}
           ${ok ? '' : `<div class="needs">${N.later ? pay(false, N.later, G.partPrice(s, p.part)) : ''}${pay(true, N.today, G.rushPrice(s, p.part))}</div>${N.hot ? `<p class="acc small">Срок сегодня у заявок: ${N.list.filter(t => t.due <= s.day).length}. К ним успеет только курьер.</p>` : ''}`}
           <div class="minrow"><span class="grow${s.min[p.part] ? '' : ' dim'}">${s.min[p.part] ? 'Склад сам держит не меньше' : 'Держать запас: нет'}</span>${btn('min', '−', p.part, -1, !s.min[p.part])}<b>${s.min[p.part] || 0}</b>${btn('min', '+', p.part, 1, (s.min[p.part] || 0) >= G.RULES_MIN_MAX)}</div>
           <div class="acts">${ok || fine ? btn('close', 'Готово', '', '', false, 'main') : ''}${btn('go', 'Весь склад', 'store', '', false, 'lnk')}</div>`;
@@ -705,11 +706,14 @@ ${chart}
       // Сначала то, что горит, потом остальные дела; новости без решения — мелкими строками внизу.
       const isFyi = l => !l.bad && (l.k === 'parts' || l.k === 'wx' || l.k === 'fresh' || l.k === 'night' || l.k === 'restock' || l.k === 'payday' || (l.k === 'goal' && !/выбрать/.test(l.text)) || (l.k === 'proj' && /успеваете/.test(l.text)) || l.k === 'plan' || (l.k === 'cup' && /подготов/.test(l.text)) || (l.k === 'hot' && /готовы$|не роздано|сделано/.test(l.text)));
       const all = lines.map((l, i) => ({ l, i })), todo = all.filter(x => !isFyi(x.l)).sort((a, b) => (b.l.bad ? 1 : 0) - (a.l.bad ? 1 : 0)), fyi = all.filter(x => isFyi(x.l));
+      // Предложения, которые спокойно подождут: при длинном списке сворачиваем, чтобы были видны заявки.
+      const canWait = l => !l.bad && (['goal', 'star', 'desk', 'lots', 'perk', 'wear', 'shop'].includes(l.k) || (l.k === 'branch' && /^Можно/.test(l.text)) || (l.k === 'rival' && !/не выбран/.test(l.text)));
+      const wait = todo.filter(x => canWait(x.l)), fold = todo.length > 5 && wait.length > 1, now = fold ? todo.filter(x => !canWait(x.l)) : todo;
       const pf = G.partsFix(s), fix = pf.list.length ? `<button class="mfix" data-act="partsfix"${pf.can ? '' : ' disabled'}>${ic('box', 18)}<span class="grow">${pf.n ? 'Дозаказать ' + pf.n + ' шт. за ' + usd(pf.cost) + (pf.keep ? ' и держать запас' : '') : 'Держать запас таких деталей'}<br><span class="dim small">${pf.can ? (pf.n ? 'приедут завтра' : 'едущего хватит') + (pf.keep ? '; дальше склад сам докупает по штуке' : '') : 'не хватает денег'}</span></span></button>` : '';
       const row = ({ l, i }) => `<button class="mline${l.bad ? ' bad' : ''}${isFyi(l) ? ' note' : ''}" data-act="mline" data-id="${i}" data-k="${l.k || 'prob'}">${ic(l.ic, 18)}<span class="grow">${esc(l.k === 'boss' ? 'Ваше личное дело на сегодня: выбрать' : l.text)}</span><span class="dim">›</span></button>${l.k === 'part' ? fix : ''}`;
       return `<h2>${ic('sun')} Утро: ${dayName(s.day)}</h2>${yest}
         ${calm ? `<p class="good">${ic('check', 18)}Спокойное утро: ничего не горит.</p>` : '<p class="dim">Что просит внимания — касание ведёт туда, где это решается.</p>'}
-        ${todo.map(row).join('')}${fyi.length ? `<div class="fyi"><div class="dim small">К сведению</div>${fyi.map(row).join('')}</div>` : ''}
+        ${now.map(row).join('')}${fold ? `<details class="hsec later"><summary>${ic('ticket', 18)}<b>Не срочно</b><span class="dim">${wait.length}</span></summary>${wait.map(row).join('')}</details>` : ''}${fyi.length ? `<div class="fyi"><div class="dim small">К сведению</div>${fyi.map(row).join('')}</div>` : ''}
         ${s.boss ? `<div class="res">${ic('check', 18)}<span class="grow">Личное дело: ${esc(s.boss.title.toLowerCase())}</span></div>` : ''}
         <div class="acts">${btn('close', 'За работу', '', '', false, 'main')}</div>`;
     },
