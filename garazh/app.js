@@ -25,6 +25,10 @@ function lastDone(rule, log) {
   all.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.km ?? -1) - (a.km ?? -1));
   return all[0] || { date: '', km: null };
 }
+const near = left => left < 0 ? ` (${nf(-left)}\u00a0дн.\u00a0назад)` : left > 0 && left <= 30 ? ` (осталось ${left}\u00a0дн.)` : '';
+/* намеченная смена шин: пора, скоро или ещё далеко */
+const seasonOf = t => t.season && !t.name.toLowerCase().includes(SEASON[t.season]) ? SEASON[t.season] : ''; // «Зимние» и так говорит сама за себя
+const swapsOf = (tires, now) => tires.filter(t => !t.on && t.swap).map(t => { const left = days(now, t.swap); return { t, left, lv: left <= 0 ? 'bad' : left <= 30 ? 'soon' : '' }; });
 function status(rule, log, curKm, now) {
   const last = lastDone(rule, log);
   const parts = [], need = [];
@@ -32,7 +36,7 @@ function status(rule, log, curKm, now) {
   const raise = l => { const order = ['none', 'ok', 'soon', 'bad']; if (order.indexOf(l) > order.indexOf(level)) level = l; };
   let nextDate = '', leftKm = null;
   if (rule.km) {
-    if (last.km === null) need.push('пробег прошлой замены');
+    if (last.km === null) need.push('пробег прошлого раза');
     else if (curKm === null) need.push('пробег сейчас');
     else {
       const left = leftKm = last.km + rule.km - curKm;
@@ -44,14 +48,14 @@ function status(rule, log, curKm, now) {
     nextDate = rule.until;
     const left = days(now, nextDate);
     raise(left <= 0 ? 'bad' : left <= 30 ? 'soon' : 'ok');
-    parts.push((left < 0 ? 'срок прошёл ' : left === 0 ? 'срок сегодня, ' : 'действует до ') + ru(nextDate));
+    parts.push((left < 0 ? 'срок прошёл ' : left === 0 ? 'срок сегодня, ' : 'действует до ') + ru(nextDate) + near(left));
   } else if (rule.months) {
-    if (!last.date) need.push('дата прошлого раза');
+    if (!last.date) need.push('дату прошлого раза');
     else {
       nextDate = addMonths(last.date, Math.min(rule.months, 1200));
       const left = days(now, nextDate);
       raise(left <= 0 ? 'bad' : left <= 30 ? 'soon' : 'ok');
-      parts.push((left < 0 ? 'срок прошёл ' : left === 0 ? 'срок сегодня, ' : 'до ') + ru(nextDate));
+      parts.push((left < 0 ? 'срок прошёл ' : left === 0 ? 'срок сегодня, ' : 'до ') + ru(nextDate) + near(left));
     }
   }
   return { level, parts, need, last, nextDate, leftKm };
@@ -80,7 +84,7 @@ function forecast(left, p, now) {
   const d = new Date(when + 'T12:00');
   const n = days(now, when);
   if (n <= 0) return 'при вашем темпе срок мог уже подойти: обновите пробег';
-  if (n < 21) return 'при вашем темпе — примерно через ' + n + ' дн.';
+  if (n < 21) return 'при вашем темпе — примерно через ' + n + '\u00a0дн.';
   return 'при вашем темпе — примерно в ' + MONTHS[d.getMonth()] + (when.slice(0, 4) !== now.slice(0, 4) ? ' ' + when.slice(0, 4) : '');
 }
 
@@ -290,7 +294,15 @@ async function shrink(file, side) {
 }
 
 /* ---------- экран ---------- */
+const opened = new Set(); // какие строки развёрнуты: экран перерисовывается целиком
+document.addEventListener('toggle', e => { const k = e.target.dataset?.key; if (k && e.target.isConnected) opened[e.target.open ? 'add' : 'delete'](k); }, true);
+/* после перерисовки возвращаем фокус на ту же кнопку: иначе с клавиатуры каждый раз начинать сначала */
 function render() {
+  const f = document.activeElement, own = f && f.closest('main') && !f.id && Object.entries(f.dataset)[0];
+  draw();
+  if (own && !f.isConnected) document.querySelector(`main [data-${own[0].replace(/[A-Z]/g, c => '-' + c.toLowerCase())}="${CSS.escape(own[1])}"]`)?.focus({ preventScroll: true });
+}
+function draw() {
   const all = garage();
   const fresh = !demo && all.length === 1 && !S.rules.length && !S.log.length && !S.car.name && S.car.km === null && !S.hood.img;
   $('intro').hidden = !fresh;
@@ -303,7 +315,7 @@ function render() {
   $('carTitle').textContent = S.car.name || 'Моя машина';
   $('cars').hidden = all.length < 2;
   $('cars').innerHTML = all.map((c, i) => {
-    const due = c.rules.some(r => status(r, c.log, c.car.km, today()).level === 'bad');
+    const due = c.rules.some(r => status(r, c.log, c.car.km, today()).level === 'bad') || swapsOf(c.tires, today()).some(x => x.lv === 'bad');
     return `<button data-car="${i}" aria-pressed="${i === S.pos}">${esc(c.car.name || 'Машина ' + (i + 1))}${due ? ' · пора' : ''}</button>`;
   }).join('');
   $('dropCar').hidden = all.length < 2;
@@ -311,16 +323,16 @@ function render() {
   if (document.activeElement !== $('carName')) $('carName').value = S.car.name;
   if (document.activeElement !== $('carKm')) $('carKm').value = S.car.km ?? '';
 
-  const rank = { bad: 0, soon: 1, ok: 2, none: 3 };
+  const rank = { bad: 0, soon: 1, none: 2, ok: 3 };
   const label = { bad: 'пора', soon: 'скоро', ok: 'в порядке', none: 'нет данных' };
   const list = S.rules.map(r => ({ r, s: status(r, S.log, S.car.km, today()) })).sort((a, b) => rank[a.s.level] - rank[b.s.level]);
-  const swaps = S.tires.filter(t => !t.on && t.swap).map(t => { const left = days(today(), t.swap); return { t, left, lv: left <= 0 ? 'bad' : left <= 30 ? 'soon' : '' }; });
+  const swaps = swapsOf(S.tires, today());
   const p = pace(S.log, S.car), cnt = l => list.filter(x => x.s.level === l).length + swaps.filter(x => x.lv === l).length;
   const sumBits = [cnt('bad') ? `<span class="bad">Пора: ${cnt('bad')}</span>` : '', cnt('soon') ? `<span class="soon">Скоро: ${cnt('soon')}</span>` : '', cnt('ok') ? `<span class="ok">В порядке: ${cnt('ok')}</span>` : '', cnt('none') ? `<span class="none">Нет данных: ${cnt('none')}</span>` : ''].filter(Boolean);
   /* когда ничего не пора — говорим это прямо и называем ближайшее дело: по дате срока или по прогнозу из темпа */
   const calm = !cnt('bad') && !cnt('soon') && cnt('ok') > 0;
-  const near = list.filter(x => x.s.level === 'ok').map(x => { const f = foreDate(x.s.leftKm, p); const byKm = f && (!x.s.nextDate || f < x.s.nextDate); return { name: x.r.name, d: byKm ? f : x.s.nextDate, t: byKm ? forecast(x.s.leftKm, p, today()).replace('при вашем темпе — ', '') : 'до ' + ru(x.s.nextDate) }; }).concat(swaps.map(x => ({ name: 'смена шин «' + x.t.name + '»', d: x.t.swap, t: ru(x.t.swap) }))).filter(x => x.d && x.d > today()).sort((a, b) => a.d.localeCompare(b.d))[0];
-  $('sum').innerHTML = calm ? `<span class="ok" style="white-space:normal">Сейчас ничего не пора.</span>${near ? ` Ближайшее: ${esc(near.name)}, ${near.t}.` : ''}${cnt('none') ? ` <span class="none">Нет данных: ${cnt('none')}</span>` : ''}` : sumBits.join(' · ');
+  const next = list.filter(x => x.s.level === 'ok').map(x => { const f = foreDate(x.s.leftKm, p); const byKm = f && (!x.s.nextDate || f < x.s.nextDate); return { name: x.r.name, d: byKm ? f : x.s.nextDate, t: byKm ? forecast(x.s.leftKm, p, today()).replace('при вашем темпе — ', '') : 'до ' + ru(x.s.nextDate) }; }).concat(swaps.map(x => ({ name: 'смена шин «' + x.t.name + '»', d: x.t.swap, t: ru(x.t.swap) }))).filter(x => x.d && x.d > today()).sort((a, b) => a.d.localeCompare(b.d))[0];
+  $('sum').innerHTML = calm ? `<span class="ok" style="white-space:normal">Сейчас ничего не пора.</span>${next ? ` Ближайшее: ${esc(next.name)}, ${next.t}.` : ''}${cnt('none') ? ` <span class="none">Нет данных: ${cnt('none')}</span>` : ''}` : sumBits.join(' ');
   $('sum').hidden = !calm && list.length + swaps.filter(x => x.lv).length < 2;
   const hint = [];
   const kmAge = S.car.kmDate ? days(S.car.kmDate, today()) : null;
@@ -328,24 +340,31 @@ function render() {
   else if (kmAge !== null && kmAge >= 14) hint.push(`Пробег вписан ${ru(S.car.kmDate)}. Обновите его, и сроки посчитаются точнее.`);
   const topKm = S.log.reduce((m, e) => Math.max(m, e.km ?? 0), 0);
   if (S.car.km !== null && S.car.km < topKm) hint.push(`В журнале есть пробег больше: ${nf(topKm)} км. Проверьте, где опечатка.`);
-  else if (p && p.perDay > 0) hint.push(`Ваш темп: около ${nf(Math.round(p.perDay * 30.4 / 10) * 10)} км в месяц, по записям за ${p.span} дн.`);
+  else if (p && p.perDay > 0) hint.push(`Ваш темп: около ${nf(Math.round(p.perDay * 30.4 / 10) * 10)} км в месяц, по записям за ${p.span}\u00a0дн.`);
   $('kmHint').textContent = hint.join(' ');
   $('kmHint').hidden = !hint.length;
   $('tireDue').innerHTML = swaps.filter(x => x.lv).map(({ t, left, lv }) => {
-    return `<div class="card ${lv}"><div class="row"><div><b>Смена шин: ${esc(t.name)}</b><span class="muted">${left < 0 ? 'вы наметили на ' + ru(t.swap) + ', дата прошла' : left === 0 ? 'вы наметили на сегодня' : 'вы наметили на ' + ru(t.swap) + ', осталось ' + left + ' дн.'}</span></div><span class="st ${lv}">${label[lv]}</span></div>
+    return `<div class="card ${lv}"><div class="row"><div><b>Смена шин: ${esc(t.name)}</b><span class="muted">${left < 0 ? 'вы наметили на ' + ru(t.swap) + ', дата прошла' : left === 0 ? 'вы наметили на сегодня' : 'вы наметили на ' + ru(t.swap) + ', осталось ' + left + '\u00a0дн.'}</span></div><span class="st ${lv}">${label[lv]}</span></div>
 <div class="actions"><button class="small" data-puton="${esc(t.id)}">Поставили на машину</button><button class="small" data-tire="${esc(t.id)}">Изменить</button></div></div>`;
   }).join('');
-  $('rules').innerHTML = list.map(({ r, s }) => {
-    const info = [...s.parts, ...(s.need.length ? ['впишите: ' + s.need.join(', ')] : [])];
+  /* то, что в порядке, при длинном списке сворачиваем в строки: сверху остаётся только нужное сейчас */
+  const slim = list.length > 3;
+  $('rules').innerHTML = list.map(({ r, s }, i) => {
+    const info = [...s.parts, ...(s.need.length ? ['впишите ' + s.need.join(' и ')] : [])];
     const fore = s.leftKm === null ? '' : forecast(s.leftKm, p, today());
     if (!r.km && !r.months && !r.until) info.push('впишите срок: км, месяцы или дату');
-    return `<div class="card ${s.level}"><div class="row"><div><b>${esc(r.name)}</b><span class="muted">${esc(info.join(' · '))}</span>${fore ? `<span class="fore">${fore}</span>` : ''}</div><span class="st ${s.level}">${label[s.level]}</span></div>
-<div class="actions"><button class="small" data-done="${esc(r.id)}">Сделано</button><button class="small" data-rule="${esc(r.id)}">Изменить</button></div></div>`;
+    const text = `<span class="muted">${esc(info.join(' · '))}</span>${fore ? `<span class="fore">${fore}</span>` : ''}`;
+    const btns = `<div class="actions"><button class="small" data-done="${esc(r.id)}">Сделано</button><button class="small" data-rule="${esc(r.id)}">Изменить</button></div>`;
+    if (slim && s.level === 'ok') return `${i && list[i - 1].s.level === 'ok' ? '' : '<h3>В порядке</h3>'}<details class="card slim" data-key="${esc(r.id)}"${opened.has(r.id) ? ' open' : ''}><summary><b>${esc(r.name)}</b><span class="muted">${esc(s.parts[0])}</span></summary>${text}${btns}</details>`;
+    return `<div class="card ${s.level}"><div class="row"><div><b>${esc(r.name)}</b>${text}</div><span class="st ${s.level}">${label[s.level]}</span></div>
+${btns}</div>`;
   }).join('');
   $('rulesEmpty').hidden = S.rules.length > 0;
   $('chips').innerHTML = IDEAS.filter(n => !S.rules.some(r => r.name === n)).map(n => `<button data-idea="${esc(n)}">+ ${esc(n)}</button>`).join('');
-  $('chipsHead').hidden = !$('chips').innerHTML;
-  $('ics').hidden = !list.some(x => x.s.nextDate);
+  $('chipsHead').hidden = $('chips').hidden = !$('chips').innerHTML || S.rules.length > 2; // дальше подсказки живут в окне «Новый пункт»
+  $('addRule').classList.toggle('main', !S.rules.length);
+  $('quick').hidden = !S.rules.length && !S.log.length;
+  $('ics').hidden = !calendar().length;
 
   const log = [...S.log].sort((a, b) => b.date.localeCompare(a.date) || (b.km ?? 0) - (a.km ?? 0));
   const sum = (year, fuel) => log.filter(e => (!year || e.date.startsWith(year)) && (!fuel || e.liters !== null)).reduce((a, e) => a + (e.cost || 0), 0);
@@ -394,7 +413,7 @@ ${e.note ? `<p class="muted">${esc(e.note)}</p>` : ''}${pics(e).map(ph => `<img 
   $('parts').innerHTML = S.parts.map(p => `<div class="card"><div class="row"><div><b>${esc(p.name)}</b>${p.code ? `<span class="code">${esc(p.code)}</span>` : ''}${p.note ? `<span class="muted">${esc(p.note)}</span>` : ''}</div><button class="small" data-part="${esc(p.id)}">Изменить</button></div>
 ${p.code ? `<div class="actions"><button class="small" data-copy="${esc(p.code)}">Скопировать артикул</button></div>` : ''}</div>`).join('');
   $('tires').innerHTML = S.tires.map(t => {
-    const run = tireRun(t), bits = [SEASON[t.season], t.size].filter(Boolean);
+    const run = tireRun(t), bits = [seasonOf(t), t.size].filter(Boolean);
     const info = [run ? 'прошли ' + nf(run) + ' км' : '', t.on ? (t.onKm === null || S.car.km === null ? 'впишите пробег машины, чтобы считался пробег комплекта' : '') : t.place ? 'лежат: ' + t.place : '', !t.on && t.swap ? 'наметили поставить ' + ru(t.swap) : ''].filter(Boolean);
     return `<div class="card${t.on ? ' ok' : ''}"><div class="row"><div><b>${esc(t.name)}</b>${bits.length ? `<span>${esc(bits.join(' · '))}</span>` : ''}${info.length ? `<span class="muted">${esc(info.join(' · '))}</span>` : ''}${t.note ? `<span class="muted">${esc(t.note)}</span>` : ''}</div>${t.on ? '<span class="st ok">стоят сейчас</span>' : ''}</div>
 <div class="actions">${t.on ? '' : `<button class="small" data-puton="${esc(t.id)}">Поставили на машину</button>`}<button class="small" data-tire="${esc(t.id)}">Изменить</button></div></div>`;
@@ -437,7 +456,7 @@ function renderReport() {
   const kms = S.log.filter(e => e.km !== null).map(e => e.km), dates = S.log.map(e => e.date).sort();
   const span = dates.length > 1 ? `Записи ведутся с ${ru(dates[0])} по ${ru(dates[dates.length - 1])}${kms.length > 1 && Math.max(...kms) > Math.min(...kms) ? `, пробег в записях от ${nf(Math.min(...kms))} до ${nf(Math.max(...kms))} км` : ''}.` : '';
   const partsHTML = extra && S.parts.length ? `<h3>Расходники, записанные владельцем</h3>${S.parts.map(p => `<div class="rep"><div>${esc(p.name)}</div><div>${esc(p.code) || 'артикул не записан'}${p.note ? `<span class="muted">${esc(p.note)}</span>` : ''}</div></div>`).join('')}` : '';
-  const tiresHTML = extra && S.tires.length ? `<h3>Шины</h3>${S.tires.map(t => `<div class="rep"><div>${esc(t.name)}</div><div>${esc([SEASON[t.season], t.size].filter(Boolean).join(' · ')) || 'без описания'}<span class="muted">${[t.on ? 'стоят сейчас' : '', tireRun(t) ? 'прошли ' + nf(tireRun(t)) + ' км по записям владельца' : ''].filter(Boolean).join(', ')}</span></div></div>`).join('')}` : '';
+  const tiresHTML = extra && S.tires.length ? `<h3>Шины</h3>${S.tires.map(t => `<div class="rep"><div>${esc(t.name)}</div><div>${esc([seasonOf(t), t.size].filter(Boolean).join(' · ')) || 'без описания'}<span class="muted">${[t.on ? 'стоят сейчас' : '', tireRun(t) ? 'прошли ' + nf(tireRun(t)) + ' км по записям владельца' : ''].filter(Boolean).join(', ')}</span></div></div>`).join('')}` : '';
   const works = S.log.filter(e => e.liters === null).sort((a, b) => b.date.localeCompare(a.date) || (b.km ?? 0) - (a.km ?? 0));
   const years = [...new Set(works.map(e => e.date.slice(0, 4)))];
   document.querySelectorAll('[data-rep]').forEach(b => b.setAttribute('aria-pressed', !!b.dataset.rep === repBuyer));
@@ -489,6 +508,7 @@ function editRule(rule, name = '') {
   const r = rule || { id: uid(), name, km: null, months: null, lastKm: null, lastDate: '', until: '' };
   dialog(rule ? 'Пункт' : 'Новый пункт',
     field('За чем следим', 'name', r.name, 'required maxlength="80"') +
+    (rule || name ? '' : `<div class="chips">${IDEAS.filter(n => !S.rules.some(x => x.name === n)).map(n => `<button type="button" data-idea="${esc(n)}">${esc(n)}</button>`).join('')}</div>`) +
     '<p class="muted">Как часто, по вашей сервисной книжке. Заполните то, что подходит.</p><div class="two">' +
     field('Каждые, км', 'km', r.km, NUM) + field('Каждые, месяцев', 'months', r.months, NUM) + '</div>' +
     field('Или действует до даты (полис, техосмотр)', 'until', r.until, 'type="date"') + '<p class="muted">Когда делали в последний раз</p><div class="two">' +
@@ -638,7 +658,7 @@ function offerUndo(text, snap, act) {
   $('toastText').textContent = text;
   $('toast').hidden = false;
   clearTimeout(undoTimer);
-  undoTimer = setTimeout(() => { $('toast').hidden = true; undoSnap = ''; }, snap || act ? 9000 : 2500);
+  undoTimer = setTimeout(() => { $('toast').hidden = true; undoSnap = ''; }, snap || act ? 9000 : Math.max(2500, text.length * 80));
 }
 function dropUndo() { undoSnap = ''; clearTimeout(undoTimer); $('toast').hidden = true; }
 $('undo').onclick = () => {
@@ -652,7 +672,12 @@ $('del').onclick = async () => { if (!await refresh()) { $('dlg').close(); retur
 $('q').oninput = e => { query = e.target.value.trim(); render(); };
 
 /* ---------- действия ---------- */
-function show(id) {
+/* «Назад» на телефоне ведёт к «Что пора», а не закрывает приложение */
+let tabNow = 'due';
+addEventListener('popstate', e => show(e.state?.tab || 'due', true));
+function show(id, back) {
+  if (!back && id !== tabNow) history[tabNow === 'due' || id === 'reportView' ? 'pushState' : 'replaceState']({ tab: id }, '');
+  tabNow = id;
   document.querySelectorAll('[role=tab]').forEach(x => x.setAttribute('aria-selected', x.dataset.tab === id));
   document.querySelectorAll('main section').forEach(s => s.hidden = s.id !== id);
   scrollTo(0, 0);
@@ -665,7 +690,7 @@ document.addEventListener('click', e => {
   const d = b.dataset;
   if (d.done) editLog(null, d.done);
   else if (d.rule) editRule(S.rules.find(r => r.id === d.rule));
-  else if (d.idea) editRule(null, d.idea);
+  else if (d.idea) { if ($('dlg').open) document.querySelector('#dlg [name=name]').value = d.idea; else editRule(null, d.idea); }
   else if (d.log) { const x = S.log.find(x => x.id === d.log); (x.liters !== null ? editFuel : editLog)(x); }
   else if (d.car) { openCar(garage(), +d.car); save(true); }
   else if (d.filter) { filter = d.filter; render(); }
@@ -733,10 +758,10 @@ $('addRule').onclick = () => editRule(null);
 $('addPart').onclick = () => editPart(null);
 $('addTire').onclick = () => editTire(null);
 $('addList').onclick = () => editList(null);
-$('addLog').onclick = () => editLog(null);
-$('addFuel').onclick = () => editFuel(null);
+$('addLog').onclick = $('addLog2').onclick = () => editLog(null);
+$('addFuel').onclick = $('addFuel2').onclick = () => editFuel(null);
 $('report').onclick = () => { show('reportView'); renderReport(); };
-$('repBack').onclick = () => show('log');
+$('repBack').onclick = () => history.back();
 $('repPrint').onclick = () => print();
 $('repCost').onchange = $('repPhoto').onchange = $('repParts').onchange = renderReport;
 $('remindLater').onclick = () => { S.backup.snooze = today(); save(true); };
@@ -761,15 +786,27 @@ function download(name, text, type) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
+/* будущие даты всех машин: сроки по датам и намеченная смена шин. Сроки по пробегу сюда не идут — точной даты у них нет */
+function calendar() {
+  const now = today();
+  return garage().flatMap((c, i, all) => {
+    const car = c.car.name || (all.length > 1 ? 'Машина ' + (i + 1) : 'Машина');
+    return [...c.rules.map(r => ({ id: r.id, d: status(r, c.log, c.car.km, now).nextDate, t: car + ': ' + r.name })),
+      ...swapsOf(c.tires, now).map(({ t }) => ({ id: t.id + '-swap', d: t.swap, t: car + ': поставить шины «' + t.name + '»' }))];
+  }).filter(x => x.d && x.d >= now);
+}
 $('ics').onclick = () => {
   const t = s => s.replace(/[\\;,]/g, '\\$&').replace(/[\r\n]+/g, ' ');
-  const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
-  const events = S.rules.map(r => ({ r, s: status(r, S.log, S.car.km, today()) })).filter(x => x.s.nextDate).map(({ r, s }) => {
-    const d = s.nextDate.replace(/-/g, '');
-    return ['BEGIN:VEVENT', `UID:${r.id}@garazh`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${d}`, `SUMMARY:${t((S.car.name || 'Машина') + ': ' + r.name)}`,
-      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Гараж', 'TRIGGER:-P7D', 'END:VALARM', 'END:VEVENT'].join('\r\n');
-  });
+  const fold = line => { // строка календаря — не длиннее 75 байт
+    const out = [], enc = new TextEncoder(); let cur = '', n = 0;
+    for (const ch of line) { const b = enc.encode(ch).length; if (n + b > 73) { out.push(cur); cur = ''; n = 0; } cur += ch; n += b; }
+    return [...out, cur].join('\r\n ');
+  };
+  const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, ''), list = calendar();
+  const events = list.map(x => ['BEGIN:VEVENT', `UID:${x.id}@garazh`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${x.d.replace(/-/g, '')}`, fold(`SUMMARY:${t(x.t)}`),
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Гараж', 'TRIGGER:-P7D', 'END:VALARM', 'END:VEVENT'].join('\r\n'));
   download('garazh.ics', ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//moyto.ru//garazh//RU', ...events, 'END:VCALENDAR', ''].join('\r\n'), 'text/calendar');
+  offerUndo(`Дат в файле: ${list.length}. Откройте его, и календарь предложит их добавить.`, '');
 };
 /* json в «Поделиться» браузеры не пропускают, поэтому тот же текст уходит как .txt */
 const shareFile = text => new File([text], `garazh-${today()}.json.txt`, { type: 'text/plain' });
@@ -821,6 +858,7 @@ $('wipe').onclick = () => { if (!noDemo() && confirm('Стереть все за
     trouble = err.message === 'новее' ? 'Открылась старая версия Гаража. Обновите страницу, записи целы.' : 'Браузер не даёт хранить записи. Они пропадут, когда вы закроете страницу.';
     alert(err.message === 'новее' ? 'Записи сохранены более новой версией Гаража, а открылась старая. Обновите страницу. Пока она не обновится, записи не показываются и не меняются.' : 'Браузер не даёт хранить данные (возможно, приватный режим). Записи пропадут после закрытия.');
   }
+  if (history.state?.tab && history.state.tab !== 'reportView') show(history.state.tab, true);
   render();
   navigator.storage?.persist?.().catch(() => {});
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

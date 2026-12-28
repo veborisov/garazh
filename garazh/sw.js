@@ -1,6 +1,6 @@
 /* Сеть вперёд, без сети — из кэша. */
-const C = 'garazh-app-11';
-const FILES = ['./', 'app.js?v=2.1', 'manifest.webmanifest', 'fonts/manrope-cyrillic.woff2', 'fonts/manrope-latin.woff2', 'fonts/unbounded-cyrillic.woff2', 'fonts/unbounded-latin.woff2'];
+const C = 'garazh-app-12';
+const FILES = ['./', 'app.js?v=2.2', 'manifest.webmanifest', 'fonts/manrope-cyrillic.woff2', 'fonts/manrope-latin.woff2', 'fonts/unbounded-cyrillic.woff2', 'fonts/unbounded-latin.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('garazh-app-') && k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
