@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.43';
+  const VERSION = '0.44';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -1657,8 +1657,67 @@
         { label: () => 'Пропустить', run(s) { note(s, 'Ярмарку бизнеса пропустили.'); } },
       ],
     },
+    // Круг B4: события из ideas_night.md (№ 17, 16, 9, 22) — у каждого ответа своя цена.
+    squabble: {
+      img: 'store', ic: 'box', title: 'Спор на складе', def: 1, need: s => s.staff.length >= 2,
+      init(s, d) {
+        const sum = p => p.atm + p.pos + p.net;
+        const a = s.staff.find(x => x.id === d.tech), o = s.staff.filter(x => x !== a), b = o.length ? pick(s, o) : a;
+        const hi = sum(a) >= sum(b) ? a : b, lo = hi === a ? b : a;
+        d.tech = hi.id; d.other = lo.id;
+      },
+      text: (d, s) => who(s, d) + ' и ' + who2(s, d) + ' не поделили последнюю деталь и фургон с исправной печкой.',
+      opts: [
+        { label: (d, s) => 'Встать на сторону опытного. ' + who(s, d) + ': настрой +6, ' + who2(s, d) + ': −10', run(s, d) { tweak(s, d, 6, 0); tweak(s, { tech: d.other }, -10, 0); note(s, 'Спор на складе решили в пользу опытного (' + who(s, d) + '). ' + who2(s, d) + ': обида.'); } },
+        { label: () => 'Бросить монетку: обоим настрой −3', run(s, d) { tweak(s, d, -3, 0); tweak(s, { tech: d.other }, -3, 0); note(s, 'Спор на складе решила монетка: недовольны оба.'); } },
+        { label: () => 'Обед на всех и правила на доске: $90, обоим настрой +4, полдня потеряно (оба устанут)', run(s, d) { if (s.cash < 90) return 'Не хватает денег'; money(s, -90); tweak(s, d, 4, 8); tweak(s, { tech: d.other }, 4, 8); note(s, 'Спор на складе: обед на всех и правила на доске, $90.', 'good'); } },
+      ],
+    },
+    moonlight: {
+      img: 'lead', ic: 'wrench', title: 'Своя подработка', def: 1,
+      text: (d, s) => who(s, d) + ' по выходным чинит кассы знакомым. Клиенты не ваши, но рядом.',
+      opts: [
+        { label: () => 'Запретить: настрой −12', run(s, d) { tweak(s, d, -12, 0); note(s, who(s, d) + ': подработку запретили. Обида.', 'bad'); } },
+        { label: () => 'Разрешить: настрой +6, без выходных устанет, может выйти боком', run(s, d) { tweak(s, d, 6, 10); s.later.push({ day: s.day + 10, p: 0.4, rep: -2, text: 'Подработка мастера вышла боком: его знакомый ругает фирму. Репутация −2' }); note(s, who(s, d) + ': подработку разрешили.'); } },
+        { label: () => 'Забрать этих клиентов в фирму: $200 мастеру, завтра +3 заявки', run(s, d) { if (s.cash < 200) return 'Не хватает денег'; money(s, -200); s.leads += 3; note(s, who(s, d) + ' привёл своих знакомых в фирму: $200 ему, завтра больше звонков.', 'good'); } },
+      ],
+    },
+    dinner: {
+      img: 'cl_diner', ic: 'pos', title: 'Аншлаг в стейкхаусе', def: 2,
+      text: () => 'Вечер, полный зал, и в стейкхаусе встали все кассы. Просят приехать сию минуту.',
+      opts: [
+        { label: (d, s) => 'Бросить всё и ехать: +$600, ' + who(s, d) + ' сильно устанет', run(s, d) { money(s, 600); tweak(s, d, 0, 28); addRep(s, 1); note(s, 'Стейкхаус спасён посреди ужина (' + who(s, d) + '): +$600, репутация +1.', 'good'); } },
+        { label: () => 'Вести по телефону: +$150, как повезёт (репутация +2 или −4)', run(s) { money(s, 150); if (rnd(s) < 0.5) { addRep(s, 2); note(s, 'Кассы стейкхауса подняли по телефону: +$150, репутация +2.', 'good'); } else { addRep(s, -4); note(s, 'По телефону кассы стейкхауса не поднялись, вечер сорван: +$150, репутация −4.', 'bad'); } } },
+        { label: () => 'Отказать: репутация −2', run(s) { addRep(s, -2); note(s, 'Стейкхаусу отказали в срочном выезде: репутация −2.'); } },
+      ],
+    },
+    snow: {
+      img: 'wx_snow', ic: 'snow', title: 'Снегопад', def: 1, need: s => seasonOf(s.day).id === 'winter' && s.tickets.some(t => t.miles >= 20),
+      text: (d, s) => 'Утром I-90 стоит. Дальних заявок: ' + s.tickets.filter(t => t.miles >= 20).length + ', клиенты ждут.',
+      opts: [
+        { label: () => 'Ехать всем как есть: все устанут, репутация +2', run(s) { for (const p of s.staff) p.fatigue = clamp(p.fatigue + 12, 0, 100); addRep(s, 2); note(s, 'В снегопад выехали все: люди вымотались, клиенты оценили. Репутация +2.', 'good'); } },
+        { label: () => 'Только по городу: дальним заявкам срок +1 день, репутация −2', run(s) { for (const t of s.tickets) if (t.miles >= 20) t.due += 1; addRep(s, -2); note(s, 'В снегопад работали только по городу: дальние заявки сдвинуты на день, репутация −2.'); } },
+        { label: (d, s) => 'Зимняя резина сегодня же: $' + 90 * s.vans + ' за все фургоны, устанут немного', run(s) { const c = 90 * s.vans; if (s.cash < c) return 'Не хватает денег'; money(s, -c); for (const p of s.staff) p.fatigue = clamp(p.fatigue + 3, 0, 100); note(s, 'Фургоны переобули в зимнюю резину: $' + c + '.'); } },
+      ],
+    },
+    oldatm: {
+      img: 'cl_bank', ic: 'atm', title: 'Старый банкомат', def: 2,
+      need: s => s.rep >= 30 && liveClients(s).some(c => c.dev === 'ATM' && !((s.clients || {})[c.name] || {}).away),
+      init(s, d) { const l = liveClients(s).filter(c => c.dev === 'ATM' && !((s.clients || {})[c.name] || {}).away); d.client = (l.length ? pick(s, l) : CLIENTS.find(c => c.dev === 'ATM')).name; },
+      text: d => (d.client || 'Клиент') + ': умоляют оживить музейную модель, на которую деталей давно нет.',
+      opts: [
+        { label: () => 'Взяться: заявка на $900, очень сложная (★★★★), срок 4 дня', run(s, d) {
+          const c = CLIENTS.find(x => x.name === d.client) || liveClients(s)[0];
+          s.tickets.push({ id: ++s.nextId, client: c.name, miles: c.miles, dev: 'ATM', fault: 'Музейный банкомат без деталей', skill: 'atm', diff: 4, hours: 3, left: null, pay: 900, part: null, cert: false, due: s.day + 3, tech: null, contract: null, zone: c.zone || zoneByMiles(c.miles) });
+          note(s, c.name + ': взялись оживить старый банкомат. $900, если получится в срок.');
+        } },
+        { label: () => 'Уговорить на замену: +$200, репутация −1', run(s) { money(s, 200); addRep(s, -1); note(s, 'Клиента уговорили заменить старый банкомат: +$200 за совет, репутация −1.'); } },
+        { label: () => 'Отказаться', run(s) { note(s, 'От музейного банкомата отказались.'); } },
+      ],
+    },
   };
   const who = (s, d) => { const p = s.staff.find(x => x.id === d.tech); return p ? p.name : 'Мастер'; };
+  const who2 = (s, d) => who(s, { tech: d.other });
   const addRep = (s, v) => { s.rep = clamp(s.rep + v, 0, 100); };
   function tweak(s, d, morale, fatigue) {
     const p = s.staff.find(x => x.id === d.tech);
