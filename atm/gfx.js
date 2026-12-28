@@ -228,6 +228,7 @@
     mall: 'B208e c3122 c7122 c3422 c7422 c3722 c7722 k5b23 W20 W90',
     park: 'w306 w396 w1216 wa216 w21 w91 w28 w98 G5128 G248 g3a14 g8a14 r502 y142 nb42 p592',
     factory: 't06c8 g9026 d0442 d5432 y1822 y5822 k8a34',
+    br: 'o03c2 t05c9 W1757 G185 G1a5 G1c5 c8733 kab23 y4052',
     hq0: 'g03e2 G05e t06e8 W2757 G285 G2a5 G2c5 y9142 kb925',
     hq1: 'd02e2 e04ea c1622 c5622 c9622 c1a22 c9a22 t5a34 y3083 k41 k61 k81',
     hq2: 'B03ib c1522 c4522 c7522 ca522 cd522 c1922 c4922 cd922 k7a44 y2093 W03i',
@@ -252,7 +253,9 @@
   const SECTOR = { center: [60, 130], east: [0, 50], parma: [190, 260], lake: [150, 172], akron: [300, 335] };
   const ZCOL = { center: [58, 66, 80], east: [50, 80, 62], parma: [60, 92, 58], lake: [54, 92, 90], akron: [94, 78, 58] };
   const ZANCHOR = { center: [86, 44], east: [120, 56], parma: [68, 88], lake: [28, 50], akron: [130, 104] };
-  const ZLABEL = { center: [84, 27], east: [141, 78], parma: [34, 97], lake: [26, 68], akron: [146, 93] };
+  const ZLABEL = { center: [84, 27], east: [141, 78], parma: [34, 97], lake: [26, 68], akron: [149, 95] };
+  // Мастерская в Акроне и два её клиента стоят на своих местах: по милям они легли бы друг на друга.
+  const SPOT = { 'Summit Mall Kiosks': [121, 96], 'Portage Lakes Credit Union': [101, 101] }, BR = [153, 113];
   const CONTRACT_KIND = { gas: 'gas', super: 'shop', bank: 'bank' };
   const ROOMS = [['garage', 'Гараж'], ['crew', 'Комната мастеров'], ['store', 'Склад'], ['disp', 'Диспетчер'], ['lab', 'Стенд'], ['class', 'Учёба']];
 
@@ -263,7 +266,11 @@
     ROOMS.forEach(([k], i) => { rooms[k] = { x: (i % 3) * rw, y: mapH + roof + Math.floor(i / 3) * rh, w: i % 3 === 2 ? W - 2 * rw : rw, h: rh }; });
     const L = { W, u, mapH, roof, hq, rooms, H: mapH + roof + 2 * rh + 2 };
     // Место клиента: расстояние от базы растёт с милями (по корню, иначе Сандаски не влезет), угол постоянный.
+    L.br = { x: Math.round(BR[0] * u), y: Math.round(BR[1] * u) };
+    L.home = p => p && p.at ? L.br : hq;
     L.pos = t => {
+      const sp = SPOT[t.client];
+      if (sp) return { x: Math.round(sp[0] * u), y: Math.round(sp[1] * u) };
       let a = ANGLE[t.client];
       if (a == null) { const sec = SECTOR[t.zone] || SECTOR.center; a = sec[0] + strHash(t.client + '#' + (t.id || t.tid)) % (sec[1] - sec[0] + 1); }
       const r = 10.5 * Math.sqrt(t.miles) * u, rad = a * Math.PI / 180;
@@ -309,6 +316,7 @@
     // дороги от базы к клиентам
     ctx.fillStyle = winter ? '#4a5565' : '#28313d';
     for (const cl of G.CLIENTS) {
+      if (cl.branch) continue;
       const p = L.pos({ client: cl.name, miles: cl.miles, zone: cl.zone });
       const n = Math.max(Math.abs(p.x - L.hq.x), Math.abs(p.y - L.hq.y));
       for (let i = 0; i <= n; i++) ctx.fillRect(Math.round(L.hq.x + (p.x - L.hq.x) * i / n), Math.round(L.hq.y + (p.y - L.hq.y) * i / n), 2, 2);
@@ -323,7 +331,7 @@
       ctx.fillStyle = tc[0]; ctx.fillRect(x, y, 3, 3); ctx.fillStyle = tc[1]; ctx.fillRect(x, y, 2, 2); ctx.fillStyle = PAL.T; ctx.fillRect(x + 1, y + 3, 1, 1);
     }
     for (const cl of G.CLIENTS) {
-      if (cl.late) continue;   // пришедших позже рисует drawScene: они есть не в каждой партии
+      if (cl.late || cl.branch) continue;   // пришедших позже рисует drawScene: они есть не в каждой партии
       const p = L.pos({ client: cl.name, miles: cl.miles, zone: cl.zone });
       put(ctx, SPR[cl.kind], p.x - 6, p.y - 14);
     }
@@ -348,6 +356,9 @@
       else if (st.st === 'job' || st.st === 'pm') {
         const t = st.place || s.tickets.find(x => x.id === st.ticket), q = L.pos(t), key = q.x + ':' + q.y, n = at[key] = (at[key] || 0) + 1;
         out.push({ p, x: st.place ? Math.max(2, q.x - 17 - (n - 1) * 8) : Math.min(L.W - 10, q.x + 7 + (n - 1) * 8), y: q.y - 13, pose: 'work', where: 'map', zone: t.zone });
+      } else if (p.at && s.branch) {   // свободные мастера мастерской стоят у неё на карте
+        const n = at.br = (at.br || 0) + 1;
+        out.push({ p, x: Math.min(L.W - 10, L.br.x - 17 + (n - 1) * 8), y: L.br.y - 10, pose: 'stand', where: 'map', zone: 'akron' });
       } else room(st.st === 'novan' ? 'crew' : 'garage', p, 'stand', st.st === 'novan' ? 22 : L.rooms.garage.w - 12, st.st === 'novan' ? 10 : -10);
     }
     return out;
@@ -441,9 +452,9 @@
     for (const p of snap.staff) {
       const trips = rep.trips.filter(t => t.tech === p.id && t.res !== 'part');
       if (!trips.length) continue;
-      const pts = [{ x: L.hq.x, y: L.hq.y }];
+      const h = L.home(p), pts = [{ x: h.x, y: h.y }];
       for (const t of trips) { const q = L.pos(t); pts.push({ x: q.x, y: q.y, stop: t }); }
-      pts.push({ x: L.hq.x, y: L.hq.y });
+      pts.push({ x: h.x, y: h.y });
       const cum = [0];
       for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y) + (pts[i].stop ? 14 : 0));
       const total = cum[cum.length - 1];
@@ -456,7 +467,7 @@
   function drawAnim(ctx, L, anim) {
     for (const v of anim.vans) {
       const d = anim.u * v.total;
-      let x = L.hq.x, y = L.hq.y, dir = 1;
+      let x = v.pts[0].x, y = v.pts[0].y, dir = 1;
       for (let i = 1; i < v.pts.length; i++) {
         const a = v.pts[i - 1], b = v.pts[i], wait = b.stop ? 14 : 0, seg = v.cum[i] - v.cum[i - 1] - wait;
         if (d >= v.cum[i]) { x = b.x; y = b.y; continue; }
@@ -506,6 +517,7 @@
     ctx.fillStyle = PAL.y;
     for (const c of G.CLIENTS) { if (!G.clientOn(s, c)) continue; const q = cpos(L, c); ctx.fillRect(q.x - 3, q.y - 5, 1, 2); ctx.fillRect(q.x + 2, q.y - 5, 1, 2); }
     ctx.fillRect(L.hq.x - 4, L.hq.y - 6, 1, 2); ctx.fillRect(L.hq.x + 3, L.hq.y - 6, 1, 2);
+    if (s.branch) ctx.fillRect(L.br.x + 2, L.br.y - 6, 2, 2);
   }
 
   function drawScene(ctx, L, s, f, anim) {
@@ -518,8 +530,23 @@
     const extra = (anim ? anim.vans.flatMap(v => v.pts.filter(p => p.stop).map(p => p.stop)) : []).concat(s.tickets);
     for (const t of extra) if (t.contract && !G.CLIENTS.some(c => c.name === t.client)) { const q = L.pos(t); put(ctx, SPR[CONTRACT_KIND[t.contract] || 'factory'], q.x - 6, q.y - 14); }
     // клиенты, пришедшие позже; тот, кто ещё только просится, стоит полупрозрачным
+    // мастерская в Акроне: дороги к соседям и само здание; пока её только предлагают — мерцает
+    if (s.branch || s.branchTold) {
+      const b = L.br;
+      if (s.branch) {
+        ctx.fillStyle = G.seasonOf(s.day).id === 'winter' ? '#4a5565' : '#28313d';
+        for (const c of G.CLIENTS) {
+          if (c.zone !== 'akron' || !G.clientOn(s, c)) continue;
+          const q = cpos(L, c), n = Math.max(Math.abs(q.x - b.x), Math.abs(q.y - b.y));
+          for (let i = 0; i <= n; i += 2) ctx.fillRect(Math.round(b.x + (q.x - b.x) * i / n), Math.round(b.y + (q.y - b.y) * i / n), 2, 2);
+        }
+      } else ctx.globalAlpha = f % 4 < 2 ? 0.35 : 0.6;
+      put(ctx, SPR.br, b.x - 6, b.y - 14);
+      ctx.globalAlpha = 1;
+      if (s.branch) { ctx.fillStyle = PAL.y; ctx.fillRect(b.x - 2, b.y + 1, 5, 1); }
+    }
     for (const c of G.CLIENTS) {
-      if (!c.late) continue;
+      if (!c.late && !c.branch) continue;
       const on = G.clientOn(s, c), ask = !on && s.leadOffer && s.leadOffer.name === c.name;
       if (!on && !ask) continue;
       const q = cpos(L, c);

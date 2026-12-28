@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.23';
+  const VERSION = '0.24';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -46,10 +46,13 @@
     { name: 'Ridge Road Pharmacy',   dev: 'POS', miles: 16, zone: 'parma', kind: 'pharmacy', slot: 2, late: 40 },
     { name: 'Vermilion Harbor Diner', dev: 'POS', miles: 44, zone: 'lake', kind: 'diner', slot: 2, late: 60 },
     { name: 'Canton Savings Bank',   dev: 'ATM', miles: 28, zone: 'akron', kind: 'bank', slot: 1, late: 78 },
+    // Эти двое звонят, только пока открыта мастерская в Акроне (s.branch).
+    { name: 'Summit Mall Kiosks',    dev: 'POS', miles: 36, zone: 'akron', kind: 'mall', slot: 2, branch: true },
+    { name: 'Portage Lakes Credit Union', dev: 'ATM', miles: 43, zone: 'akron', kind: 'bank', slot: 2, branch: true },
   ];
   // Новый клиент: ждёт ответа WAIT дней, после ответа следующий не раньше чем через AGAIN; CALLS — сколько заявок в день добавляет.
   const LEAD = { FROM: 12, WAIT: 4, AGAIN: 15, CALLS: 0.4, TRUST: 60, PROBE: 10, PAY: 0.1, REP: 2, STAY: 10 };   // PROBE — испытательный срок: сроки строже, платит больше, просрочка — уходит
-  const clientOn = (s, c) => !c.late || (s.joined || []).includes(c.name);
+  const clientOn = (s, c) => c.branch ? !!s.branch : !c.late || (s.joined || []).includes(c.name);
   const liveClients = s => CLIENTS.filter(c => clientOn(s, c));
 
   // Районы: где клиент стоит на схеме. Вторая заявка мастера в том же районе — «по пути»: дорога короче (RULES.NEAR).
@@ -245,7 +248,7 @@
       goal: null, goalOffer: null, goalNext: RULES.GOAL_FROM, goalsDone: 0,
       project: null, projOffer: null, projNext: PROJ.FROM,
       rival: null, rivalNext: RIVAL.FROM,
-      joined: [], leadOffer: null, leadNext: LEAD.FROM,
+      joined: [], leadOffer: null, leadNext: LEAD.FROM, branch: null,
     };
     const first = makePerson(s, 8);
     for (const k in SKILLS) first[k] = Math.max(first[k], 32);   // первый мастер — опытный: простые заявки ему по силам
@@ -460,8 +463,75 @@
     if (probe) s.tickets[s.tickets.length - 1].probe = true;
   }
 
+  // ---------- Мастерская в Акроне: вторая база. Мастер оттуда ездит по Акрону за минуты, а в Кливленд — через весь путь. ----------
+  // Вместе с ней в Акроне появляются два клиента и свой поток заявок; мест в фирме становится больше.
+  const BRANCH = { zone: 'akron', name: 'Мастерская в Акроне', cost: 5000, rent: 400, rep: 45, staff: 3, local: 4, far: 35, calls: 1.2, seats: 2, max: 4, from: 15 };
+  const inBranch = (s, p) => !!(s.branch && p && p.at === BRANCH.zone);
+  const milesFor = (s, tech, t) => !inBranch(s, tech) ? t.miles : t.zone === BRANCH.zone ? BRANCH.local : t.miles + BRANCH.far;
+  const seats = s => OFFICES[s.office].staff + (s.branch ? BRANCH.seats : 0);
+  function branchBlock(s) {
+    if (s.day < BRANCH.from) return 'откроется с ' + Math.ceil(BRANCH.from / 5) + '-й недели';
+    if (s.rep < BRANCH.rep) return 'нужна репутация ' + BRANCH.rep;
+    if (s.staff.length < BRANCH.staff) return 'нужно мастеров: ' + BRANCH.staff;
+    return null;
+  }
+  function branchOpen(s) {
+    if (s.branch) return 'Мастерская уже открыта';
+    const why = branchBlock(s);
+    if (why) return why[0].toUpperCase() + why.slice(1);
+    if (s.cash < BRANCH.cost) return 'Не хватает денег';
+    money(s, -BRANCH.cost);
+    s.branch = { day: s.day };
+    for (const c of CLIENTS) if (c.branch) { clientOf(s, c.name); spawnTicket(s, null, c); }
+    note(s, 'Открыта мастерская в Акроне. Переведите туда мастера: по Акрону он ездит за ' + BRANCH.local + ' мили, а не за сорок.', 'good');
+    return null;
+  }
+  // Закрыть: аренда уходит, люди возвращаются в Кливленд, клиенты мастерской перестают звонить.
+  function branchClose(s) {
+    if (!s.branch) return 'Мастерской нет';
+    if (s.staff.length > OFFICES[s.office].staff) return 'Сначала найдите место людям: в ' + OFFICES[s.office].name.toLowerCase() + ' мест ' + OFFICES[s.office].staff;
+    for (const p of s.staff) delete p.at;
+    const mine = new Set(CLIENTS.filter(c => c.branch).map(c => c.name));
+    for (const t of s.tickets.filter(t => mine.has(t.client))) { const o = s.staff.find(p => p.id === t.tech); if (o) o.queue = o.queue.filter(x => x !== t.id); }
+    s.tickets = s.tickets.filter(t => !mine.has(t.client));
+    s.branch = null;
+    note(s, 'Мастерская в Акроне закрыта.');
+    return null;
+  }
+  // Перевести мастера в Акрон или вернуть. Пара в разных городах не ездит.
+  function branchMove(s, id) {
+    const p = s.staff.find(x => x.id === id);
+    if (!p) return 'Нет такого мастера';
+    if (!s.branch) return 'Мастерская в Акроне не открыта';
+    if (p.at) delete p.at;
+    else {
+      if (s.staff.filter(x => x.at).length >= BRANCH.max) return 'В мастерской только ' + BRANCH.max + ' места';
+      p.at = BRANCH.zone;
+    }
+    if (p.with) delete p.with;
+    for (const h of s.staff) if (h.with === p.id) delete h.with;
+    pairSync(s);
+    delete p.pm;
+    // неначатые заявки снимаются: с новой базы дорога к ним другая, раздайте заново
+    p.queue = p.queue.filter(q => { const t = s.tickets.find(x => x.id === q); if (t && t.left == null) { t.tech = null; delete t.remote; delete t.field; return false; } return true; });
+    return null;
+  }
+  // Для экрана: условия, цена, кто там, сколько заявок в Акроне и сколько дороги экономит.
+  function branchView(s) {
+    const zt = s.tickets.filter(t => t.zone === BRANCH.zone), gps = s.upgrades.gps ? 0.66 : 1;
+    const h = m => Math.round((m / 30 * gps + 0.25) * 10) / 10;
+    return {
+      open: !!s.branch, block: s.branch ? null : branchBlock(s), cost: BRANCH.cost, rent: BRANCH.rent, rep: BRANCH.rep, staff: BRANCH.staff, from: BRANCH.from,
+      enough: s.cash >= BRANCH.cost, seats: BRANCH.seats, max: BRANCH.max, local: BRANCH.local, far: BRANCH.far, perWeek: Math.round(BRANCH.calls * 5),
+      people: s.staff.filter(p => inBranch(s, p)).map(p => p.id), tickets: zt.length, free: zt.filter(t => !t.tech).length,
+      clients: CLIENTS.filter(c => c.branch).map(c => ({ name: c.name, kind: c.kind, dev: c.dev })),
+      roadNow: h(39), roadLocal: h(BRANCH.local), roadBack: h(10 + BRANCH.far),
+      canClose: !!s.branch && s.staff.length <= OFFICES[s.office].staff, homeSeats: OFFICES[s.office].staff,
+    };
+  }
+
   // near — мастер уже едет в этот район по другой заявке: дорога общая.
-  const travelHours = (s, t, near) => (t.miles / 30) * (s.upgrades.gps ? 0.66 : 1) * (near ? RULES.NEAR : 1) * wxOf(s).road + 0.25;
+  const travelHours = (s, t, near, tech) => (milesFor(s, tech, t) / 30) * (s.upgrades.gps ? 0.66 : 1) * (near ? RULES.NEAR : 1) * wxOf(s).road + 0.25;
   // «По пути»: в очереди мастера раньше этой заявки уже есть заявка того же района.
   function isNear(s, tech, t) {
     for (const id of tech.queue) {
@@ -481,7 +551,7 @@
   function jobHours(s, tech, t, near, remote) {
     const speed = 1.35 - tech[t.skill] / 140;
     if (remote == null) remote = isRemote(s, tech, t);
-    return (remote ? 0 : travelHours(s, t, near == null ? isNear(s, tech, t) : near) * (tr(tech).road || 1)) + t.hours * perkWork(tech, t) * speed * (tr(tech).work || 1) * md(t).work * (tech.mate ? PAIR.WORK : 1);
+    return (remote ? 0 : travelHours(s, t, near == null ? isNear(s, tech, t) : near, tech) * (tr(tech).road || 1)) + t.hours * perkWork(tech, t) * speed * (tr(tech).work || 1) * md(t).work * (tech.mate ? PAIR.WORK : 1);
   }
 
   const queuedHours = (s, tech) => tech.queue.reduce((sum, id) => {
@@ -503,7 +573,7 @@
       if (!busy(h) && !busy(m) && m.van && !m.mate) m.mate = h.id;
     }
   }
-  const pairTargets = (s, h) => s.staff.filter(m => m !== h && !m.with && m.van && !s.staff.some(x => x !== h && x.with === m.id))
+  const pairTargets = (s, h) => s.staff.filter(m => m !== h && !m.with && m.van && !m.at === !h.at && !s.staff.some(x => x !== h && x.with === m.id))
     .map(m => ({ id: m.id, name: m.name, top: Math.round(Math.max(...Object.keys(SKILLS).map(k => m[k]))) }));
   function pairSet(s, helperId, mentorId) {
     const h = s.staff.find(x => x.id === helperId);
@@ -532,7 +602,7 @@
   function pmHours(s, tech, pl, near) {
     if (!pl) return 0;
     if (near == null) near = tech.queue.some(id => { const q = s.tickets.find(x => x.id === id); return q && q.zone === pl.zone; });
-    return travelHours(s, pl, near) * (tr(tech).road || 1) + PM.HOURS * (tr(tech).work || 1);
+    return travelHours(s, pl, near, tech) * (tr(tech).road || 1) + PM.HOURS * (tr(tech).work || 1);
   }
   // Сколько дней ещё нельзя: клиента осматривают не чаще раза в две недели, контракт — пока действует прошлый осмотр.
   function pmWait(s, pl) {
@@ -846,6 +916,7 @@
         if (c < 0.45) continue;
         let score = c - queuedHours(s, p) / 40 + (isNear(s, p, t) ? 0.08 : 0);   // по пути — чуть охотнее
         if (O.min && hot(t) && c >= O.min) score = 2 - p[t.skill] / 100 - queuedHours(s, p) / 40;   // учим: несрочное — тому, у кого навык ниже
+        if (s.branch) score -= travelHours(s, t, false, p) / 8;   // две базы: заявка идёт тому, кому ближе
         if (score > bestScore) { bestScore = score; best = p; }
       }
       if (best) assign(s, t.id, best.id);
@@ -909,7 +980,7 @@
   function hire(s, id) {
     const i = s.market.findIndex(p => p.id === id);
     if (i < 0) return 'Кандидат уже ушёл';
-    if (s.staff.length >= OFFICES[s.office].staff) return 'Нет места: нужен офис побольше';
+    if (s.staff.length >= seats(s)) return 'Нет места: нужен офис побольше';
     const fee = 400;
     if (s.cash < fee) return 'Не хватает денег';
     money(s, -fee);
@@ -1208,7 +1279,7 @@
     let income = 0;
     for (const id of s.contracts) { const w = CONTRACTS.find(c => c.id === id).weekly; income += w; money(s, w); }
     const salaries = s.staff.reduce((a, p) => a + p.salary, 0);
-    let fixed = OFFICES[s.office].rent + s.vans * RULES.VAN_WEEKLY;
+    let fixed = OFFICES[s.office].rent + s.vans * RULES.VAN_WEEKLY + (s.branch ? BRANCH.rent : 0);
     for (const k in s.upgrades) fixed += UPGRADES[k].weekly;
     const interest = Math.round(s.loan * 0.01);
     money(s, -(salaries + fixed + interest));
@@ -1434,7 +1505,7 @@
     return null;
   }
 
-  const weeklyCosts = s => s.staff.reduce((a, p) => a + p.salary, 0) + OFFICES[s.office].rent + s.vans * RULES.VAN_WEEKLY +
+  const weeklyCosts = s => s.staff.reduce((a, p) => a + p.salary, 0) + OFFICES[s.office].rent + s.vans * RULES.VAN_WEEKLY + (s.branch ? BRANCH.rent : 0) +
     Object.keys(s.upgrades).reduce((a, k) => a + UPGRADES[k].weekly, 0) + Math.round(s.loan * 0.01);
 
   // Где мастер и чем занят: для схемы.
@@ -1502,7 +1573,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     const costs = weeklyCosts(s), income = s.contracts.reduce((a, id) => a + CONTRACTS.find(c => c.id === id).weekly, 0);
     return {
       cash: s.cash, limit: RULES.DEBT_LIMIT, room: s.cash - RULES.DEBT_LIMIT, daysToPay: 5 - ((s.day - 1) % 5) - 1,
-      costs, salaries, rent: OFFICES[s.office].rent, vans: s.vans * RULES.VAN_WEEKLY, upgrades, interest: Math.round(s.loan * 0.01),
+      costs, salaries, rent: OFFICES[s.office].rent + (s.branch ? BRANCH.rent : 0), vans: s.vans * RULES.VAN_WEEKLY, upgrades, interest: Math.round(s.loan * 0.01),
       contracts: income, after: s.cash + income - costs, enough: s.cash + income >= costs, loan: s.loan, fine: RULES.FINE,
       winCash: RULES.WIN_CASH, worth: s.cash - s.loan,
     };
@@ -1602,6 +1673,8 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     else if (pv.project && pv.ok) out.push({ k: 'proj', ic: 'wrench', text: 'Большой заказ: осталось ' + pv.left + ' ч, ' + pv.daysLeft + ' дн. — успеваете', tab: 'proj' });
     { const lv = leadView(s); if (lv.offer) out.push({ k: 'lead', ic: 'heart', text: 'Новый клиент: ' + lv.offer.name + ' просит взять его — ответить за ' + lv.offer.wait + ' дн.', tab: 'lead' }); }
     { const rv = rivalView(s); if (rv.active) out.push({ k: 'rival', ic: 'rival', text: '«' + rv.name + '» в районе ' + rv.zoneName + ', ещё ' + rv.left + ' дн.: ' + (rv.def ? rv.defTitle.toLowerCase() : 'ответ не выбран'), tab: 'rival', bad: !rv.def }); }
+    if (!s.branch && s.branchTold && s.day - s.branchTold < 3) out.push({ k: 'branch', ic: 'firm', text: 'Можно открыть мастерскую в Акроне: $' + BRANCH.cost, tab: 'branch' });
+    if (s.branch) { const bv = branchView(s); if (!bv.people.length) out.push({ k: 'branch', ic: 'firm', text: 'В мастерской в Акроне никого нет' + (bv.tickets ? ', а заявок там ' + bv.tickets : ''), tab: 'branch' }); }
     for (const w of perkWaiting(s)) out.push({ k: 'perk', ic: 'medal', text: w.name + ': выбрать специализацию', tab: 'perk', tech: w.id });
     if (!s.boss) out.push({ k: 'boss', ic: 'rep', text: 'Личное дело начальника не выбрано', tab: 'boss' });
     return out;
@@ -1644,6 +1717,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     if (d.report && !d.report.why) Object.assign(d.report, { why: { ok: 0, fail: 0, late: 0 }, gas: 0, jobs: 0, fines: 0 });
     if (d.staff.every(p => p.van == null)) d.staff.forEach((p, i) => { p.van = i < d.vans; });
     for (const p of d.staff.concat(d.market || [])) if (p.van == null) p.van = false;
+    if (d.branch === undefined) d.branch = null;
     if (!Array.isArray(d.fleet)) { fleetSync(d); d.fleet.forEach((v, i) => { v.wear = Math.min(50, 20 + i * 8); }); }   // фургоны старых партий уже поездили
     if (from === '0.1' || from === '0.2') d.tutOffer = true;   // обучения в этих версиях не было
     d.v = VERSION;
@@ -1735,6 +1809,11 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
       let k = CONTRACTS.find(c => c.id === id).calls * ((s.calm || {})[id] >= s.day ? PM.CALM_K : 1);
       while (k > 0 && rnd(s) < k) { spawnTicket(s, CONTRACTS.find(c => c.id === id)); k--; }
     }
+    if (s.branch) {
+      const gone = c => ((s.clients || {})[c.name] || {}).away, CL = liveClients(s).filter(c => c.zone === BRANCH.zone && !gone(c));
+      let k = s.staff.some(p => p.at) ? BRANCH.calls : 0;   // без людей на месте клиенты мастерской не звонят
+      while (CL.length && k > 0 && rnd(s) < k && s.tickets.length < 30) { spawnTicket(s, null, pick(s, CL)); k--; }
+    } else if (!s.branchTold && !branchBlock(s)) { s.branchTold = s.day; R.notes.push({ ic: 'firm', good: true, text: 'Фирме по силам вторая база: мастерская в Акроне (раздел «Фирма»)' }); note(s, 'Можно открыть мастерскую в Акроне: свои клиенты и короткая дорога по югу. Раздел «Фирма».', 'good'); }
     randomEvent(s);
     for (const p of s.staff) if (!p.perkAsk && perkReady(p)) { p.perkAsk = true; R.perk = true; R.notes.push({ ic: 'medal', text: p.name + ': ' + SKILLS[perkReady(p)].toLowerCase() + ' — ' + PERK.AT + '. Пора выбрать специализацию', good: true }); note(s, p.name + ' дорос до специалиста: выберите специализацию.', 'good'); }
     if (!s.goal && !s.goalOffer && s.day >= (s.goalNext || RULES.GOAL_FROM)) s.goalOffer = goalOffer(s);
@@ -1784,7 +1863,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, LEAD, clientOn, liveClients, leadView, leadTake, leadDecline, ZONES, COURSES, OFFICES, UPGRADES, CONTRACTS, VAN_PRICE,
     newGame, nextDay, assign, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
-    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo,
+    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
   };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Game = api;
