@@ -218,7 +218,7 @@
 
   const f1 = v => String(Math.round(v * 10) / 10).replace('.', ',');
   // Загрузка: часы на всю очередь переводим в дни, чтобы «20 ч» не читалось как один день.
-  const loadText = p => { const h = G.queuedHours(s, p); return h <= G.DAY_HOURS ? 'сегодня занят ' + f1(h) + ' ч из ' + G.DAY_HOURS : 'работы на ' + f1(h / G.DAY_HOURS) + ' дня'; };
+  const loadText = p => { const h = G.queuedHours(s, p); return h <= G.DAY_HOURS ? 'сегодня работы на ' + f1(h) + ' ч из ' + G.DAY_HOURS : 'работы на ' + f1(h / G.DAY_HOURS) + ' дня'; };
   function stateLine(p) {
     const st = G.techState(s, p);
     if (st.st === 'course') { const c = G.COURSES.find(x => x.id === p.course.id); return `${ic('course', 18)}учится: ${c.name}, ещё ${p.course.left} дн.`; }
@@ -907,7 +907,8 @@ ${chart}
         <div class="acts">${btn('close', 'Понятно', '', '', false, 'main')}</div>`;
     },
     boss() {
-      const opts = G.bossOptions(s);
+      // Сверху то, что можно сделать сейчас; остальное — одной строкой с причинами.
+      const all = G.bossOptions(s), can = o => !o.block || o.id === 'bench' && s.day >= G.BENCH.FROM, opts = all.filter(can), off = all.filter(o => !can(o)), cap = t => esc(t[0].toUpperCase() + t.slice(1));
       return `<h2>${ic('rep')} Личное дело начальника</h2>
         <p class="dim">${s.boss ? 'На сегодня выбрано: ' + esc(s.boss.title.toLowerCase()) + '. Завтра выберете снова.' : 'У вас тоже один рабочий день. На что его потратить? Можно и ни на что.'}</p>
         ${G.diagView(s) ? `<div class="acts">${btn('diag', G.diagView(s).done ? 'Посмотреть диагноз' : 'К диагностике', '', '', false, 'main')}</div>` : ''}
@@ -916,7 +917,8 @@ ${chart}
           ${o.id === 'bench' && s.day >= G.BENCH.FROM && (o.block || s.bench) ? (o.block ? `<div class="dim blk">${esc(o.block[0].toUpperCase() + o.block.slice(1))}</div>` : '') + `<div class="acts">${btn('bench', !s.bench ? 'Лоты недели' : o.block ? 'Посмотреть верстак' : 'К верстаку')}</div>`
             : o.block ? `<div class="dim blk">${esc(o.block[0].toUpperCase() + o.block.slice(1))}</div>`
             : o.targets ? `<select data-boss="${o.id}"><option value="">${o.pick || (o.id === 'delay' ? '— какую заявку —' : '— с кем —')}</option>${o.targets.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select>`
-            : `<div class="acts">${btn('bossdo', 'Выбрать', o.id)}</div>`}</div>`).join('')}`;
+            : `<div class="acts">${btn('bossdo', 'Выбрать', o.id)}</div>`}</div>`).join('')}
+        ${off.length ? `<details class="hsec bossoff"><summary>${ic('clock', 18)}<b>${s.boss ? 'Другие дела' : 'Сейчас нельзя'}</b><span class="dim">${off.length}</span></summary>${off.map(o => `<div class="res">${ic(o.ic, 18)}<span class="grow">${esc(o.title)}<br><span class="dim">${cap(o.block)}</span></span></div>`).join('')}</details>` : ''}`;
     },
     talk() {
       const v = G.talkView(s);
