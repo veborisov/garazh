@@ -1203,25 +1203,25 @@ ${chart}
   // ---------- Обучение: шаги на настоящих экранах; шаг засчитывается за действие игрока ----------
   const canGo = () => s.staff.some(p => p.van && !p.course && !p.rest);
   const TUT = [
-    { text: () => `Вы — хозяин сервисной фирмы. Цель — ${usd(G.RULES.WIN_CASH)} и репутация ${G.RULES.WIN_REP}. Коснитесь денег вверху: там видно, сколько уйдёт в пятницу и как глубоко можно уйти в минус.`,
+    { text: () => `Цель — ${usd(G.RULES.WIN_CASH)} и репутация ${G.RULES.WIN_REP}. Коснитесь денег вверху: там видно, сколько уйдёт в пятницу.`,
       hl: '#st-cash', done: (e, id) => e === 'info' && id === 'cash' },
-    { text: () => 'Метки на карте — заявки клиентов. Цифра на метке — сколько дней до срока, красная — срок сегодня. Коснитесь любой метки.',
+    { text: () => 'Метки на карте — заявки. Цифра — сколько дней до срока, красная — срок сегодня. Коснитесь любой.',
       tab: 'map', hl: '.mark', done: e => e === 'mark', skip: () => !s.tickets.length },
-    { text: () => 'Отдайте заявку мастеру: кнопкой «Отдать» или в списке под заявкой. Проценты — шанс починить с первого раза, часы — работа вместе с дорогой, дальше — когда мастер до неё доберётся и закончит. Под списком появятся три режима: есть свободные часы — делайте «на совесть». Заявки одного района выгодно отдавать одному мастеру: «по пути» дорога короче.',
+    { text: () => 'Отдайте заявку мастеру: кнопкой «Отдать» или в списке. Проценты — шанс починить с первого раза.',
       sheet: 'tickets', back: '.mark', hl: '#sheet select[data-ticket]', done: e => e === 'assign', skip: () => !s.tickets.length || !canGo() || s.tickets.some(t => t.tech) },
-    { text: () => 'Для части поломок нужна деталь, а едет она один день (курьером — сразу, но дороже) — держите запас. Откройте «Склад» и закажите любую деталь.',
+    { text: () => 'Для части поломок нужна деталь, а едет она один день. Закажите любую про запас.',
       tab: 'store', hl: '[data-act=buy]', done: e => e === 'buy' || e === 'buy3', skip: () => s.cash < Math.min(...G.partKeys(s).map(k => G.partPrice(s, k))) },
-    { text: () => 'План готов. Жмите «Рабочий день»: фургоны поедут по заявкам, показ можно пропустить касанием.',
+    { text: () => 'План готов. Жмите «Рабочий день». Показ можно пропустить касанием.',
       hl: '#next', done: e => e === 'day', skip: () => !!s.over, sheetOk: 'idle' },
-    { text: () => 'Это итог дня: кто что сделал и почему изменились деньги и репутация. Посмотрите и жмите «Дальше».',
+    { text: () => 'Итог дня: что сделано и почему изменились деньги и репутация. Посмотрите и жмите «К утру».',
       sheet: 'summary', hl: '#sheet [data-act=close]', done: (e, id) => e === 'close' && id === 'summary', skip: () => !sheet || sheet.kind !== 'summary' },
-    { text: () => 'Утренняя сводка: что случилось за ночь и что просит внимания. У начальника каждый день одно личное дело — коснитесь этой строки и посмотрите, на что можно потратить день.',
+    { text: () => 'Утром видно, что просит внимания. У вас самих одно личное дело в день: коснитесь этой строки.',
       sheet: 'morning', back: '.chip[data-act=boss]', hl: '#sheet [data-k=boss]', done: e => (e === 'boss' || e === 'mline') && !!sheet && sheet.kind === 'boss', skip: () => !!s.boss },
-    { text: () => 'Заявок скоро станет больше, чем рук. Во вкладке «Мастера» — найм, курсы, выходные и фургоны. У многих есть характер: свой плюс и свой минус. Откройте её.',
+    { text: () => 'Заявок скоро станет больше, чем рук. Нанимают во вкладке «Мастера». Откройте её.',
       hl: 'nav [data-id=staff]', done: (e, id) => e === 'tab' && id === 'staff' },
-    { text: () => 'Карта — ещё и схема фирмы: районы города, а внизу база с комнатами и людьми. Коснитесь любой комнаты или человечка.',
+    { text: () => 'Внизу карты ваша база: комнаты и люди. Коснитесь любой комнаты или человечка.',
       tab: 'map', hl: '.scene .room, .scene .who', done: e => e === 'room' || e === 'who' },
-    { text: () => 'Плашки над картой — всё, что просит внимания, срочное стоит первым. Касание ведёт туда, где это решается. Дальше сами — удачи!', last: true },
+    { text: () => 'Плашки над картой — срочные дела. Касание ведёт туда, где это решается. Остальное — под кнопкой «?». Удачи!', last: true },
   ];
   function tutNext() {
     if (!s || !s.tut) return;
@@ -1260,16 +1260,19 @@ ${chart}
 
   let startAs = 'normal', startName = 'Lake Erie Terminal Service';
   function start() {
+    const more = $('#startmore'), open = !!more && more.open;   // раскрытый блок переживает перерисовку
     $('header').innerHTML = '';
     $('.foot').style.display = 'none'; $('#tut').style.display = 'none';
     $('main').innerHTML = `<div class="card startcard">
       <img class="logo" src="img/logo.png" alt="Вызов принят" width="387" height="200">
       <img class="art px" src="art/start_wide.png" alt="" width="320" height="180">
-      <p>Кливленд, Огайо. У вас гараж в Парме, один фургон, один мастер и $14 000. Банкоматы и кассовые терминалы ломаются каждый день — вырастите из этого сервисную фирму, которую знает весь штат.</p>
-      ${prevBtn()}<div class="setupslot">${setupCard()}</div><p class="dim">Название фирмы</p><input id="cname" maxlength="40" value="${esc(startName)}">
-      <div class="starts">${['normal', 'calm', 'heir'].map(k => `<button class="st${startAs === k ? ' on' : ''}" data-act="startas" data-id="${k}" aria-pressed="${startAs === k}">${ic(G.STARTS[k].ic, 18)}<span><b>${G.STARTS[k].name}</b><br><span class="dim">${G.STARTS[k].text}</span></span></button>`).join('')}</div>
+      <p>Кливленд, Огайо. Гараж, фургон, один мастер. Банкоматы и терминалы ломаются каждый день — чините их и вырастите фирму, которую знает весь штат.</p>
       <div class="acts">${btn('start', 'Открыть фирму', '', '', false, 'main')}${btn('toweek', 'Вызов недели')}</div>
-      <p class="dim small center">${G.STARTS.week.text}</p>
+      ${prevBtn()}<div class="setupslot">${setupCard()}</div>
+      <details class="hsec" id="startmore"${open ? ' open' : ''}><summary>${ic(G.STARTS[startAs].ic, 18)}<b>Название и сложность</b><span class="dim">${G.STARTS[startAs].name}</span></summary>
+      <p class="dim">Название фирмы</p><input id="cname" maxlength="40" value="${esc(startName)}">
+      <div class="starts">${['normal', 'calm', 'heir'].map(k => `<button class="st${startAs === k ? ' on' : ''}" data-act="startas" data-id="${k}" aria-pressed="${startAs === k}">${ic(G.STARTS[k].ic, 18)}<span><b>${G.STARTS[k].name}</b><br><span class="dim">${G.STARTS[k].text}</span></span></button>`).join('')}</div></details>
+      <p class="dim small"><b>Вызов недели.</b> ${G.STARTS.week.text}</p>
       <p class="dim center">версия ${G.VERSION}</p></div>`;
   }
 
