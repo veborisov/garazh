@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.53';
+  const VERSION = '0.54';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -777,7 +777,7 @@
     return null;
   }
   // Сколько часов у мастера сегодня: фургон в сервисе — выезд после обеда.
-  const dayHours = (s, p) => { const v = vanOf(s, p); return DAY_HOURS - (v && v.shop ? VAN.HOURS : 0); };
+  const dayHours = (s, p) => { const v = vanOf(s, p); return DAY_HOURS - (v && v.shop ? VAN.HOURS : 0) - (p.late || 0); };   // p.late — отсыпается после ночного вызова
   // Отдать фургон мастеру: свободный или тот, что сейчас у другого (fromId).
   function giveVan(s, toId, fromId) {
     const to = s.staff.find(p => p.id === toId);
@@ -1369,6 +1369,84 @@
     }
     if (out.length) { R.planOff = out; pairSync(s); }
   }
+  // ---------- Ночное дежурство: по дням недели, s.duty = [номер мастера или 0, …]. ----------
+  // Ночью звонят банки, заправки и магазины. Платят больше, но мастер устаёт и назавтра выходит позже; деталь нужна со своего склада.
+  const NIGHT = { FROM: 15, WAGE: 60, CALL: 45, PAY: 1.4, TIRE: 4, CALL_TIRE: 12, LATE: 2, SLEEPY: 0.05, TRUST: 3, KINDS: ['bank', 'gas', 'truck', 'shop'] };
+  const dutyOpen = s => s.day >= NIGHT.FROM || !!s.duty;
+  const dutyMan = (s, wd) => (s.duty && s.staff.find(p => p.id === s.duty[wd])) || null;
+  function dutySet(s, wd, id) {
+    if (!dutyOpen(s)) return 'Ночные вызовы начнутся с ' + Math.ceil(NIGHT.FROM / 5) + '-й недели';
+    if (!(wd >= 0 && wd < 5)) return 'Нет такого дня';
+    if (id && !s.staff.some(p => p.id === id)) return 'Нет такого мастера';
+    const d = s.duty || [0, 0, 0, 0, 0];
+    d[wd] = id || 0;
+    if (d.some(Boolean)) s.duty = d; else delete s.duty;
+    return null;
+  }
+  // Касание клетки: никто → первый мастер → следующий → … → никто.
+  function dutyNext(s, wd) {
+    const now = dutyMan(s, wd), i = now ? s.staff.indexOf(now) : -1, next = s.staff[i + 1];
+    return dutySet(s, wd, next ? next.id : 0);
+  }
+  // По очереди: сначала те, у кого назавтра выходной по графику, дальше по кругу.
+  function dutySpread(s) {
+    if (!dutyOpen(s) || !s.staff.length) return dutySet(s, 0, 0);
+    const used = {}, d = [0, 1, 2, 3, 4].map(wd => {
+      const p = [...s.staff].filter(x => x.offW !== wd).sort((a, b) => (used[a.id] || 0) - (used[b.id] || 0) || (b.offW === (wd + 1) % 5) - (a.offW === (wd + 1) % 5))[0] || s.staff[0];
+      used[p.id] = (used[p.id] || 0) + 1; return p.id;
+    });
+    s.duty = d; return null;
+  }
+  function dutyBlock(s, p, R) {
+    return p.course ? 'на учёбе' : R && R.rest.includes(p.id) || !R && p.rest ? 'на выходном' : !p.van ? 'без фургона' : '';
+  }
+  function dutyCall(s, p) {
+    const h = k => hash('ночь' + s.lots + ':' + s.day + ':' + k);
+    if (h('звонок') % 100 >= NIGHT.CALL) return null;
+    const who = liveClients(s).filter(c => NIGHT.KINDS.includes(c.kind) && !((s.clients || {})[c.name] || {}).away);
+    if (!who.length) return null;
+    const c = who[h('кто') % who.length], F = FAULTS.filter(f => (c.dev === 'any' || f.dev === c.dev) && f.diff <= maxDiff(s) && f.ic !== 'gear'), f = F[h('что') % F.length];
+    const x = { day: s.day, tech: p.name, client: c.name, fault: f.name, pay: 0, res: 'ok' };
+    if (f.part && !(s.parts[f.part] > 0)) { x.res = 'part'; x.part = f.part; return x; }
+    if (f.part) s.parts[f.part]--;
+    x.pct = Math.round(clamp(chance(p, { skill: f.skill, diff: f.diff }) - NIGHT.SLEEPY, 0.08, 0.98) * 100);
+    if (h('итог') % 100 >= x.pct) x.res = 'fail'; else x.pay = Math.round(f.pay * NIGHT.PAY * (1 + s.rep / 400));
+    x.skill = f.skill; x.diff = f.diff;
+    return x;
+  }
+  function dutyEvening(s, R) {
+    for (const p of s.staff) if (p.late) delete p.late;
+    if (s.day === NIGHT.FROM - 1 && !s.duty) R.notes.push({ ic: 'moon', good: true, text: 'Банки, заправки и магазины готовы звонить и ночью. Дежурных назначают в графике: касание дня в шапке' });
+    const p = dutyMan(s, (s.day - 1) % 5);
+    if (!p || !dutyOpen(s)) return;
+    const why = dutyBlock(s, p, R);
+    if (why) { R.night = { day: s.day, tech: p.name, res: 'off', why, pay: 0 }; return; }
+    money(s, -NIGHT.WAGE, 'pay');
+    p.fatigue = clamp(p.fatigue + NIGHT.TIRE, 0, 100);
+    const x = dutyCall(s, p) || { day: s.day, tech: p.name, res: 'calm', pay: 0 };
+    if (x.client) {
+      if (x.res !== 'part') { p.fatigue = clamp(p.fatigue + NIGHT.CALL_TIRE, 0, 100); if (s.day % 5) p.late = NIGHT.LATE; }   // после пятницы отсыпаются в выходные
+      if (x.res === 'ok') {
+        money(s, x.pay); s.stats.earned += x.pay; s.stats.night = (s.stats.night || 0) + 1;
+        const up = repGain(x.diff) * repK(s); s.rep = clamp(s.rep + up, 0, 100); R.why.ok += up;
+        p[x.skill] = clamp(p[x.skill] + 0.4 + x.diff * 0.35 * (1 - p[x.skill] / 100), 0, 99);
+        trustAdd(s, x.client, TRUST.OK + NIGHT.TRUST);
+        note(s, 'Ночной вызов (' + p.name + '): ' + x.client + ', +$' + x.pay + '.', 'good');
+      } else {
+        trustAdd(s, x.client, -NIGHT.TRUST);
+        note(s, 'Ночной вызов (' + p.name + '): ' + x.client + (x.res === 'part' ? ', нет детали «' + PARTS[x.part].name + '».' : ', починить не вышло.'), 'bad');
+      }
+    }
+    delete x.skill; delete x.diff;
+    R.night = x; x.wage = NIGHT.WAGE;
+    s.nights = [x].concat(s.nights || []).slice(0, 10);
+  }
+  function dutyView(s) {
+    const list = s.nights || [], calls = list.filter(x => x.client);
+    return { open: dutyOpen(s), from: NIGHT.FROM, on: !!s.duty, days: [0, 1, 2, 3, 4].map(wd => { const p = dutyMan(s, wd); return { wd, id: p ? p.id : 0, name: p ? p.name : '', clash: !!p && p.offW === wd, sleep: !!p && p.offW === (wd + 1) % 5 }; }),
+      tonight: dutyMan(s, (s.day - 1) % 5), list, calls: calls.length, sum: list.reduce((a, x) => a + x.pay - (x.wage || 0), 0), total: s.stats.night || 0 };
+  }
+
   // Пять рабочих дней с from: что случится и кто работает.
   function planView(s, from) {
     const days = [], days0 = s.day + (from || 0), C = cashInfo(s), h = s.hot, c = s.cup, P = s.project;
@@ -1652,6 +1730,7 @@
     { id: 'people', name: 'Знает людей', text: 'Узнать характер восьми клиентов в разговорах', n: s => Object.keys(s.know || {}).filter(k => k[0] !== '#' && s.know[k].k).length, need: 8 },
     { id: 'bench', name: 'Золотые руки', text: 'Вернуть к жизни пять аппаратов на верстаке', n: s => s.stats.bench || 0, need: 5 },
     { id: 'hot', name: 'В самый разгар', text: 'Выстоять три горячих дня', n: s => s.stats.hot || 0, need: 3 },
+    { id: 'night', name: 'Ночной дозор', text: 'Выполнить 15 ночных вызовов', n: s => s.stats.night || 0, need: 15 },
     { id: 'cup', name: 'Золотая отвёртка', text: 'Выиграть чемпионат мастеров', n: s => s.stats.cup || 0, need: 1 },
     { id: 'legend', name: 'Легенда Огайо', text: 'Взять все три вершины', n: s => Object.keys(s.stars || {}).length, need: 3 },
   ];
@@ -2450,6 +2529,8 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
       else if (hv.take) out.push({ k: 'hot', ic: 'fire', text: hv.title + ' ' + d + ': ' + (hv.miss ? 'не хватает деталей: ' + hv.miss : 'детали готовы'), tab: 'hot', bad: hv.miss > 0 && hv.wait === 1 });
       else if (hv.id) out.push({ k: 'hot', ic: 'fire', text: hv.title + ' ' + d + ': взять дежурство?', tab: 'hot' }); }
     if (s.report && s.report.planOff && s.report.day === s.day - 1) out.push({ k: 'plan', ic: 'rest', text: 'По графику отдыхают: ' + s.report.planOff.join(', '), tab: 'plan' });
+    { const x = s.report && s.report.day === s.day - 1 && s.report.night;
+      if (x) out.push({ k: 'night', ic: 'moon', tab: 'night', bad: x.res === 'part' || x.res === 'fail', text: 'Ночь, ' + x.tech + ': ' + ({ calm: 'звонков не было', ok: x.client + ', +$' + x.pay, fail: x.client + ', починить не вышло', part: x.client + ', не было детали', off: 'дежурства не было, мастер ' + x.why })[x.res] }); }
     { const c = cupView(s), who = c.tech ? c.tech.name : '';
       if (c.st === 'offer') out.push({ k: 'cup', ic: 'medal', text: 'Чемпионат мастеров в субботу: кого отправим?', tab: 'cup' });
       else if (c.st === 'prep' && who) out.push({ k: 'cup', ic: 'medal', text: 'Чемпионат мастеров: ' + who + ', ' + (c.left === 1 ? 'последний день подготовки' : 'на подготовку дней: ' + c.left) + (c.fatigue >= 50 ? '. Усталость ' + c.fatigue + '%, дайте выходной' : ''), tab: 'cup', bad: c.fatigue >= 50 && c.left <= 2 });
@@ -2758,6 +2839,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     projEvening(s, R);
     hotEvening(s, R);
     cupEvening(s, R);
+    dutyEvening(s, R);
 
     if (s.day % 5 === 0) {
       payday(s);
@@ -2861,7 +2943,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, LEAD, clientOn, liveClients, leadView, leadTake, leadDecline, ZONES, COURSES, OFFICES, UPGRADES, COMFORT, comfortBuy, comfortView, courseCost, CONTRACTS, VAN_PRICE,
     newGame, nextDay, bookView, assign, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
-    planOff, planSpread, planClear, planView, CUP, cupEnter, cupSkip, cupDrill, cupPlay, cupView, HOT, HOTS, hotTake, hotSkip, hotBuy, hotView, spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, vanInfo, bossOptions, bossDo, STARTS, SPRINT, sprintView, debtLimit, BENCH, benchLots, benchBlock, benchBuy, benchView, benchProbe, benchSwap, benchOut, DIAG, diagView, diagProbe, diagName, TALK, talkView, talkSay, talkEnd, knowOf, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, keepMissing, partsFix, partsFixDo, AWARDS, awardView, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, isLoyal, trustAdd, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, STAR, STARS, starView, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
+    NIGHT, dutySet, dutyNext, dutySpread, dutyView, planOff, planSpread, planClear, planView, CUP, cupEnter, cupSkip, cupDrill, cupPlay, cupView, HOT, HOTS, hotTake, hotSkip, hotBuy, hotView, spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, vanInfo, bossOptions, bossDo, STARTS, SPRINT, sprintView, debtLimit, BENCH, benchLots, benchBlock, benchBuy, benchView, benchProbe, benchSwap, benchOut, DIAG, diagView, diagProbe, diagName, TALK, talkView, talkSay, talkEnd, knowOf, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, keepMissing, partsFix, partsFixDo, AWARDS, awardView, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, isLoyal, trustAdd, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, STAR, STARS, starView, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
   };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Game = api;
