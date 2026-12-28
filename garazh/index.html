@@ -92,6 +92,12 @@ h3{font:600 17px/1.3 Unbounded,Arial,sans-serif;margin:20px 0 8px}
 .chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .rep{display:grid;grid-template-columns:104px minmax(0,1fr);gap:0 12px;padding:8px 0;border-top:1px solid var(--line);break-inside:avoid;overflow-wrap:anywhere}
 .rep span{display:block}
+.card ul{margin:0 0 10px;padding-left:20px}
+.card h2{margin-top:0}
+.sum{font-weight:700;margin:14px 0 10px}
+.sum span{white-space:nowrap}
+#kmHint{margin:-2px 0 10px}
+.fore{display:block;color:var(--muted);font-size:15px}
 @media print{
 body{background:#fff;font-size:12pt}
 header,nav,footer,.noprint,dialog{display:none!important}
@@ -101,7 +107,7 @@ header,nav,footer,.noprint,dialog{display:none!important}
 </style>
 </head>
 <body>
-<div class="wrap"><header><a href="/">Гараж</a><button class="small" id="theme" type="button"></button><span class="ver">v1.3</span></header></div>
+<div class="wrap"><header><a href="/">Гараж</a><button class="small" id="theme" type="button"></button><span class="ver">v1.4</span></header></div>
 <nav aria-label="Разделы"><div class="wrap" role="tablist">
 <button role="tab" data-tab="due" aria-selected="true">Что пора</button>
 <button role="tab" data-tab="log" aria-selected="false">Журнал</button>
@@ -109,20 +115,35 @@ header,nav,footer,.noprint,dialog{display:none!important}
 <button role="tab" data-tab="copy" aria-selected="false">Копия</button>
 </div></nav>
 <main class="wrap">
+<div class="card soon noprint" id="demoBar" style="margin-top:14px" hidden><p><b>Это пример.</b> Машина и все числа выдуманы. Нажимайте что угодно: ваши записи не меняются.</p><div class="actions"><button class="main" id="demoOff">Убрать пример</button></div></div>
 
 <section id="due">
+<div class="card" id="intro" style="margin-top:16px" hidden>
+<h2>Сервисная книжка, которая сама напомнит</h2>
+<ul>
+<li>Впишите, что и как часто делать с машиной: возьмите сроки из своей сервисной книжки.</li>
+<li>Гараж покажет, что уже пора и что скоро, по пробегу и по датам.</li>
+<li>Записывайте сделанное и траты: будет видно, во что обходится машина.</li>
+</ul>
+<p class="muted">Без регистрации. Записи хранятся только в этом браузере.</p>
+<div class="actions"><button class="main" id="start">Начать со своей машины</button><button id="demoOn">Посмотреть на примере</button></div>
+</div>
+<div id="dueBody">
 <div class="chips" id="cars" style="margin:16px 0 0" hidden></div>
 <h2 id="carTitle">Моя машина</h2>
 <div class="card two">
 <label>Название<input id="carName" maxlength="60" placeholder="как зовёте сами"></label>
 <label>Пробег сейчас, км<input id="carKm" type="number" inputmode="numeric" min="0"></label>
 </div>
+<p class="muted" id="kmHint" hidden></p>
 <div class="card soon" id="remind" hidden><p id="remindText"></p><div class="actions"><button class="small" id="remindSave">Сохранить копию</button><button class="small" id="remindLater">Позже</button></div></div>
+<p class="sum" id="sum" role="status" hidden></p>
 <div id="rules"></div>
 <p id="rulesEmpty" class="muted">Пока пусто. Добавьте, за чем следить. Сроки возьмите из своей сервисной книжки: приложение своих цифр не подсказывает.</p>
 <div class="chips" id="chips"></div>
 <div class="actions"><button class="main" id="addRule">Добавить пункт</button><button id="ics" hidden>Даты в календарь</button></div>
-<div class="actions" style="margin-top:22px"><button class="small" id="addCar">Добавить ещё машину</button><button class="small" id="dropCar" hidden>Убрать эту машину</button></div>
+<div class="actions" style="margin-top:22px"><button class="small" id="addCar">Добавить ещё машину</button><button class="small" id="dropCar" hidden>Убрать эту машину</button><button class="small" id="demoOn2">Показать пример</button></div>
+</div>
 </section>
 
 <section id="log" hidden>
