@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.31';
+  const VERSION = '0.32';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -408,7 +408,7 @@
     if (!c) return {};
     const now = demand(s) + s.contracts.reduce((a, id) => a + CONTRACTS.find(x => x.id === id).calls, 0);
     const crew = s.staff.filter(p => p.van).length, can = crew * 3;
-    return { offer: { name: c.name, kind: c.kind, zone: c.zone, zoneName: ZONES[c.zone].name, miles: c.miles, dev: c.dev, wait: o.until - s.day + 1,
+    return { offer: { name: c.name, kind: c.kind, zone: c.zone, zoneName: ZONES[c.zone].name, miles: c.miles, dev: c.dev, wait: Math.max(1, o.until - s.day + 1),
       probe: LEAD.PROBE, payPct: Math.round(LEAD.PAY * 100), repLost: LEAD.REP, perWeek: Math.round(LEAD.CALLS * 5), now: Math.round(now * 10) / 10, after: Math.round((now + LEAD.CALLS) * 10) / 10, crew, can, tight: now + LEAD.CALLS > can, far: c.miles >= 25, trust: LEAD.TRUST, again: LEAD.AGAIN } };
   }
   function leadTake(s) {
@@ -888,7 +888,7 @@
       const top = staff.filter(p => !p.course).map(p => p.speed).sort((a, b) => b - a);
       let need = 0, sum = 0;
       while (need < top.length && sum * o.days < o.hours) sum += top[need++];
-      return { offer: Object.assign({ wait: o.until - s.day + 1, need: sum * o.days >= o.hours ? need : 0, best: top[0] || 0 }, o), staff };
+      return { offer: Object.assign({ wait: Math.max(1, o.until - s.day + 1), need: sum * o.days >= o.hours ? need : 0, best: top[0] || 0 }, o), staff };
     }
     const perDay = Math.round(staff.filter(p => p.on).reduce((a, p) => a + p.speed, 0) * 10) / 10, daysLeft = pr.due - s.day + 1;
     const eta = perDay > 0 ? Math.ceil(pr.left / perDay - 0.001) : null;
@@ -982,6 +982,25 @@
     const got = w.parts.map(x => x.part).filter(k => !(s.min[k] > 0));
     got.forEach(k => { s.min[k] = 1; });
     return got.map(lowName);
+  }
+  // Утром: чего не хватает на открытые заявки (с учётом едущего), сколько стоит дозаказать и где ещё нет запаса.
+  function partsFix(s) {
+    const list = [];
+    for (const k in PARTS) {
+      const need = s.tickets.filter(t => t.part === k && t.left == null).length;
+      const n = need - s.parts[k] - s.orders.filter(o => o.part === k).length;
+      if (n > 0 || (need > s.parts[k] && !(s.min[k] > 0))) list.push({ part: k, n: Math.max(0, n), keep: !(s.min[k] > 0) });
+    }
+    const cost = list.reduce((a, x) => a + x.n * partPrice(s, x.part), 0);
+    return { list, cost, n: list.reduce((a, x) => a + x.n, 0), keep: list.some(x => x.keep), can: s.cash >= cost };
+  }
+  // Одним касанием: дозаказать недостающее (приедет завтра) и велеть складу держать по штуке таких деталей.
+  function partsFixDo(s) {
+    const f = partsFix(s);
+    if (!f.list.length) return 'Всё уже заказано';
+    if (!f.can) return 'Не хватает денег: нужно $' + f.cost;
+    for (const x of f.list) { for (let i = 0; i < x.n; i++) buyPart(s, x.part, false); if (x.keep) s.min[x.part] = 1; }
+    return null;
   }
   function restock(s, R) {
     R.restock = []; R.restockShort = false;
@@ -1357,6 +1376,9 @@
         s.report.pay.quit.push(p.name);
       }
     }
+    { const st = s.stats, w0 = s.weekStats || { done: 0, failed: 0, late: 0 }, lw = s.lastWeek;
+      s.report.pay.week = { income: Math.round(s.week.income), costs: Math.round(s.week.costs), done: st.done - w0.done, failed: st.failed - w0.failed, late: st.late - w0.late, prev: lw ? Math.round(lw.income - lw.costs) : null, n: Math.round(s.day / 5) };
+      s.weekStats = { done: st.done, failed: st.failed, late: st.late }; }
     s.lastWeek = s.week;
     s.history.push(Math.round(s.cash));
     if (s.history.length > 26) s.history.shift();
@@ -1844,6 +1866,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     if (d.staff.every(p => p.van == null)) d.staff.forEach((p, i) => { p.van = i < d.vans; });
     for (const p of d.staff.concat(d.market || [])) if (p.van == null) p.van = false;
     if (d.branch === undefined) d.branch = null;
+    if (!d.weekStats && d.stats) d.weekStats = { done: d.stats.done || 0, failed: d.stats.failed || 0, late: d.stats.late || 0 };   // недельный итог считает с этого места
     if (!Array.isArray(d.fleet)) { fleetSync(d); d.fleet.forEach((v, i) => { v.wear = Math.min(50, 20 + i * 8); }); }   // фургоны старых партий уже поездили
     if (from === '0.1' || from === '0.2') d.tutOffer = true;   // обучения в этих версиях не было
     d.v = VERSION;
@@ -1998,7 +2021,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, LEAD, clientOn, liveClients, leadView, leadTake, leadDecline, ZONES, COURSES, OFFICES, UPGRADES, CONTRACTS, VAN_PRICE,
     newGame, nextDay, assign, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
-    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, keepMissing, AWARDS, awardView, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, isLoyal, trustAdd, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
+    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, keepMissing, partsFix, partsFixDo, AWARDS, awardView, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, isLoyal, trustAdd, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
   };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Game = api;

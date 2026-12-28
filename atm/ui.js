@@ -400,8 +400,15 @@ ${chart}
         return `<div class="res">${ic(t.res === 'ok' ? 'check' : t.res === 'go' ? 'clock' : 'cross', 18)}${face}<span class="grow">${t.pm ? '<span class="dim">осмотр:</span> ' : ''}${esc(t.client)}${t.mode && G.MODES[t.mode] ? ` <span class="dim small nowrap">· ${G.MODES[t.mode].name.toLowerCase()}</span>` : ''}${t.saved ? `<br><span class="good small">${ic('wrench', 18)}без новой детали</span>` : ''}${t.field ? `<br><span class="good small">${ic('wrench', 18)}полевой ремонт: без детали</span>` : ''}${t.remote ? `<br><span class="good small">${ic('net', 18)}по сети, без дороги</span>` : ''}${t.res === 'fail' && t.pct ? `<br><span class="dim small">шанс ${t.pct}%: ${t.pct < 60 ? 'мало навыка' : 'не повезло'} · вернулась в список</span>` : ''}</span>${res}</div>`;
       }).join('');
       const late = r.late.map(l => `<div class="res">${ic('fire', 18)}<span class="grow">Просрочено: ${esc(l.client)}</span><b class="bad">${l.fine ? '−' + usd(l.fine) : 'клиент ушёл'}</b></div>`).join('');
+      const W = r.pay && r.pay.week, wnet = W ? W.income - W.costs : 0, H = s.history.slice(-8), hmax = Math.max(1, ...H.map(Math.abs));
+      const week = W ? `<div class="weekcard"><div class="wk-h">${ic('cal', 18)}<b>Неделя ${W.n} закрыта</b><b class="${wnet >= 0 ? 'good' : 'bad'}">${signed(wnet)}</b></div>
+        <div class="wk-r"><span>пришло <b class="good">+${usd(W.income)}</b></span><span>ушло <b class="bad">−${usd(W.costs)}</b></span>${W.prev != null ? `<span class="dim">прошлая ${signed(W.prev)}</span>` : ''}</div>
+        <div class="wk-r"><span>${ic('check', 18)}сделано ${W.done}</span>${W.failed ? `<span>${ic('cross', 18)}переделок ${W.failed}</span>` : ''}${W.late ? `<span class="bad">${ic('fire', 18)}просрочено ${W.late}</span>` : ''}${!W.failed && !W.late && W.done ? '<span class="good">без сбоев</span>' : ''}</div>
+        ${H.length > 1 ? `<div class="wk-c">${H.map((v, i) => `<i class="${v < 0 ? 'neg' : ''}${i === H.length - 1 ? ' now' : ''}" style="height:${Math.max(3, Math.round(Math.abs(v) / hmax * 34))}px"></i>`).join('')}</div><div class="dim small">Деньги на счету по пятницам — последний столбик сегодня: ${usd(H[H.length - 1])}</div>` : ''}</div>` : '';
+      const AW = (r.awards || []).length && (r.awards || []).length <= 2 ? r.awards.map(id => G.AWARDS.find(a => a.id === id)).filter(Boolean) : [];
+      const awards = AW.map(a => `<div class="awcard">${ic('medal', 32)}<span class="grow"><span class="dim small">Награда фирмы</span><br><b>${esc(a.name)}</b><br><span class="small">${esc(a.text)}</span></span></div>`).join('');
       const pay = r.pay ? `<div class="res">${ic('cal', 18)}<span class="grow">Пятница: зарплата и аренда${r.pay.contracts ? ', контракты +' + usd(r.pay.contracts) : ''}</span><b class="bad">−${usd(r.pay.salaries + r.pay.fixed)}</b></div>${r.pay.quit.map(n => `<div class="res">${ic('cross', 18)}<span class="grow bad">${esc(n)}: заявление на стол</span></div>`).join('')}` : '';
-      const notes = r.notes.map(n => `<div class="res">${ic(n.ic, 18)}<span class="grow${n.good ? ' good' : n.bad ? ' bad' : ''}">${esc(n.text)}</span></div>`).join('') + r.rest.map(id => { const p = techName(id); return p ? `<div class="res">${ic('rest', 18)}<span class="grow">${esc(p.name)}: выходной, сил прибавилось</span></div>` : ''; }).join('');
+      const notes = r.notes.filter(n => !(AW.length && n.ic === 'medal' && /^Награда фирмы/.test(n.text))).map(n => `<div class="res">${ic(n.ic, 18)}<span class="grow${n.good ? ' good' : n.bad ? ' bad' : ''}">${esc(n.text)}</span></div>`).join('') + r.rest.map(id => { const p = techName(id); return p ? `<div class="res">${ic('rest', 18)}<span class="grow">${esc(p.name)}: выходной, сил прибавилось</span></div>` : ''; }).join('');
       const dRep = Math.round((r.rep1 - r.rep0) * 10) / 10, f1 = v => String(Math.round(v * 10) / 10).replace('.', ',');
       const dCash = r.cash1 - r.cash0, payNet = r.pay ? r.pay.contracts - r.pay.salaries - r.pay.fixed : 0;
       const pe = r.projEnd ? r.projEnd.pay : 0, other = dCash - (r.jobs || 0) + (r.gas || 0) + (r.fines || 0) - payNet - (r.bonus || 0) - pe + (r.towed || 0);
@@ -416,6 +423,7 @@ ${chart}
         ${whyCash ? `<div class="why">${ic('money', 18)}<span>${whyCash}</span></div>` : ''}${whyRep ? `<div class="why">${ic('rep', 18)}<span>${whyRep}</span></div>` : ''}
         ${r.wx && r.wx !== 'clear' ? `<div class="res">${ic(G.WEATHER[r.wx].ic, 18)}<span class="grow">Весь день ${G.WEATHER[r.wx].name}: дорога ${G.WEATHER[r.wx].how}</span></div>` : ''}
         ${r.boss ? `<div class="res">${ic('rep', 18)}<span class="grow">Ваше личное дело: ${esc(r.boss.title.toLowerCase())}</span></div>` : ''}
+        ${awards}${week}
         ${rows || late || pay || r.proj ? '' : '<p class="dim">Никто никуда не выезжал. Назначьте мастеров на заявки: без выездов фирма только тратит.</p>'}
         ${rows}${r.proj && !r.projEnd ? `<div class="res">${ic('wrench', 18)}<span class="grow">Большой заказ: за день сделано</span><b>${f1(r.proj)} ч</b></div>` : ''}${late}${pay}${notes}
         ${r.parts ? `<div class="res">${ic('box', 18)}<span class="grow">Приехали детали: ${r.parts}</span></div>` : ''}
@@ -442,7 +450,8 @@ ${chart}
       // Сначала то, что горит, потом остальные дела; новости без решения — мелкими строками внизу.
       const isFyi = l => !l.bad && (l.k === 'parts' || l.k === 'wx' || l.k === 'fresh' || l.k === 'restock' || l.k === 'payday' || (l.k === 'goal' && !/выбрать/.test(l.text)) || (l.k === 'proj' && /успеваете/.test(l.text)));
       const all = lines.map((l, i) => ({ l, i })), todo = all.filter(x => !isFyi(x.l)).sort((a, b) => (b.l.bad ? 1 : 0) - (a.l.bad ? 1 : 0)), fyi = all.filter(x => isFyi(x.l));
-      const row = ({ l, i }) => `<button class="mline${l.bad ? ' bad' : ''}${isFyi(l) ? ' note' : ''}" data-act="mline" data-id="${i}" data-k="${l.k || 'prob'}">${ic(l.ic, 18)}<span class="grow">${esc(l.k === 'boss' ? 'Ваше личное дело на сегодня: выбрать' : l.text)}</span><span class="dim">›</span></button>`;
+      const pf = G.partsFix(s), fix = pf.list.length ? `<button class="mfix" data-act="partsfix"${pf.can ? '' : ' disabled'}>${ic('box', 18)}<span class="grow">${pf.n ? 'Дозаказать ' + pf.n + ' шт. за ' + usd(pf.cost) + (pf.keep ? ' и держать запас' : '') : 'Держать запас таких деталей'}<br><span class="dim small">${pf.can ? (pf.n ? 'приедут завтра' : 'едущего хватит') + (pf.keep ? '; дальше склад сам докупает по штуке' : '') : 'не хватает денег'}</span></span></button>` : '';
+      const row = ({ l, i }) => `<button class="mline${l.bad ? ' bad' : ''}${isFyi(l) ? ' note' : ''}" data-act="mline" data-id="${i}" data-k="${l.k || 'prob'}">${ic(l.ic, 18)}<span class="grow">${esc(l.k === 'boss' ? 'Ваше личное дело на сегодня: выбрать' : l.text)}</span><span class="dim">›</span></button>${l.k === 'part' ? fix : ''}`;
       return `<h2>${ic('sun')} Утро: ${dayName(s.day)}</h2>${yest}
         ${calm ? `<p class="good">${ic('check', 18)}Спокойное утро: ничего не горит.</p>` : '<p class="dim">Что просит внимания — касание ведёт туда, где это решается.</p>'}
         ${todo.map(row).join('')}${fyi.length ? `<div class="fyi"><div class="dim small">К сведению</div>${fyi.map(row).join('')}</div>` : ''}
@@ -903,6 +912,7 @@ ${chart}
     else if (name === 'autopm') { s.autoPm = !s.autoPm; if (s.autoPm) { G.dispatch(s); const n = s.staff.filter(p => p.pm).length; toast(n ? 'На осмотр сегодня едут: ' + n : 'Сегодня свободных часов на осмотр нет', 'good'); } else toast('Осмотры назначаете сами'); }
     else if (name === 'mode') { const err = G.setMode(s, n, x); if (err) toast(err); }
     else if (name === 'rushrun' || name === 'partgo') { if (name === 'rushrun') { const err = G.rushMissing(s); if (err) { toast(err); return render(); } } sheet = null; save(); render(); return runDay('part'); }
+    else if (name === 'partsfix') { const f = G.partsFix(s), err = G.partsFixDo(s); if (err) toast(err); else toast((f.n ? 'Заказано деталей: ' + f.n + ' — приедут завтра' : 'Запас поставлен') + (f.keep && f.n ? '. Склад будет держать запас' : ''), 'good'); }
     else if (name === 'keepmiss') { const got = G.keepMissing(s); if (got.length) toast('Склад будет держать запас: ' + got.join(', '), 'good'); }
     else if (name === 'help') open({ kind: 'help' });
     else if (name === 'snd') { if (window.Sfx) { toast(window.Sfx.toggle() ? 'Звук включён' : 'Звук выключен', 'good'); } }
