@@ -39,6 +39,14 @@
   .chip.boss { border-color:var(--acc); color:var(--acc); }
   .why { display:flex; gap:6px; align-items:flex-start; font-size:13px; color:var(--dim); padding:3px 0; line-height:1.5; } .why .ic { flex:none; margin:1px 0 0; }
   .mline { display:flex; gap:8px; align-items:center; width:100%; text-align:left; margin:6px 0; min-height:44px; padding:8px 12px; font-size:14px; } .mline.bad { border-color:var(--bad); } .mline .ic { flex:none; margin:0; }
+  .mline.note { min-height:32px; margin:0; padding:4px 12px; font-size:13px; background:none; border:0; border-radius:6px; color:var(--dim); } .fyi { margin:10px 0 4px; padding-top:8px; border-top:1px solid var(--line); } .fyi > .small { margin:0 12px 2px; }
+  button.stat { position:relative; } .stat .delta { position:absolute; left:50%; top:100%; z-index:6; font-style:normal; font-weight:700; font-size:13px; padding:1px 6px; border-radius:6px; background:#0b0f14; border:1px solid currentColor; white-space:nowrap; pointer-events:none; transform:translate(-50%,2px); opacity:0; animation:delta 1.5s ease-out; }
+  .delta.good { color:var(--good); } .delta.bad { color:var(--bad); }
+  @keyframes delta { 0% { opacity:0; transform:translate(-50%,-6px); } 12%,70% { opacity:1; transform:translate(-50%,3px); } 100% { opacity:0; transform:translate(-50%,10px); } }
+  #sheet.in { animation:shade .18s ease-out; } #sheet.in .box { animation:rise .22s cubic-bezier(.2,.8,.3,1); }
+  @keyframes shade { from { background:#0000; } } @keyframes rise { from { transform:translateY(28px); opacity:.2; } }
+  main.tabin { animation:tabin .16s ease-out; } @keyframes tabin { from { opacity:.3; transform:translateY(4px); } }
+  @media (prefers-reduced-motion: reduce) { #sheet.in, #sheet.in .box, main.tabin { animation:none; } .stat .delta { animation-timing-function:steps(1); } }
   .mline.yest { background:#141b24; } .mline.yest .grow { line-height:1.35; }
   .bossc { padding:10px 12px; margin:8px 0; } .bossc .row { gap:10px; align-items:flex-start; } .bossc select { width:100%; margin-top:8px; } .bossc.off { opacity:.55; } .bossc .blk { margin-top:6px; font-style:italic; } .bossc .acts { margin-top:8px; }
   .vanrow select { max-width:52%; min-width:0; } .fleetrow .bar { margin:5px 0 3px; border-radius:4px; } .fleetrow b { display:flex; gap:6px; align-items:center; } .fleetrow button { flex:none; } #sheet h3 { margin:12px 0 4px; display:flex; gap:6px; align-items:center; font-size:15px; }
@@ -185,9 +193,9 @@
   <button id="auto" title="Раздать свободные заявки">Раздать заявки</button>
   <button id="next">Рабочий день ▶</button>
 </div>
-<script src="engine.js?v=0.29"></script>
-<script src="gfx.js?v=0.29"></script>
-<script src="sfx.js?v=0.29"></script>
-<script src="ui.js?v=0.29"></script>
+<script src="engine.js?v=0.30"></script>
+<script src="gfx.js?v=0.30"></script>
+<script src="sfx.js?v=0.30"></script>
+<script src="ui.js?v=0.30"></script>
 </body>
 </html>

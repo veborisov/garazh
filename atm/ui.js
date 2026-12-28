@@ -49,14 +49,23 @@
     return s.staff.includes(p) && G.perkReady(p) ? `<div class="acts">${btn('perk', ic('medal', 18) + 'Выбрать специализацию', p.id, '', false, 'main')}</div>` : ''; };
   const traitLine = p => { const T = G.traitOf(p); return T ? `<div class="trait">${ic(T.ic, 18)}<span><b>${T.name}</b><br><span class="good">＋ ${T.plus}</span><br><span class="bad">− ${T.minus}</span></span></div>` : ''; };
 
+  // Разница денег и репутации всплывает у своей плашки и держится полторы секунды, даже если экран перерисовался.
+  const seen = {}, pops = {};
+  function delta(k, now, fmt) {
+    const key = s.seed + '|' + s.company;
+    if (seen[k + 'key'] === key && seen[k] !== now && !anim) pops[k] = { txt: fmt(now - seen[k]), good: now > seen[k], t: Date.now() };
+    if (!anim) { seen[k + 'key'] = key; seen[k] = now; }
+    const p = pops[k], age = p ? Date.now() - p.t : 9e9;
+    return age < 1500 ? `<i class="delta ${p.good ? 'good' : 'bad'}" style="animation-delay:-${age}ms">${p.txt}</i>` : '';
+  }
   function header() {
     const tabs = [['map', 'Карта', 'map'], ['tickets', 'Заявки', 'ticket'], ['staff', 'Мастера', 'person'], ['store', 'Склад', 'box'], ['firm', 'Фирма', 'firm'], ['log', 'Журнал', 'log']];
     const hot = s.tickets.filter(t => t.due <= s.day).length;
     $('header').innerHTML = `<div class="row"><b class="name">${esc(s.company)}</b><span class="dim nowrap">v${G.VERSION} <button class="helpb sndb" data-act="snd" aria-label="Звук" title="Звук">${ic(window.Sfx && window.Sfx.on ? 'sound' : 'mute', 18)}</button><button class="helpb" data-act="help" aria-label="Помощь">?</button></span></div>
       <div class="stats">
         <button class="stat" data-act="info" data-id="cash">${ic('cal', 18)}<b>${WEEKDAYS[(s.day - 1) % 5]}</b><span class="wk">, нед. </span><span class="wks">·</span>${Math.ceil(s.day / 5)}</button>
-        <button class="stat" data-act="info" data-id="cash" id="st-cash">${ic('money', 18)}<b class="${s.cash < 0 ? 'bad' : 'good'}">${usd(s.cash)}</b></button>
-        <button class="stat" data-act="info" data-id="rep">${ic('rep', 18)}<b>${Math.round(s.rep)}</b></button>
+        <button class="stat" data-act="info" data-id="cash" id="st-cash">${ic('money', 18)}<b class="${s.cash < 0 ? 'bad' : 'good'}">${usd(s.cash)}</b>${delta('cash', Math.round(s.cash), signed)}</button>
+        <button class="stat" data-act="info" data-id="rep">${ic('rep', 18)}<b>${Math.round(s.rep)}</b>${delta('rep', Math.round(s.rep), d => (d > 0 ? '+' : '−') + Math.abs(d))}</button>
         <button class="stat" data-act="tab" data-id="staff">${ic('person', 18)}<b>${s.staff.length}</b>/${G.seats(s)}</button>
         <button class="stat${G.vanInfo(s).without.length || G.vanInfo(s).worst >= G.VAN.WARN ? ' warn' : ''}" data-act="info" data-id="vans">${ic('van', 18)}<b>${G.mobile(s)}</b>/${s.vans}</button>
         ${s.loan ? `<button class="stat" data-act="info" data-id="cash">${ic('loan', 18)}<b class="bad">${usd(s.loan)}</b></button>` : ''}
@@ -423,9 +432,13 @@
       const r = s.report, y = r && r.day === s.day - 1 ? r : null, dRep = y ? Math.round((y.rep1 - y.rep0) * 10) / 10 : 0;
       const okN = y ? y.trips.filter(t => t.res === 'ok').length : 0, badN = y ? y.trips.filter(t => t.res === 'fail' || t.res === 'part').length + y.late.length : 0;
       const yest = y ? `<button class="mline yest" data-act="summary">${ic('moon', 18)}<span class="grow">Вчера: <b class="${y.cash1 - y.cash0 >= 0 ? 'good' : 'bad'}">${signed(y.cash1 - y.cash0)}</b> · репутация <b class="${dRep >= 0 ? 'good' : 'bad'}">${dRep >= 0 ? '+' : '−'}${String(Math.abs(dRep)).replace('.', ',')}</b><br><span class="dim">${okN ? 'сделано заявок: ' + okN : 'ничего не сделано'}${badN ? ', не вышло: ' + badN : okN ? ', без сбоев' : ''}</span></span><span class="dim">итог ›</span></button>` : '';
+      // Сначала то, что горит, потом остальные дела; новости без решения — мелкими строками внизу.
+      const isFyi = l => !l.bad && (l.k === 'parts' || l.k === 'wx' || l.k === 'fresh' || l.k === 'restock' || l.k === 'payday' || (l.k === 'goal' && !/выбрать/.test(l.text)) || (l.k === 'proj' && /успеваете/.test(l.text)));
+      const all = lines.map((l, i) => ({ l, i })), todo = all.filter(x => !isFyi(x.l)).sort((a, b) => (b.l.bad ? 1 : 0) - (a.l.bad ? 1 : 0)), fyi = all.filter(x => isFyi(x.l));
+      const row = ({ l, i }) => `<button class="mline${l.bad ? ' bad' : ''}${isFyi(l) ? ' note' : ''}" data-act="mline" data-id="${i}" data-k="${l.k || 'prob'}">${ic(l.ic, 18)}<span class="grow">${esc(l.k === 'boss' ? 'Ваше личное дело на сегодня: выбрать' : l.text)}</span><span class="dim">›</span></button>`;
       return `<h2>${ic('sun')} Утро: ${dayName(s.day)}</h2>${yest}
         ${calm ? `<p class="good">${ic('check', 18)}Спокойное утро: ничего не горит.</p>` : '<p class="dim">Что просит внимания — касание ведёт туда, где это решается.</p>'}
-        ${lines.map((l, i) => `<button class="mline${l.bad ? ' bad' : ''}" data-act="mline" data-id="${i}" data-k="${l.k || 'prob'}">${ic(l.ic, 18)}<span class="grow">${esc(l.k === 'boss' ? 'Ваше личное дело на сегодня: выбрать' : l.text)}</span><span class="dim">›</span></button>`).join('')}
+        ${todo.map(row).join('')}${fyi.length ? `<div class="fyi"><div class="dim small">К сведению</div>${fyi.map(row).join('')}</div>` : ''}
         ${s.boss ? `<div class="res">${ic('check', 18)}<span class="grow">Личное дело: ${esc(s.boss.title.toLowerCase())}</span></div>` : ''}
         <div class="acts">${btn('close', 'За работу', '', '', false, 'main')}</div>`;
     },
@@ -665,11 +678,13 @@
     },
   };
 
+  let sheetWas = null;
   function renderSheet() {
     const el = $('#sheet');
     if (sheet && sheet.kind === 'event' && !s.event) sheet = null;
-    if (!sheet || !s) { el.style.display = 'none'; el.innerHTML = ''; document.body.classList.remove('sheeted'); return; }
+    if (!sheet || !s) { sheetWas = null; el.style.display = 'none'; el.innerHTML = ''; document.body.classList.remove('sheeted'); return; }
     const keep = el.querySelector('.box') ? el.querySelector('.box').scrollTop : 0;
+    el.classList.toggle('in', !!sheet.fresh && sheetWas !== sheet.kind); sheetWas = sheet.kind;
     el.innerHTML = `<div class="box">${sheet.modal ? '' : '<button class="x" data-act="close" aria-label="Закрыть">×</button>'}${sheets[sheet.kind](sheet)}</div>`;
     el.style.display = 'flex';
     el.querySelector('.box').scrollTop = sheet.fresh ? 0 : keep;
@@ -748,6 +763,7 @@
       <p class="dim center">версия ${G.VERSION}</p></div>`;
   }
 
+  let tabWas = null;
   function render() {
     renderSheet();
     if (!s) { start(); setTicker(); return; }
@@ -758,6 +774,7 @@
     const offer = s.tutOffer && !s.tut ? `<div class="card offer">${ic('help', 36)}<div class="grow"><b>Игра обновилась до версии ${G.VERSION}</b><div class="dim">Появились карта, схема фирмы и объяснения. Показать, что где?</div>
       <div class="acts">${btn('tutstart', 'Пройти обучение')}${btn('tutno', 'Не надо')}</div></div></div>` : '';
     $('main').innerHTML = over + offer + views[tab]();
+    if (tabWas !== tab) { const m = $('main'); m.classList.remove('tabin'); void m.offsetWidth; m.classList.add('tabin'); tabWas = tab; }
     $('#next').disabled = !!s.over;
     const ffOn = canFF(); $('#auto').innerHTML = ffOn ? 'До пятницы ▶▶' : 'Раздать заявки'; $('#auto').title = ffOn ? 'Диспетчер ведёт дни сам до пятницы или до первой неприятности' : 'Раздать свободные заявки'; $('#auto').classList.toggle('ff', ffOn);
     drawMap(); setTicker(); renderTut();
