@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.41';
+  const VERSION = '0.42';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -267,9 +267,11 @@
     if (s.log.length > 80) s.log.length = 80;
   }
 
-  function money(s, amount) {
+  // cat — статья расхода для карточки недели: pay зарплата, rent аренда и взносы, parts детали, gas бензин, van сервис и буксир, fine штрафы, buy покупки/найм/учёба
+  function money(s, amount, cat) {
     s.cash += amount;
-    if (amount >= 0) s.week.income += amount; else s.week.costs -= amount;
+    if (amount >= 0) s.week.income += amount;
+    else { s.week.costs -= amount; if (cat) { const by = s.week.by || (s.week.by = {}); by[cat] = (by[cat] || 0) - amount; } }
   }
 
   function refreshMarket(s) {
@@ -494,7 +496,7 @@
     const why = branchBlock(s);
     if (why) return why[0].toUpperCase() + why.slice(1);
     if (s.cash < BRANCH.cost) return 'Не хватает денег';
-    money(s, -BRANCH.cost);
+    money(s, -BRANCH.cost, 'buy');
     s.branch = { day: s.day };
     for (const c of CLIENTS) if (c.branch) { clientOf(s, c.name); spawnTicket(s, null, c); }
     note(s, 'Открыта мастерская в Акроне. Переведите туда мастера: по Акрону он ездит за ' + BRANCH.local + ' мили, а не за сорок.', 'good');
@@ -716,7 +718,7 @@
     if (v.shop) { v.shop = 0; money(s, VAN.SERVICE); return null; }
     if (v.wear < VAN.MIN) return 'Фургон почти новый, сервис пока не нужен';
     if (s.cash < VAN.SERVICE) return 'Не хватает денег';
-    money(s, -VAN.SERVICE); v.shop = 1;
+    money(s, -VAN.SERVICE, 'van'); v.shop = 1;
     // Есть запасной — мастер сегодня едет на нём и часов не теряет.
     const h = s.staff.find(p => p.van && p.vid === v.id), held = new Set(s.staff.filter(p => p.van).map(p => p.vid));
     const spare = h && !vanIdle(h) ? s.fleet.filter(x => !x.shop && !held.has(x.id)).sort((a, b) => a.wear - b.wear)[0] : null;
@@ -970,7 +972,7 @@
   function buyPart(s, key, rush) {
     const price = rush ? rushPrice(s, key) : partPrice(s, key);
     if (s.cash < price) return 'Не хватает денег';
-    money(s, -price);
+    money(s, -price, 'parts');
     if (rush) s.parts[key]++; else s.orders.push({ part: key, day: s.day + 1 });
     return null;
   }
@@ -1016,7 +1018,7 @@
       const price = partPrice(s, k);
       while (n-- > 0) {
         if (s.cash < price) { R.restockShort = true; break; }
-        money(s, -price); s.orders.push({ part: k, day: s.day + 1 }); got++;
+        money(s, -price, 'parts'); s.orders.push({ part: k, day: s.day + 1 }); got++;
       }
       if (got) R.restock.push({ part: k, n: got, cost: got * price });
     }
@@ -1029,7 +1031,7 @@
     if (s.staff.length >= seats(s)) return 'Нет места: нужен офис побольше';
     const fee = 400;
     if (s.cash < fee) return 'Не хватает денег';
-    money(s, -fee);
+    money(s, -fee, 'buy');
     const p = s.market.splice(i, 1)[0];
     s.staff.push(p);
     fillVans(s);
@@ -1052,7 +1054,7 @@
     s.staff = s.staff.filter(x => x !== p);
     pairSync(s);
     fillVans(s);
-    money(s, -p.salary);
+    money(s, -p.salary, 'buy');
     for (const x of s.staff) x.morale = clamp(x.morale - 6, 0, 100);
     note(s, p.name + ': увольнение, выплата $' + p.salary + '.', 'bad');
     return null;
@@ -1074,7 +1076,7 @@
     if (c.cert && p.cert) return 'Сертификат уже есть';
     if (c.need && Object.keys(c.need).some(k => p[k] < c.need[k])) return 'Нужно «Софт и сеть» не ниже ' + c.need.net;
     if (s.cash < c.cost) return 'Не хватает денег';
-    money(s, -c.cost);
+    money(s, -c.cost, 'buy');
     release(s, p);
     p.course = { id: c.id, left: c.days }; p.rest = false; p.proj = false; pairSync(s);
     note(s, p.name + ' — на курсе «' + c.name + '» (' + c.days + ' дн.).');
@@ -1095,7 +1097,7 @@
   const VAN_PRICE = 4500;
   function buyVan(s) {
     if (s.cash < VAN_PRICE) return 'Не хватает денег';
-    money(s, -VAN_PRICE);
+    money(s, -VAN_PRICE, 'buy');
     s.vans++;
     fleetSync(s); s.fleet[s.fleet.length - 1].wear = VAN.USED;
     fillVans(s);
@@ -1107,7 +1109,7 @@
     const next = OFFICES[s.office + 1];
     if (!next) return 'Больше расширяться некуда';
     if (s.cash < next.cost) return 'Не хватает денег';
-    money(s, -next.cost);
+    money(s, -next.cost, 'buy');
     s.office++;
     note(s, 'Переезд: ' + next.name + '.', 'good');
     return null;
@@ -1117,7 +1119,7 @@
     const u = UPGRADES[key];
     if (s.upgrades[key]) return 'Уже есть';
     if (s.cash < u.cost) return 'Не хватает денег';
-    money(s, -u.cost);
+    money(s, -u.cost, 'buy');
     s.upgrades[key] = true;
     note(s, 'Куплено: ' + u.name + '.', 'good');
     return null;
@@ -1162,7 +1164,7 @@
     const been = new Set();   // районы, где мастер сегодня уже был
     if (van && !van.shop && (p.queue.length || p.pm) && rnd(s) < vanRisk(van)) {
       // Изношенный фургон встал на линии: буксир, ремонт, выезд только к вечеру.
-      hours -= VAN.TOW_HOURS; money(s, -VAN.TOW); van.wear = VAN.AFTER;
+      hours -= VAN.TOW_HOURS; money(s, -VAN.TOW, 'van'); van.wear = VAN.AFTER;
       s.report.broke = (s.report.broke || 0) + 1; s.report.towed = (s.report.towed || 0) + VAN.TOW;
       note(s, p.name + ': изношенный фургон встал на линии. Буксир и ремонт $' + VAN.TOW + '.', 'bad');
       s.report.notes.push({ ic: 'van', bad: true, text: p.name + ': фургон встал на линии — буксир и ремонт $' + VAN.TOW + ', потеряно ' + VAN.TOW_HOURS + ' ч. Плановый сервис стоит $' + VAN.SERVICE });
@@ -1199,7 +1201,7 @@
     }
     if (p.pm) { const h = pmWork(s, p, hours, been); hours -= h; worked += h; }
     const gas = Math.round(worked * 4); // бензин и расходники
-    money(s, -gas); s.report.gas += gas;
+    money(s, -gas, 'gas'); s.report.gas += gas;
     if (van) van.wear = clamp(van.wear + worked * VAN.PER_HOUR, 0, 100);
     const tired = (worked - 5.5) * 5;
     p.fatigue = clamp(p.fatigue + (tired > 0 ? tired * (tr(p).fat || 1) : tired), 0, 100);
@@ -1375,7 +1377,7 @@
       s.stars = {};
       if (R.wonBefore) s.stars.cash = s.day;   // партия, выигранная до появления вершин: капитал засчитан
       const text = 'К званию главной фирмы Огайо теперь три дороги: капитал, школа мастеров или весь штат в постоянных клиентах';
-      R.notes.push({ ic: 'medal', good: true, text: text + ' — раздел «Фирма»' }); note(s, text + '. Хватит любой одной. Раздел «Фирма».', 'good');
+      R.starsOpen = true; R.notes.push({ ic: 'medal', good: true, starsOpen: true, text: text + ' — раздел «Фирма»' }); note(s, text + '. Хватит любой одной. Раздел «Фирма».', 'good');
     }
     s.cityDays = loyalCount(s) >= CLIENTS.length ? (s.cityDays || 0) + 1 : 0;
     const got = STARS.filter(S => !s.stars[S.id] && starHas(s, S));
@@ -1385,7 +1387,7 @@
     R.star = got.map(S => S.id);
     if (!s.won) { s.won = true; note(s, 'Вы — главная сервисная фирма Огайо! Вершина ' + names + ' взята, играть можно дальше.', 'good'); }
     else if (R.wonBefore) note(s, 'Взята вершина ' + names + ': ' + n + ' из ' + STARS.length + '.', 'good');
-    R.notes.push({ ic: 'medal', good: true, text: 'Взята вершина ' + names + ': ' + n + ' из ' + STARS.length + (n === STARS.length ? '. Фирма — легенда Огайо!' : '') });
+    R.notes.push({ ic: 'medal', good: true, star: true, text: 'Взята вершина ' + names + ': ' + n + ' из ' + STARS.length + (n === STARS.length ? '. Фирма — легенда Огайо!' : '') });
     if (n === STARS.length) note(s, 'Все три вершины ваши. Фирма — легенда Огайо!', 'good');
   }
   function starView(s) {
@@ -1415,7 +1417,7 @@
     let fixed = OFFICES[s.office].rent + s.vans * RULES.VAN_WEEKLY + (s.branch ? BRANCH.rent : 0);
     for (const k in s.upgrades) fixed += UPGRADES[k].weekly;
     const interest = Math.round(s.loan * 0.01);
-    money(s, -(salaries + fixed + interest));
+    money(s, -salaries, 'pay'); money(s, -(fixed + interest), 'rent');
     note(s, 'Пятница: зарплата $' + salaries + ', аренда и прочее $' + (fixed + interest) + '.');
     s.report.pay = { salaries, fixed: fixed + interest, contracts: income, quit: [] };
     for (const p of [...s.staff]) {
@@ -1430,7 +1432,7 @@
       }
     }
     { const st = s.stats, w0 = s.weekStats || { done: 0, failed: 0, late: 0 }, lw = s.lastWeek;
-      s.report.pay.week = { income: Math.round(s.week.income), costs: Math.round(s.week.costs), done: st.done - w0.done, failed: st.failed - w0.failed, late: st.late - w0.late, prev: lw ? Math.round(lw.income - lw.costs) : null, n: Math.round(s.day / 5) };
+      s.report.pay.week = { income: Math.round(s.week.income), costs: Math.round(s.week.costs), done: st.done - w0.done, failed: st.failed - w0.failed, late: st.late - w0.late, by: Object.assign({}, s.week.by || {}), prev: lw ? Math.round(lw.income - lw.costs) : null, n: Math.round(s.day / 5) };
       s.weekStats = { done: st.done, failed: st.failed, late: st.late }; }
     s.lastWeek = s.week;
     s.history.push(Math.round(s.cash));
@@ -1980,7 +1982,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
       if (owner) owner.queue = owner.queue.filter(x => x !== t.id);
       s.tickets = s.tickets.filter(x => x !== t);
       const fine = t.contract ? RULES.FINE : 0;
-      if (fine) { money(s, -fine); R.fines += fine; }
+      if (fine) { money(s, -fine, 'fine'); R.fines += fine; }
       s.stats.late++; goalCount(s, 'late', t);
       const drop = t.contract ? RULES.REP_LATE_CONTRACT : RULES.REP_LATE;
       s.rep = clamp(s.rep - drop, 0, 100); R.why.late += drop;

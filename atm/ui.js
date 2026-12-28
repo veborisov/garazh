@@ -446,21 +446,29 @@ ${chart}
       }).join('');
       const late = r.late.map(l => `<div class="res">${ic('fire', 18)}<span class="grow">Просрочено: ${esc(l.client)}</span><b class="bad">${l.fine ? '−' + usd(l.fine) : 'заказ отменён'}</b></div>`).join('');
       const W = r.pay && r.pay.week, wnet = W ? W.income - W.costs : 0, H = s.history.slice(-8), hmax = Math.max(1, ...H.map(Math.abs));
+      const WB = [['pay', 'зарплата', 'person'], ['rent', 'аренда и взносы', 'firm'], ['parts', 'детали', 'box'], ['gas', 'бензин', 'van'], ['van', 'сервис фургонов', 'wrench'], ['fine', 'штрафы', 'fire'], ['buy', 'покупки, найм, учёба', 'money']];
+      const wrows = W && W.by ? WB.map(([k, n, i]) => [n, i, Math.round(W.by[k] || 0)]).filter(x => x[2] > 0) : [];
+      if (wrows.length) { const rest = W.costs - wrows.reduce((a, x) => a + x[2], 0); if (rest > 0) wrows.push(['прочее', 'cal', rest]); wrows.sort((a, b) => b[2] - a[2]); }
+      const wby = wrows.length ? `<div class="wk-by"><div class="dim small">Куда ушло</div>${wrows.map(([n, i, v]) => `<div class="wk-b">${ic(i, 18)}<span class="grow">${n}</span><span class="wk-bar"><i style="width:${Math.max(4, Math.round(v / wrows[0][2] * 100))}%"></i></span><b>${usd(v)}</b></div>`).join('')}</div>` : '';
       const week = W ? `<div class="weekcard">${art('week', 'strip')}<div class="wk-h">${ic('cal', 18)}<b>Неделя ${W.n} закрыта</b><b class="${wnet >= 0 ? 'good' : 'bad'}">${signed(wnet)}</b></div>
-        <div class="wk-r"><span>пришло <b class="good">+${usd(W.income)}</b></span><span>ушло <b class="bad">−${usd(W.costs)}</b></span>${W.prev != null ? `<span class="dim">прошлая ${signed(W.prev)}</span>` : ''}</div>
+        <div class="wk-r"><span>пришло <b class="good">+${usd(W.income)}</b></span><span>ушло <b class="bad">−${usd(W.costs)}</b></span>${W.prev != null ? `<span class="dim">прошлая ${signed(W.prev)}</span>` : ''}</div>${wby}
         <div class="wk-r"><span>${ic('check', 18)}сделано ${W.done}</span>${W.failed ? `<span>${ic('cross', 18)}переделок ${W.failed}</span>` : ''}${W.late ? `<span class="bad">${ic('fire', 18)}просрочено ${W.late}</span>` : ''}${!W.failed && !W.late && W.done ? '<span class="good">без сбоев</span>' : ''}</div>
         ${H.length > 1 ? `<div class="wk-c">${H.map((v, i) => `<i class="${v < 0 ? 'neg' : ''}${i === H.length - 1 ? ' now' : ''}" style="height:${Math.max(3, Math.round(Math.abs(v) / hmax * 34))}px"></i>`).join('')}</div><div class="dim small">Деньги на счету по пятницам — последний столбик сегодня: ${usd(H[H.length - 1])}</div>` : ''}</div>` : '';
+      const SP = { cash: 'capital', team: 'school_own', city: 'team' };
+      const peaks = (r.star || []).map(id => G.STARS.find(x => x.id === id)).filter(Boolean).map(x => `<div class="awcard peak">${art(SP[x.id], 'strip')}<div class="line">${ic('medal', 32)}<span class="grow"><span class="dim small">Вершина взята${Object.keys(s.stars || {}).length > 1 ? ' · ' + Object.keys(s.stars).length + ' из ' + G.STARS.length : ''}</span><br><b>${esc(x.name)}</b><br><span class="small">${esc(x.text)}</span></span></div></div>`).join('');
+      const SV = r.starsOpen ? G.starView(s) : null;
+      const roads = SV && SV.open ? `<div class="awcard peak roads"><div class="line">${ic('medal', 32)}<span class="grow"><span class="dim small">Новая глава</span><br><b>Три дороги к званию главной фирмы</b><br><span class="small">Хватит любой одной. Каждая требует своей игры${SV.repOk ? '' : ', и для каждой нужна репутация ' + SV.repNeed}.</span></span></div>
+        ${SV.list.map(x => `<div class="road${x.day ? ' got' : ''}">${art(SP[x.id], 'thumb')}<span class="grow"><b>${ic(x.ic, 18)}${esc(x.name)}</b><span class="small">${esc(x.text)}</span>${bar(Math.max(2, x.pct), x.day ? '' : 'var(--acc)')}</span><em class="${x.day ? 'good' : 'dim'} small nowrap">${x.day ? 'взята' : x.pct + '%'}</em></div>`).join('')}
+        ${s.event ? '<div class="dim small roadhint">Шкалы всех трёх — в разделе «Фирма».</div>' : `<div class="acts">${btn('go', 'Смотреть дороги в «Фирме»', 'firm', '', false, 'main')}</div>`}</div>` : '';
       const AW = (r.awards || []).length && (r.awards || []).length <= 2 ? r.awards.map(id => G.AWARDS.find(a => a.id === id)).filter(Boolean) : [];
       const awards = (AW.length ? art('award', 'strip') : '') + AW.map(a => `<div class="awcard">${ic('medal', 32)}<span class="grow"><span class="dim small">Награда фирмы</span><br><b>${esc(a.name)}</b><br><span class="small">${esc(a.text)}</span></span></div>`).join('');
       const pay = r.pay ? `<div class="res">${ic('cal', 18)}<span class="grow">Пятница: зарплата и аренда${r.pay.contracts ? ', контракты +' + usd(r.pay.contracts) : ''}</span><b class="bad">−${usd(r.pay.salaries + r.pay.fixed)}</b></div>${r.pay.quit.map(n => `<div class="res">${ic('cross', 18)}<span class="grow bad">${esc(n)}: заявление на стол</span></div>`).join('')}` : '';
-      const notes = r.notes.filter(n => !(AW.length && n.ic === 'medal' && /^Награда фирмы/.test(n.text))).map(n => `<div class="res">${ic(n.ic, 18)}<span class="grow${n.good ? ' good' : n.bad ? ' bad' : ''}">${esc(n.text)}</span></div>`).join('') + r.rest.map(id => { const p = techName(id); return p ? `<div class="res">${ic('rest', 18)}<span class="grow">${esc(p.name)}: выходной, сил прибавилось</span></div>` : ''; }).join('');
+      const notes = r.notes.filter(n => !(AW.length && n.ic === 'medal' && /^Награда фирмы/.test(n.text)) && !(peaks && (n.star || /^Взята вершина/.test(n.text))) && !(roads && n.starsOpen)).map(n => `<div class="res">${ic(n.ic, 18)}<span class="grow${n.good ? ' good' : n.bad ? ' bad' : ''}">${esc(n.text)}</span></div>`).join('') + r.rest.map(id => { const p = techName(id); return p ? `<div class="res">${ic('rest', 18)}<span class="grow">${esc(p.name)}: выходной, сил прибавилось</span></div>` : ''; }).join('');
       const dRep = Math.round((r.rep1 - r.rep0) * 10) / 10, f1 = v => String(Math.round(v * 10) / 10).replace('.', ',');
       const dCash = r.cash1 - r.cash0, payNet = r.pay ? r.pay.contracts - r.pay.salaries - r.pay.fixed : 0;
       const pe = r.projEnd ? r.projEnd.pay : 0, other = dCash - (r.jobs || 0) + (r.gas || 0) + (r.fines || 0) - payNet - (r.bonus || 0) - pe + (r.towed || 0);
       const part = (label, v, fmt) => v ? `<span class="nowrap">${label} <b class="${v > 0 ? 'good' : 'bad'}">${fmt(v)}</b></span>` : '';
       const sg = v => (v > 0 ? '+' : '−') + f1(Math.abs(v));
-      const SP = { cash: 'capital', team: 'school_own', city: 'team' };
-      const peaks = (r.star || []).map(id => G.STARS.find(x => x.id === id)).filter(Boolean).map(x => `<div class="awcard peak">${art(SP[x.id], 'strip')}<div class="line">${ic('medal', 32)}<span class="grow"><span class="dim small">Вершина взята</span><br><b>${esc(x.name)}</b><br><span class="small">${esc(x.text)}</span></span></div></div>`).join('');
       const whyCash = [part('работа', r.jobs || 0, signed), part('бензин', -(r.gas || 0), signed), part('штрафы', -(r.fines || 0), signed), part('буксир и ремонт', -(r.towed || 0), signed), part('пятница', payNet, signed), part('большой заказ', pe, signed), part('награда за цель', r.bonus || 0, signed), part('прочее', other, signed)].filter(Boolean).join(' · ');
       const w = r.why || { ok: 0, fail: 0, late: 0 }, pr = r.projEnd ? r.projEnd.rep || 0 : 0, capped = Math.abs((w.ok - w.fail - w.late + pr) - (r.rep1 - r.rep0)) > 0.05;
       const whyRep = [part('сделано', w.ok, sg), part('переделки', -w.fail, sg), part('просрочки', -w.late, sg), part('большой заказ', pr, sg)].filter(Boolean).join(' · ') + (capped && (w.ok || w.fail || w.late || pr) ? ' <span class="dim">(упёрлась в край шкалы или вмешалось событие)</span>' : '');
@@ -470,7 +478,7 @@ ${chart}
         ${whyCash ? `<div class="why">${ic('money', 18)}<span>${whyCash}</span></div>` : ''}${whyRep ? `<div class="why">${ic('rep', 18)}<span>${whyRep}</span></div>` : ''}
         ${r.wx && r.wx !== 'clear' ? `<div class="res">${ic(G.WEATHER[r.wx].ic, 18)}<span class="grow">Весь день ${G.WEATHER[r.wx].name}: дорога ${G.WEATHER[r.wx].how}</span></div>` : ''}
         ${r.boss ? `<div class="res">${ic('rep', 18)}<span class="grow">Ваше личное дело: ${esc(r.boss.title.toLowerCase())}</span></div>` : ''}
-        ${peaks}${awards}${week}
+        ${roads}${peaks}${awards}${week}
         ${rows || late || pay || r.proj ? '' : '<p class="dim">Никто никуда не выезжал. Назначьте мастеров на заявки: без выездов фирма только тратит.</p>'}
         ${rows}${r.proj && !r.projEnd ? `<div class="res">${ic('wrench', 18)}<span class="grow">Большой заказ: за день сделано</span><b>${f1(r.proj)} ч</b></div>` : ''}${late}${pay}${notes}
         ${r.parts ? `<div class="res">${ic('box', 18)}<span class="grow">Приехали детали: ${r.parts}</span></div>` : ''}
@@ -864,7 +872,7 @@ ${chart}
     sheet = null;
     const done = () => {
       const R = s.report || {};
-      sndSet(s.over ? 'lose' : R.won || R.awards ? 'win' : s.event ? 'event' : R.pay ? 'week' : null);
+      sndSet(s.over ? 'lose' : R.won || R.awards || R.star || R.starsOpen ? 'win' : s.event ? 'event' : R.pay ? 'week' : null);
       // Тихий день обходится без окна итога: он одной строкой стоит в утренней сводке.
       if (G.quietDay(s) && !s.tut) { tab = 'map'; open({ kind: 'morning' }); } else open({ kind: 'summary', modal: true });
       tutEvent('day'); save(); render();
