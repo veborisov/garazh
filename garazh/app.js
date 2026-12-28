@@ -161,7 +161,8 @@ function chartHTML(log, byYear, now) {
 }
 
 /* ---------- хранение ---------- */
-const empty = () => ({ others: [], pos: 0, car: { name: '', km: null, kmDate: '' }, rules: [], log: [], hood: { img: '', marks: [] }, backup: { date: '', dirty: false, snooze: '' } });
+const FMT = 2; // номер формата записей: старый код не должен открывать и перезаписывать записи нового
+const empty = () => ({ fmt: FMT, others: [], pos: 0, car: { name: '', km: null, kmDate: '' }, rules: [], log: [], hood: { img: '', marks: [] }, parts: [], tires: [], backup: { date: '', dirty: false, snooze: '' } });
 const dec = v => (v === '' || v === null || v === undefined || typeof v === 'boolean' || !Number.isFinite(+v) || +v <= 0) ? null : Math.round(+v * 100) / 100;
 const obj = a => (Array.isArray(a) ? a : []).filter(v => v && typeof v === 'object');
 const num = v => (v === '' || v === null || v === undefined || !Number.isFinite(+v) || +v < 0) ? null : Math.round(+v);
@@ -171,10 +172,13 @@ const img = v => typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,[
 /* копия из файла — чужие данные: берём только известные поля нужного вида */
 function clean(x, nested) {
   if (!x || typeof x !== 'object' || !Array.isArray(x.rules) || !Array.isArray(x.log)) throw new Error('не та копия');
+  if (num(x.fmt) > FMT) throw new Error('новее'); // молча выбросили бы поля, которых этот код не знает
   /* others — остальные машины, pos — место открытой в общем списке; сама открытая лежит сверху, как в старых копиях */
   const others = nested ? [] : obj(x.others).filter(c => Array.isArray(c.rules) && Array.isArray(c.log)).map(c => pick(clean(c, true)));
   return {
-    others, pos: Math.min(others.length, num(x.pos) || 0),
+    fmt: FMT, others, pos: Math.min(others.length, num(x.pos) || 0),
+    parts: obj(x.parts).map(p => ({ id: str(p.id, 30) || uid(), name: str(p.name, 80), code: str(p.code, 80), note: str(p.note, 300) })),
+    tires: obj(x.tires).map(t => ({ id: str(t.id, 30) || uid(), name: str(t.name, 80), season: ['summer', 'winter', 'all'].includes(t.season) ? t.season : '', size: str(t.size, 80), place: str(t.place, 120), km: num(t.km) || 0, on: t.on === true, onKm: t.on === true ? num(t.onKm) : null, note: str(t.note, 300) })),
     car: { name: str(x.car?.name, 60), km: num(x.car?.km), kmDate: date(x.car?.kmDate) },
     rules: obj(x.rules).map(r => ({ id: str(r.id, 30) || uid(), name: str(r.name, 80), km: num(r.km), months: num(r.months), lastKm: num(r.lastKm), lastDate: date(r.lastDate), until: date(r.until) })),
     log: obj(x.log).map(e => {
@@ -187,7 +191,7 @@ function clean(x, nested) {
     backup: { date: date(x.backup?.date), dirty: x.backup?.dirty !== false, snooze: date(x.backup?.snooze) }
   };
 }
-const pick = c => ({ car: c.car, rules: c.rules, log: c.log, hood: c.hood });
+const pick = c => ({ car: c.car, rules: c.rules, log: c.log, hood: c.hood, parts: c.parts, tires: c.tires });
 const garage = () => { const all = [...S.others]; all.splice(S.pos, 0, pick(S)); return all; };
 function openCar(all, i) { Object.assign(S, all[i], { pos: i, others: all.filter((_, k) => k !== i) }); filter = 'all'; query = ''; $('q').value = ''; }
 let db, S = empty(), demo = null; // demo — свои записи, отложенные на время примера
@@ -319,6 +323,15 @@ function render() {
 ${e.note ? `<p class="muted">${esc(e.note)}</p>` : ''}${e.photo ? `<img class="photo" src="${e.photo}" alt="Фото к записи">` : ''}</div>`;
   }).join('');
 
+  $('parts').innerHTML = S.parts.map(p => `<div class="card"><div class="row"><div><b>${esc(p.name)}</b>${p.code ? `<span class="code">${esc(p.code)}</span>` : ''}${p.note ? `<span class="muted">${esc(p.note)}</span>` : ''}</div><button class="small" data-part="${esc(p.id)}">Изменить</button></div>
+${p.code ? `<div class="actions"><button class="small" data-copy="${esc(p.code)}">Скопировать артикул</button></div>` : ''}</div>`).join('');
+  $('tires').innerHTML = S.tires.map(t => {
+    const run = tireRun(t), bits = [SEASON[t.season], t.size].filter(Boolean);
+    const info = [run ? 'прошли ' + nf(run) + ' км' : '', t.on ? (t.onKm === null || S.car.km === null ? 'впишите пробег машины, чтобы считался пробег комплекта' : '') : t.place ? 'лежат: ' + t.place : ''].filter(Boolean);
+    return `<div class="card${t.on ? ' ok' : ''}"><div class="row"><div><b>${esc(t.name)}</b>${bits.length ? `<span>${esc(bits.join(' · '))}</span>` : ''}${info.length ? `<span class="muted">${esc(info.join(' · '))}</span>` : ''}${t.note ? `<span class="muted">${esc(t.note)}</span>` : ''}</div>${t.on ? '<span class="st ok">стоят сейчас</span>' : ''}</div>
+<div class="actions">${t.on ? '' : `<button class="small" data-puton="${esc(t.id)}">Поставили на машину</button>`}<button class="small" data-tire="${esc(t.id)}">Изменить</button></div></div>`;
+  }).join('');
+
   $('hoodBox').hidden = !S.hood.img;
   if (S.hood.img) $('hoodImg').src = S.hood.img;
   $('hoodBox').querySelectorAll('.spot').forEach(b => b.remove());
@@ -332,9 +345,9 @@ ${e.note ? `<p class="muted">${esc(e.note)}</p>` : ''}${e.photo ? `<img class="p
   $('marks').innerHTML = S.hood.marks.map((m, i) => `<div class="card row"><button class="small" data-show="${i}">${i + 1}. ${esc(m.text)}</button><button class="small" data-edit-mark="${i}">Изменить</button></div>`).join('');
   const count = f => all.reduce((n, c) => n + f(c), 0);
   const bytes = count(c => c.hood.img.length + c.log.reduce((n, e) => n + e.photo.length, 0));
-  $('copyInfo').textContent = `Сейчас: ${all.length > 1 ? 'машин ' + all.length + ', ' : ''}пунктов ${count(c => c.rules.length)}, записей ${count(c => c.log.length)}, меток на фото ${count(c => c.hood.marks.length)}.${bytes > 3e5 ? ` Копия займёт около ${fx(bytes / 1e6, 1)} МБ: почти всё это фото.` : ''}`;
+  $('copyInfo').textContent = `Сейчас: ${all.length > 1 ? 'машин ' + all.length + ', ' : ''}пунктов ${count(c => c.rules.length)}, записей ${count(c => c.log.length)}, меток на фото ${count(c => c.hood.marks.length)}, расходников ${count(c => c.parts.length)}, комплектов шин ${count(c => c.tires.length)}.${bytes > 3e5 ? ` Копия займёт около ${fx(bytes / 1e6, 1)} МБ: почти всё это фото.` : ''}`;
 
-  const b = S.backup, items = all.reduce((n, c) => n + c.rules.length + c.log.length + c.hood.marks.length, 0);
+  const b = S.backup, items = all.reduce((n, c) => n + c.rules.length + c.log.length + c.hood.marks.length + c.parts.length + c.tires.length, 0);
   $('copyDate').textContent = !items ? '' : b.date ? `Последняя копия сохранена ${ru(b.date)}${b.dirty ? ', с тех пор записи менялись' : ', с тех пор записи не менялись'}.` : 'С этого устройства копия ещё не сохранялась.';
   const old = !b.date || days(b.date, today()) >= 30, quiet = b.snooze && days(b.snooze, today()) < 7;
   $('remind').hidden = !(b.dirty && items >= 3 && old && !quiet);
@@ -434,6 +447,41 @@ function editFuel(entry) {
     entry && (() => { S.log = S.log.filter(x => x !== entry); }));
 }
 
+/* ---------- расходники и шины: только то, что вписал владелец ---------- */
+const SEASON = { summer: 'летние', winter: 'зимние', all: 'всесезонные', '': '' };
+const tireRun = t => t.km + (t.on && t.onKm !== null && S.car.km !== null && S.car.km > t.onKm ? S.car.km - t.onKm : 0);
+function putOn(t) {
+  S.tires.forEach(o => { if (o.on && o !== t) { o.km = tireRun(o); o.on = false; o.onKm = null; } });
+  if (!t.on) { t.on = true; t.onKm = S.car.km; }
+}
+function editPart(part) {
+  const p = part || { id: uid(), name: '', code: '', note: '' };
+  dialog(part ? 'Расходник' : 'Новый расходник',
+    field('Что это', 'name', p.name, 'required maxlength="80" placeholder="например, масляный фильтр"') +
+    field('Артикул или точное название', 'code', p.code, 'maxlength="80" autocapitalize="characters"') +
+    field('Заметка: где брали, сколько стоил', 'note', p.note, 'maxlength="300"') +
+    '<p class="muted">Артикул спишите с упаковки или из заказ-наряда: приложение их не подсказывает.</p>',
+    f => { Object.assign(p, { name: f.name.trim(), code: f.code.trim(), note: f.note.trim() }); if (!part) S.parts.push(p); },
+    part && (() => { S.parts = S.parts.filter(x => x !== part); }));
+}
+function editTire(tire) {
+  const t = tire || { id: uid(), name: '', season: '', size: '', place: '', km: 0, on: false, onKm: null, note: '' };
+  const opt = Object.entries({ '': 'не указан', summer: 'летние', winter: 'зимние', all: 'всесезонные' }).map(([v, l]) => `<option value="${v}"${v === t.season ? ' selected' : ''}>${l}</option>`).join('');
+  dialog(tire ? 'Комплект шин' : 'Новый комплект шин',
+    field('Название', 'name', t.name, 'required maxlength="80" placeholder="как зовёте сами"') +
+    `<label>Сезон<select name="season">${opt}</select></label>` +
+    field('Модель и размер, как на боковине', 'size', t.size, 'maxlength="80"') +
+    field('Где лежат, когда сняты', 'place', t.place, 'maxlength="120" placeholder="гараж, балкон, шинный склад"') +
+    field(t.on ? 'Прошли до последней установки, км' : 'Уже прошли, км', 'km', t.km || '', NUM) +
+    check('Стоят на машине сейчас', 'on', t.on) + field('Заметка', 'note', t.note, 'maxlength="300"'),
+    f => {
+      Object.assign(t, { name: f.name.trim(), season: f.season, size: f.size.trim(), place: f.place.trim(), km: num(f.km) || 0, note: f.note.trim() });
+      if (!tire) S.tires.push(t);
+      if (f.on) putOn(t); else if (t.on) { t.km = tireRun(t); t.on = false; t.onKm = null; }
+    },
+    tire && (() => { S.tires = S.tires.filter(x => x !== tire); }));
+}
+
 function editMark(i, pos) {
   const m = i === null ? { ...pos, text: '' } : S.hood.marks[i];
   dialog('Что здесь?', field('Подпись', 'text', m.text, 'required maxlength="80" placeholder="например, омыватель"'),
@@ -454,10 +502,11 @@ $('cancel').onclick = () => $('dlg').close();
 /* вместо вопроса «Удалить?» — кнопка «Вернуть»: держим снимок записей до удаления */
 function offerUndo(text, snap) {
   undoSnap = snap;
+  $('undo').hidden = !snap;
   $('toastText').textContent = text;
   $('toast').hidden = false;
   clearTimeout(undoTimer);
-  undoTimer = setTimeout(() => { $('toast').hidden = true; undoSnap = ''; }, 9000);
+  undoTimer = setTimeout(() => { $('toast').hidden = true; undoSnap = ''; }, snap ? 9000 : 2500);
 }
 $('undo').onclick = () => {
   if (!undoSnap) return;
@@ -488,6 +537,10 @@ document.addEventListener('click', e => {
   else if (d.filter) { filter = d.filter; render(); }
   else if (d.years !== undefined) { byYear = !!d.years; render(); }
   else if (d.again) { const x = S.log.find(x => x.id === d.again); $('dlg').close(); if (x) editLog(null, x.rule, x); }
+  else if (d.part) editPart(S.parts.find(p => p.id === d.part));
+  else if (d.tire) editTire(S.tires.find(t => t.id === d.tire));
+  else if (d.puton) { const t = S.tires.find(t => t.id === d.puton), snap = JSON.stringify(S); putOn(t); save(); offerUndo(`«${t.name}» теперь стоят на машине.`, snap); }
+  else if (d.copy) navigator.clipboard?.writeText(d.copy).then(() => offerUndo('Артикул скопирован.', ''), () => {});
   else if (d.editMark) editMark(+d.editMark);
   else if (d.show || d.mark) {
     const i = d.show ?? d.mark;
@@ -528,6 +581,8 @@ function demoState() {
     rule('d4', 'Страховка', null, null, null, '', ago(-200)), rule('d5', 'Тормозная жидкость', null, 33, null, ago(400))];
   d.log = [rec('l1', 320, 46200, 'Моторное масло', 5555, 'd1', 'Пример заметки: где делали и что брали'), rec('l2', 150, 49500, 'Салонный фильтр', 777, 'd2'), rec('l3', 120, 50100, 'Воздушный фильтр', 999, 'd3'),
     fuel('f1', 80, 51900, 41.1, 2333), fuel('f2', 60, 52500, 44.4, 2555), fuel('f3', 40, 53100, 43.3, 2444), fuel('f4', 20, 53700, 45.5, 2666), fuel('f5', 2, 54300, 42.2, 2477)];
+  d.parts = [{ id: 'p1', name: 'Масляный фильтр', code: 'ПРИМЕР-0001', note: 'Пример: магазин у дома' }, { id: 'p2', name: 'Щётки стеклоочистителя', code: 'ПРИМЕР-0002', note: '' }];
+  d.tires = [{ id: 't1', name: 'Зимние (пример)', season: 'winter', size: '', place: '', km: 11111, on: true, onKm: 52500, note: '' }, { id: 't2', name: 'Летние (пример)', season: 'summer', size: '', place: 'в гараже, на верхней полке', km: 22222, on: false, onKm: null, note: '' }];
   d.backup = { date: '', dirty: false, snooze: today() };
   return d;
 }
@@ -536,6 +591,8 @@ $('demoOff').onclick = () => { S = demo; demo = null; filter = 'all'; show('due'
 const noDemo = () => { if (demo) alert('Сейчас открыт пример с выдуманными записями. Сначала уберите его кнопкой вверху.'); return !!demo; };
 
 $('addRule').onclick = () => editRule(null);
+$('addPart').onclick = () => editPart(null);
+$('addTire').onclick = () => editTire(null);
 $('addLog').onclick = () => editLog(null);
 $('addFuel').onclick = () => editFuel(null);
 $('report').onclick = () => { show('reportView'); renderReport(); };
@@ -601,7 +658,7 @@ $('load').onchange = async e => {
     S = next;
     S.backup = { date: today(), dirty: false, snooze: '' }; // записи совпадают с файлом, который у владельца на руках
     save(true);
-  } catch { alert('Этот файл не похож на копию Гаража. Записи не тронуты.'); }
+  } catch (err) { alert(err.message === 'новее' ? 'Эта копия сделана в более новой версии Гаража. Обновите страницу и попробуйте снова. Записи не тронуты.' : 'Этот файл не похож на копию Гаража. Записи не тронуты.'); }
 };
 $('wipe').onclick = () => { if (!noDemo() && confirm('Стереть все записи и фото? Вернуть можно будет только из копии.')) { const snap = JSON.stringify(S); S = empty(); save(true); offerUndo('Всё стёрто.', snap); } };
 
@@ -610,9 +667,9 @@ $('wipe').onclick = () => { if (!noDemo() && confirm('Стереть все за
     db = await open();
     const saved = await read();
     if (saved) S = clean(saved);
-  } catch {
+  } catch (err) {
     db = null;
-    alert('Браузер не даёт хранить данные (возможно, приватный режим). Записи пропадут после закрытия.');
+    alert(err.message === 'новее' ? 'Записи сохранены более новой версией Гаража, а открылась старая. Обновите страницу. Пока она не обновится, записи не показываются и не меняются.' : 'Браузер не даёт хранить данные (возможно, приватный режим). Записи пропадут после закрытия.');
   }
   render();
   navigator.storage?.persist?.().catch(() => {});
