@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.44';
+  const VERSION = '0.45';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -559,7 +559,7 @@
   }
 
   function chance(tech, t) {
-    const c = 0.62 + (tech[t.skill] - t.diff * 18) / 80 - tech.fatigue / 400 + (tech.morale - 70) / 500 + (tech.boss ? RULES.BOSS_RIDE : 0) + (tr(tech).c || 0) + md(t).c + (tech.mate ? PAIR.C : 0) + (tech.perk === 'sure' && t.skill === 'net' ? PERK.C : 0);
+    const c = 0.62 + (tech[t.skill] - t.diff * 18) / 80 - tech.fatigue / 400 + (tech.morale - 70) / 500 + (tech.boss ? (t.diag ? (t.diag > 0 ? DIAG.OK : 0) : RULES.BOSS_RIDE) : 0) + (tr(tech).c || 0) + md(t).c + (tech.mate ? PAIR.C : 0) + (tech.perk === 'sure' && t.skill === 'net' ? PERK.C : 0);
     return clamp(c, 0.08, 0.98);
   }
 
@@ -567,7 +567,7 @@
   function jobHours(s, tech, t, near, remote) {
     const speed = 1.35 - tech[t.skill] / 140;
     if (remote == null) remote = isRemote(s, tech, t);
-    return (remote ? 0 : travelHours(s, t, near == null ? isNear(s, tech, t) : near, tech) * (tr(tech).road || 1)) + t.hours * perkWork(tech, t) * speed * (tr(tech).work || 1) * md(t).work * (tech.mate ? PAIR.WORK : 1);
+    return (remote ? 0 : travelHours(s, t, near == null ? isNear(s, tech, t) : near, tech) * (tr(tech).road || 1)) + t.hours * perkWork(tech, t) * speed * (tr(tech).work || 1) * md(t).work * (tech.mate ? PAIR.WORK : 1) * (tech.boss && t.diag > 0 ? DIAG.WORK : 1);
   }
 
   const queuedHours = (s, tech) => tech.queue.reduce((sum, id) => {
@@ -1197,6 +1197,7 @@
       s.report.trips.push(trip);
       if (t.left > 0.01) break;
       trip.pct = Math.round(chance(p, t) * 100);
+      if (p.boss && t.diag) trip.diag = t.diag;
       if (finish(s, p, t)) { trip.res = 'ok'; trip.pay = t.pay; if (s.report.saved) { trip.saved = s.report.saved; s.report.saved = null; } } else trip.res = 'fail';
     }
     if (p.pm) { const h = pmWork(s, p, hours, been); hours -= h; worked += h; }
@@ -1332,6 +1333,7 @@
     { id: 'office', name: 'Новоселье', text: 'Переехать в помещение побольше', n: s => s.office, need: 1 },
     { id: 'branch', name: 'Два города', text: 'Открыть мастерскую в Акроне', n: s => s.branch ? 1 : 0, need: 1 },
     { id: 'win', name: 'Главная фирма Огайо', text: 'Достичь цели игры', n: s => s.won || (s.cash - s.loan >= RULES.WIN_CASH && s.rep >= RULES.WIN_REP) ? 1 : 0, need: 1 },
+    { id: 'diag', name: 'Глаз-алмаз', text: 'Поставить 10 верных диагнозов в поездках с мастером', n: s => s.stats.diag || 0, need: 10 },
     { id: 'legend', name: 'Легенда Огайо', text: 'Взять все три вершины', n: s => Object.keys(s.stars || {}).length, need: 3 },
   ];
   // Вечером: серия чистых дней и новые награды. В перенесённой партии первые награды приходят одной строкой.
@@ -1892,7 +1894,83 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     if (b.cost) money(s, -b.cost);
     const text = b.run(s, target);
     s.boss = { id, target: target || null, title: b.title };
+    if (id === 'ride') diagStart(s, s.staff.find(p => p.id === target));
     note(s, 'Личное дело: ' + text);
+    return null;
+  }
+
+  // ---------- Диагностика: в поездке с мастером начальник сам ищет виновный узел в одной заявке ----------
+  // Узлы стоят цепочкой, виноват один. Замер после узла говорит, дошло ли до этой точки: дошло — виновный дальше, нет — он здесь или раньше.
+  // Время ограничено, поэтому важно, где мерить. Случай берётся от номера заявки и дня, а не из rnd(s): ход партии мини-игра не сдвигает.
+  const DIAG = { OK: 0.30, WORK: 0.75, TIME: { 5: 25, 6: 25, 7: 25, 8: 30 } };
+  // ok / bad — что показывает замер; узлы: [название, минут на замер]
+  const CHAINS = {
+    jam: { ok: 'карта дошла', bad: 'карта не дошла', n: [['Прорезь', 5], ['Шторка', 5], ['Входные ролики', 10], ['Ремень', 15], ['Датчик карты', 10], ['Мотор', 15], ['Лоток изъятых карт', 10]] },
+    reader: { ok: 'сигнал есть', bad: 'сигнала нет', n: [['Головка чтения', 5], ['Усилитель', 15], ['Плата ридера', 10], ['Шлейф', 10], ['Контроллер', 15], ['Порт компьютера', 5], ['Драйвер', 10]] },
+    dispenser: { ok: 'купюра дошла', bad: 'купюра не дошла', n: [['Кассета', 5], ['Захват', 10], ['Входные ролики', 10], ['Датчик сдвоенных купюр', 15], ['Лента', 15], ['Накопитель', 10], ['Выходные ролики', 10], ['Шторка выдачи', 5]] },
+    paper: { ok: 'бумага дошла', bad: 'бумага не дошла', n: [['Рулон', 5], ['Датчик бумаги', 10], ['Валик', 10], ['Термоголовка', 15], ['Нож', 10], ['Направляющая', 10], ['Щель выдачи', 5]] },
+    screen: { ok: 'картинка есть', bad: 'картинки нет', n: [['Видеовыход', 5], ['Разъём', 5], ['Шлейф', 10], ['Плата экрана', 15], ['Подсветка', 10], ['Матрица', 15], ['Сенсорный слой', 10]] },
+    boot: { ok: 'этап проходит', bad: 'тут уже висит', n: [['Блок питания', 5], ['Прошивка платы', 10], ['Диск', 10], ['Система', 15], ['Драйверы', 15], ['Служба устройств', 10], ['Программа банкомата', 10], ['Связь с банком', 5]] },
+    clean: { ok: 'данные чистые', bad: 'данные утекли', n: [['Накладка прорези', 5], ['Ридер', 10], ['Шлейф ридера', 15], ['Плата ридера', 15], ['Кабель к компьютеру', 10], ['Порт', 5], ['Программа', 15], ['Роутер', 10]] },
+    power: { ok: 'ток есть', bad: 'тока нет', n: [['Розетка', 5], ['Блок питания', 5], ['Кабель', 10], ['Разъём', 10], ['Предохранитель', 15], ['Кнопка включения', 10], ['Плата питания', 15]] },
+    pin: { ok: 'нажатие видно', bad: 'нажатия нет', n: [['Клавиши', 5], ['Мембрана', 10], ['Шлейф', 15], ['Плата PIN-пада', 15], ['Кабель', 5], ['Порт терминала', 10], ['Программа', 10]] },
+    link: { ok: 'запрос прошёл', bad: 'запрос пропал', n: [['Терминал', 5], ['Кабель', 5], ['Сетевая розетка', 10], ['Коммутатор', 15], ['Роутер', 10], ['Модем', 10], ['Шлюз банка', 15]] },
+    setup: { ok: 'шаг проходит', bad: 'тут уже ошибка', n: [['Адрес в сети', 5], ['Ключи банка', 15], ['Профиль магазина', 10], ['Список товаров', 10], ['Налоги', 15], ['Печать чека', 5], ['Связь с банком', 10], ['Возврат', 10]] },
+  };
+  const CHAIN_OF = { jam: 'jam', reader: 'reader', dispenser: 'dispenser', printer: 'paper', crack: 'screen', bug: 'boot', skimmer: 'clean', plug: 'power', pinpad: 'pin', signal: 'link', gear: 'setup' };
+  // Самая трудная заявка из тех, что мастер успеет закончить сегодня.
+  function diagTicket(s, p) {
+    let h = dayHours(s, p), best = null, first = null;
+    for (const id of p.queue) {
+      const t = s.tickets.find(x => x.id === id);
+      if (!t || (t.part && t.left == null && s.parts[t.part] < 1)) continue;
+      if (!first) first = t;
+      h -= t.left == null ? jobHours(s, p, t) : t.left;
+      if (h < 0) break;
+      if (!best || chance(p, t) < chance(p, best)) best = t;
+    }
+    return best || first;
+  }
+  function diagStart(s, p) {
+    const t = diagTicket(s, p);
+    if (!t) return;
+    let z = (t.id * 7919 + s.day * 104729 + 12345) >>> 0;
+    const R = () => { z = (z + 0x6D2B79F5) >>> 0; let x = Math.imul(z ^ (z >>> 15), 1 | z); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+    const f = FAULTS.find(x => x.dev === t.dev && x.name === t.fault), kind = (f && CHAIN_OF[f.ic]) || (t.dev === 'ATM' ? 'dispenser' : 'link');
+    const nodes = CHAINS[kind].n.map((x, i) => i), n = Math.min(nodes.length, 4 + clamp(t.diff, 1, 4));
+    while (nodes.length > n) nodes.splice(Math.floor(R() * nodes.length), 1);
+    const bad = Math.floor(R() * n), trust = Math.round(clamp(55 + p[t.skill] * 0.35, 55, 90)), hint = [];
+    if (R() * 100 < trust) hint.push(bad);
+    while (hint.length < (n > 6 ? 3 : 2)) { const i = Math.floor(R() * n); if (i !== bad && !hint.includes(i)) hint.push(i); }
+    s.boss.diag = { tid: t.id, kind, nodes, bad, hint: hint.sort((a, b) => a - b), trust, left: DIAG.TIME[n], lo: 0, hi: n - 1, seen: {} };
+  }
+  const diagLive = s => { const d = s.boss && s.boss.diag, t = d && s.tickets.find(x => x.id === d.tid); return t && t.tech === s.boss.target ? { d, t, p: s.staff.find(x => x.id === t.tech) } : null; };
+  // Всё для экрана; виновный узел виден только после диагноза.
+  function diagView(s) {
+    const L = diagLive(s);
+    if (!L || !L.p) return null;
+    const { d, t, p } = L, C = CHAINS[d.kind], at = k => Math.round(chance(p, Object.assign({}, t, { diag: k })) * 100);
+    return { ticket: t, tech: p, ok: C.ok, no: C.bad, quick: t.left == null, left: d.left, trust: d.trust, done: d.done || 0, pick: d.pick, bad: d.done ? d.bad : null, pct: { ok: at(1), bad: at(-1), skip: at(0) }, sure: d.lo === d.hi,
+      nodes: d.nodes.map((k, i) => ({ name: C.n[k][0], min: C.n[k][1], hint: d.hint.includes(i), out: i < d.lo || i > d.hi, seen: i in d.seen ? (d.seen[i] ? 1 : -1) : 0, say: i in d.seen ? (d.seen[i] ? C.ok : C.bad) : '',
+        can: !d.done && !(i in d.seen) && i >= d.lo && i < d.hi && C.n[k][1] <= d.left })) };
+  }
+  function diagProbe(s, i) {
+    const v = diagView(s);
+    if (!v || v.done) return 'Диагностика уже закончена';
+    if (!v.nodes[i]) return 'Сначала выберите узел';
+    if (!v.nodes[i].can) return v.nodes[i].min > v.left ? 'На этот замер не хватает времени' : 'Этот замер ничего нового не скажет';
+    const d = s.boss.diag, good = i < d.bad;
+    d.left -= v.nodes[i].min; d.seen[i] = good;
+    if (good) d.lo = i + 1; else d.hi = i;
+    return null;
+  }
+  function diagName(s, i) {
+    const L = diagLive(s);
+    if (!L || L.d.done) return 'Диагностика уже закончена';
+    if (L.d.nodes[i] === undefined) return 'Сначала выберите узел';
+    if (i < L.d.lo || i > L.d.hi) return 'Замеры показали: этот узел исправен';
+    L.d.pick = i; L.d.done = L.t.diag = i === L.d.bad ? 1 : -1;
+    if (L.d.done > 0) s.stats.diag = (s.stats.diag || 0) + 1;
     return null;
   }
 
@@ -1956,7 +2034,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
   function quietDay(s) {
     const R = s.report;
     if (!R || R.day !== s.day - 1 || s.over || s.event || R.won || R.pay) return false;
-    return !R.late.length && !R.notes.length && R.trips.length > 0 && R.trips.every(t => t.res === 'ok' || t.res === 'go');
+    return !R.late.length && !R.notes.length && R.trips.length > 0 && R.trips.every(t => (t.res === 'ok' || t.res === 'go') && !t.diag);
   }
 
   // Контракт в числах: сколько вызовов добавит и потянет ли их нынешняя команда.
@@ -2076,6 +2154,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     let n = Math.max(0, Math.floor(demand(s) * (0.6 + rnd(s) * 0.8)) + (s.leads || 0));
     s.leads = 0; s.boss = null;
     for (const p of s.staff) { delete p.boss; delete p.pm; }
+    for (const t of s.tickets) delete t.diag;
     pairSync(s);
     while (n-- > 0 && s.tickets.length < 30) spawnTicket(s);
     for (const id of s.contracts) {
@@ -2147,7 +2226,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, LEAD, clientOn, liveClients, leadView, leadTake, leadDecline, ZONES, COURSES, OFFICES, UPGRADES, CONTRACTS, VAN_PRICE,
     newGame, nextDay, assign, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
-    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, keepMissing, partsFix, partsFixDo, AWARDS, awardView, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, isLoyal, trustAdd, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, STAR, STARS, starView, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
+    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, vanInfo, bossOptions, bossDo, DIAG, diagView, diagProbe, diagName, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, keepMissing, partsFix, partsFixDo, AWARDS, awardView, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, isLoyal, trustAdd, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, STAR, STARS, starView, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
   };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Game = api;
