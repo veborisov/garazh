@@ -248,7 +248,7 @@
   }
 
   // ---------- Карта и база ----------
-  const ANGLE = { 'Tower City Food Court': 75, 'Maple Street Market': 125, 'Lakeside Diner': 30, 'Cuyahoga Credit Union': 5, 'Erie Pharmacy': 38, 'Buckeye Gas & Go': 195, 'Parma Bowling Lanes': 245, 'Lorain Savings Bank': 163, 'Sandusky Fun Park': 157, 'Akron Truck Stop': 318 };
+  const ANGLE = { 'Tower City Food Court': 75, 'Maple Street Market': 125, 'Lakeside Diner': 30, 'Cuyahoga Credit Union': 5, 'Erie Pharmacy': 38, 'Buckeye Gas & Go': 195, 'Parma Bowling Lanes': 245, 'Lorain Savings Bank': 163, 'Sandusky Fun Park': 157, 'Akron Truck Stop': 318, 'Ridge Road Pharmacy': 222, 'Vermilion Harbor Diner': 168, 'Canton Savings Bank': 305 };
   const SECTOR = { center: [60, 130], east: [0, 50], parma: [190, 260], lake: [150, 172], akron: [300, 335] };
   const ZCOL = { center: [58, 66, 80], east: [50, 80, 62], parma: [60, 92, 58], lake: [54, 92, 90], akron: [94, 78, 58] };
   const ZANCHOR = { center: [86, 44], east: [120, 56], parma: [68, 88], lake: [28, 50], akron: [130, 104] };
@@ -323,6 +323,7 @@
       ctx.fillStyle = tc[0]; ctx.fillRect(x, y, 3, 3); ctx.fillStyle = tc[1]; ctx.fillRect(x, y, 2, 2); ctx.fillStyle = PAL.T; ctx.fillRect(x + 1, y + 3, 1, 1);
     }
     for (const cl of G.CLIENTS) {
+      if (cl.late) continue;   // пришедших позже рисует drawScene: они есть не в каждой партии
       const p = L.pos({ client: cl.name, miles: cl.miles, zone: cl.zone });
       put(ctx, SPR[cl.kind], p.x - 6, p.y - 14);
     }
@@ -492,14 +493,14 @@
   // Место здания клиента из списка CLIENTS (L.pos ждёт заявку с полем client).
   const cpos = (L, c) => L.pos({ client: c.name, miles: c.miles, zone: c.zone });
   // Свет дня в показе: тёплое утро, к вечеру сумерки и огни в окнах.
-  function drawLight(ctx, L, u) {
+  function drawLight(ctx, L, u, s) {
     if (u < 0.2) { ctx.fillStyle = 'rgba(255,176,84,' + (0.2 * (1 - u / 0.2)).toFixed(3) + ')'; ctx.fillRect(0, 0, L.W, L.mapH); }
     if (u <= 0.68) return;
     const k = Math.min(1, (u - 0.68) / 0.3);
     ctx.fillStyle = 'rgba(20,18,58,' + (0.42 * k).toFixed(3) + ')'; ctx.fillRect(0, 0, L.W, L.mapH);
     if (k < 0.45) return;
     ctx.fillStyle = PAL.y;
-    for (const c of G.CLIENTS) { const q = cpos(L, c); ctx.fillRect(q.x - 3, q.y - 5, 1, 2); ctx.fillRect(q.x + 2, q.y - 5, 1, 2); }
+    for (const c of G.CLIENTS) { if (!G.clientOn(s, c)) continue; const q = cpos(L, c); ctx.fillRect(q.x - 3, q.y - 5, 1, 2); ctx.fillRect(q.x + 2, q.y - 5, 1, 2); }
     ctx.fillRect(L.hq.x - 4, L.hq.y - 6, 1, 2); ctx.fillRect(L.hq.x + 3, L.hq.y - 6, 1, 2);
   }
 
@@ -512,6 +513,16 @@
     // здания клиентов по контрактам стоят, пока есть заявка
     const extra = (anim ? anim.vans.flatMap(v => v.pts.filter(p => p.stop).map(p => p.stop)) : []).concat(s.tickets);
     for (const t of extra) if (t.contract && !G.CLIENTS.some(c => c.name === t.client)) { const q = L.pos(t); put(ctx, SPR[CONTRACT_KIND[t.contract] || 'factory'], q.x - 6, q.y - 14); }
+    // клиенты, пришедшие позже; тот, кто ещё только просится, стоит полупрозрачным
+    for (const c of G.CLIENTS) {
+      if (!c.late) continue;
+      const on = G.clientOn(s, c), ask = !on && s.leadOffer && s.leadOffer.name === c.name;
+      if (!on && !ask) continue;
+      const q = cpos(L, c);
+      if (ask) ctx.globalAlpha = f % 4 < 2 ? 0.45 : 0.7;
+      put(ctx, SPR[c.kind], q.x - 6, q.y - 14);
+      ctx.globalAlpha = 1;
+    }
     for (const c of G.CLIENTS) {
       const x = (s.clients || {})[c.name];
       if (!x || (!x.away && x.t < G.TRUST.LOYAL)) continue;
@@ -528,7 +539,7 @@
     ppl.filter(w => w.where === 'map').forEach(fig);
     if (anim) drawAnim(ctx, L, anim);
     drawWeather(ctx, L, s, f);
-    if (anim) drawLight(ctx, L, anim.u);
+    if (anim) drawLight(ctx, L, anim.u, s);
     drawBase(ctx, L, s, f, anim && anim.u < 1 ? anim.vans.length : 0);
     ppl.filter(w => w.where !== 'map').forEach(fig);
   }

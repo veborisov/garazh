@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.20';
+  const VERSION = '0.21';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -42,7 +42,15 @@
     { name: 'Lorain Savings Bank',   dev: 'ATM', miles: 30, zone: 'lake', kind: 'bank', slot: 0 },
     { name: 'Tower City Food Court', dev: 'POS', miles: 2, zone: 'center', kind: 'mall', slot: 0 },
     { name: 'Sandusky Fun Park',     dev: 'any', miles: 61, zone: 'lake', kind: 'park', slot: 1 },
+    // Эти приходят сами, когда о фирме заговорят: late — с какой репутации просятся. В партии — список s.joined.
+    { name: 'Ridge Road Pharmacy',   dev: 'POS', miles: 16, zone: 'parma', kind: 'pharmacy', slot: 2, late: 40 },
+    { name: 'Vermilion Harbor Diner', dev: 'POS', miles: 44, zone: 'lake', kind: 'diner', slot: 2, late: 60 },
+    { name: 'Canton Savings Bank',   dev: 'ATM', miles: 28, zone: 'akron', kind: 'bank', slot: 1, late: 78 },
   ];
+  // Новый клиент: ждёт ответа WAIT дней, после ответа следующий не раньше чем через AGAIN; CALLS — сколько заявок в день добавляет.
+  const LEAD = { FROM: 12, WAIT: 4, AGAIN: 15, CALLS: 0.4, TRUST: 60 };
+  const clientOn = (s, c) => !c.late || (s.joined || []).includes(c.name);
+  const liveClients = s => CLIENTS.filter(c => clientOn(s, c));
 
   // Районы: где клиент стоит на схеме. Вторая заявка мастера в том же районе — «по пути»: дорога короче (RULES.NEAR).
   const ZONES = {
@@ -196,7 +204,7 @@
   }
   const perkWork = (tech, t) => (tech.perk === 'iron' && t.skill === 'atm') || (tech.perk === 'quick' && t.skill === 'pos') ? PERK.WORK : 1;
 
-  const demand = s => 1.6 + s.rep / 16;
+  const demand = s => 1.6 + s.rep / 16 + LEAD.CALLS * (s.joined || []).length;
   const maxDiff = s => s.rep < 20 ? 2 : s.rep < 40 ? 3 : 4;
 
   // Случайные числа с сохраняемым зерном: партию можно повторить.
@@ -237,6 +245,7 @@
       goal: null, goalOffer: null, goalNext: RULES.GOAL_FROM, goalsDone: 0,
       project: null, projOffer: null, projNext: PROJ.FROM,
       rival: null, rivalNext: RIVAL.FROM,
+      joined: [], leadOffer: null, leadNext: LEAD.FROM,
     };
     const first = makePerson(s, 8);
     for (const k in SKILLS) first[k] = Math.max(first[k], 32);   // первый мастер — опытный: простые заявки ему по силам
@@ -297,7 +306,7 @@
     ad: { title: 'Реклама в районе', ic: 'news', text: 'Листовки и щит у дороги: клиенты района остаются с вами. $' + RIVAL.AD + ' сразу.', cost: RIVAL.AD },
     sale: { title: 'Скидка району', ic: 'money', text: 'Заявки района до конца недели дешевле на ' + Math.round(RIVAL.SALE * 100) + '%: клиенты остаются с вами.', cost: 0 },
   };
-  const rivalZoneClients = (s, z) => CLIENTS.filter(c => c.zone === z && !((s.clients || {})[c.name] || {}).away);
+  const rivalZoneClients = (s, z) => liveClients(s).filter(c => c.zone === z && !((s.clients || {})[c.name] || {}).away);
   function rivalStart(s, R) {
     const zs = Object.keys(ZONES).filter(z => z !== s.rivalLast && rivalZoneClients(s, z).length);
     if (!zs.length) { s.rivalNext = s.day + 5; return; }
@@ -350,26 +359,67 @@
   // Список для экрана «Фирма»: сначала постоянные, ушедшие в конце.
   function clientList(s) {
     return CLIENTS.map((c, i) => {
+      if (!clientOn(s, c)) return null;
       const x = (s.clients || {})[c.name] || { t: TRUST.START, away: 0 };
-      return { i, name: c.name, kind: c.kind, zone: c.zone, t: Math.round(x.t), away: x.away ? Math.max(1, x.away - s.day) : 0, loyal: !x.away && x.t >= TRUST.LOYAL, low: !x.away && x.t <= TRUST.LOW };
-    }).sort((a, b) => (a.away ? 1 : 0) - (b.away ? 1 : 0) || b.t - a.t);
+      return { i, isNew: !!c.late, name: c.name, kind: c.kind, zone: c.zone, t: Math.round(x.t), away: x.away ? Math.max(1, x.away - s.day) : 0, loyal: !x.away && x.t >= TRUST.LOYAL, low: !x.away && x.t <= TRUST.LOW };
+    }).filter(Boolean).sort((a, b) => (a.away ? 1 : 0) - (b.away ? 1 : 0) || b.t - a.t);
   }
   function pickClient(s) {
     // Ушедший не звонит: половина его звонков пропадает, половина достаётся остальным.
     const gone = c => ((s.clients || {})[c.name] || {}).away;
-    if (gone(pick(s, CLIENTS)) && rnd(s) < 0.5) return null;
-    const w = CLIENTS.map(c => gone(c) ? 0 : 1);
+    const CL = liveClients(s);
+    if (gone(pick(s, CL)) && rnd(s) < 0.5) return null;
+    const w = CL.map(c => gone(c) ? 0 : 1);
     const sum = w.reduce((a, b) => a + b, 0);
     if (!sum) return null;
     let r = rnd(s) * sum;
-    for (let i = 0; i < w.length; i++) { r -= w[i]; if (r < 0) return CLIENTS[i]; }
-    return CLIENTS[CLIENTS.length - 1];
+    for (let i = 0; i < w.length; i++) { r -= w[i]; if (r < 0) return CL[i]; }
+    return CL[CL.length - 1];
   }
 
-  function spawnTicket(s, contract) {
-    const client = contract
+  // Новый клиент просится сам, когда репутация доросла до его планки. Взять — больше заявок каждый день (и новое здание на карте),
+  // отказать — ничего не теряете. Решение в том, потянет ли команда: просрочки теперь бьют по имени всерьёз.
+  function leadMorning(s, R) {
+    if (s.leadOffer && s.day > s.leadOffer.until) {
+      R.notes.push({ ic: 'info', text: s.leadOffer.name + ' не дождался ответа и ушёл к другим' });
+      s.leadOffer = null; s.leadNext = s.day + LEAD.AGAIN;
+    }
+    if (s.leadOffer || s.over || s.day < (s.leadNext || LEAD.FROM)) return;
+    const c = CLIENTS.find(c => c.late && !clientOn(s, c) && s.rep >= c.late);
+    if (c) { s.leadOffer = { name: c.name, until: s.day + LEAD.WAIT - 1 }; R.lead = c.name; }
+  }
+  function leadView(s) {
+    const o = s.leadOffer, c = o && CLIENTS.find(x => x.name === o.name);
+    if (!c) return {};
+    const now = demand(s) + s.contracts.reduce((a, id) => a + CONTRACTS.find(x => x.id === id).calls, 0);
+    const crew = s.staff.filter(p => p.van).length, can = crew * 3;
+    return { offer: { name: c.name, kind: c.kind, zone: c.zone, zoneName: ZONES[c.zone].name, miles: c.miles, dev: c.dev, wait: o.until - s.day + 1,
+      perWeek: Math.round(LEAD.CALLS * 5), now: Math.round(now * 10) / 10, after: Math.round((now + LEAD.CALLS) * 10) / 10, crew, can, tight: now + LEAD.CALLS > can, far: c.miles >= 25, trust: LEAD.TRUST, again: LEAD.AGAIN } };
+  }
+  function leadTake(s) {
+    const o = s.leadOffer, c = o && CLIENTS.find(x => x.name === o.name);
+    if (!c) return 'Предложения уже нет';
+    if (!s.joined) s.joined = [];
+    s.joined.push(c.name);
+    if (!s.clients) s.clients = {};
+    s.clients[c.name] = { t: LEAD.TRUST, away: 0 };
+    s.leadOffer = null; s.leadNext = s.day + LEAD.AGAIN;
+    spawnTicket(s, null, c);   // первая заявка приходит сразу
+    note(s, c.name + ' — ваш новый клиент (' + ZONES[c.zone].name + ', ' + c.miles + ' миль).', 'good');
+    return null;
+  }
+  function leadDecline(s) {
+    const o = s.leadOffer;
+    if (!o) return 'Предложения уже нет';
+    s.leadOffer = null; s.leadNext = s.day + LEAD.AGAIN;
+    note(s, 'Отказали новому клиенту: ' + o.name + '. Может спросить ещё раз.');
+    return null;
+  }
+
+  function spawnTicket(s, contract, forced) {
+    const client = forced || (contract
       ? { name: contract.name, dev: contract.id === 'bank' ? 'ATM' : 'any', miles: rint(s, 3, 35) }
-      : pickClient(s);
+      : pickClient(s));
     if (!client) return;
     if (!contract && s.rival && !s.rival.def && client.zone === s.rival.zone && rnd(s) < RIVAL.STEAL) return;   // звонок ушёл конкуренту
     const loyal = !contract && ((s.clients || {})[client.name] || {}).t >= TRUST.LOYAL;
@@ -470,7 +520,7 @@
   }
   // Список для выбора: куда этот мастер может поехать на осмотр сегодня.
   function pmTargets(s, tech) {
-    const ids = CLIENTS.map((c, i) => 'c' + i).concat(s.contracts.map(id => 'k' + id));
+    const ids = CLIENTS.map((c, i) => clientOn(s, c) ? 'c' + i : null).filter(Boolean).concat(s.contracts.map(id => 'k' + id));
     return ids.map(pmPlace).filter(pl => pl.contract || !((s.clients || {})[pl.client] || {}).away).map(pl => {
       const c = pl.contract ? null : (s.clients || {})[pl.client] || { t: TRUST.START };
       const other = s.staff.find(p => p !== tech && p.pm === pl.id);
@@ -616,7 +666,7 @@
   }
   function projMake(s) {
     const P = PROJECTS[Math.floor(rnd(s) * PROJECTS.length)];
-    const cls = CLIENTS.filter(c => P.kinds.includes(c.kind)), c = cls[Math.floor(rnd(s) * cls.length)];
+    const cls = liveClients(s).filter(c => P.kinds.includes(c.kind)), c = cls[Math.floor(rnd(s) * cls.length)];
     const hours = Math.round((14 + 9 * Math.min(s.staff.length, 6)) / 2) * 2;
     return { id: P.id, skill: P.skill, title: P.title, what: P.what, client: c.name, kind: c.kind, hours, days: PROJ.DAYS, pay: Math.round(hours * PROJ.RATE / 10) * 10, until: s.day + PROJ.WAIT - 1 };
   }
@@ -1467,6 +1517,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     const pv = projView(s);
     if (pv.offer) out.push({ k: 'proj', ic: 'wrench', text: 'Предлагают большой заказ на ' + pv.offer.hours + ' ч за $' + pv.offer.pay + ' — ответить за ' + pv.offer.wait + ' дн.', tab: 'proj' });
     else if (pv.project && pv.ok) out.push({ k: 'proj', ic: 'wrench', text: 'Большой заказ: осталось ' + pv.left + ' ч, ' + pv.daysLeft + ' дн. — успеваете', tab: 'proj' });
+    { const lv = leadView(s); if (lv.offer) out.push({ k: 'lead', ic: 'heart', text: 'Новый клиент: ' + lv.offer.name + ' просит взять его — ответить за ' + lv.offer.wait + ' дн.', tab: 'lead' }); }
     { const rv = rivalView(s); if (rv.active) out.push({ k: 'rival', ic: 'rival', text: '«' + rv.name + '» в районе ' + rv.zoneName + ', ещё ' + rv.left + ' дн.: ' + (rv.def ? rv.defTitle.toLowerCase() : 'ответ не выбран'), tab: 'rival', bad: !rv.def }); }
     for (const w of perkWaiting(s)) out.push({ k: 'perk', ic: 'medal', text: w.name + ': выбрать специализацию', tab: 'perk', tech: w.id });
     if (!s.boss) out.push({ k: 'boss', ic: 'rep', text: 'Личное дело начальника не выбрано', tab: 'boss' });
@@ -1506,6 +1557,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     if (d.goal === undefined) Object.assign(d, { goal: null, goalOffer: null, goalNext: Math.max(RULES.GOAL_FROM, d.day + 1), goalsDone: 0 });
     if (d.project === undefined) Object.assign(d, { project: null, projOffer: null, projNext: Math.max(PROJ.FROM, d.day + 3) });
     if (d.rival === undefined) Object.assign(d, { rival: null, rivalNext: Math.max(RIVAL.FROM, d.day + 4) });
+    if (!Array.isArray(d.joined)) Object.assign(d, { joined: [], leadOffer: null, leadNext: Math.max(LEAD.FROM, d.day + 2) });
     if (d.report && !d.report.why) Object.assign(d.report, { why: { ok: 0, fail: 0, late: 0 }, gas: 0, jobs: 0, fines: 0 });
     if (d.staff.every(p => p.van == null)) d.staff.forEach((p, i) => { p.van = i < d.vans; });
     for (const p of d.staff.concat(d.market || [])) if (p.van == null) p.van = false;
@@ -1596,6 +1648,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     for (const p of s.staff) if (!p.perkAsk && perkReady(p)) { p.perkAsk = true; R.perk = true; R.notes.push({ ic: 'medal', text: p.name + ': ' + SKILLS[perkReady(p)].toLowerCase() + ' — ' + PERK.AT + '. Пора выбрать специализацию', good: true }); note(s, p.name + ' дорос до специалиста: выберите специализацию.', 'good'); }
     if (!s.goal && !s.goalOffer && s.day >= (s.goalNext || RULES.GOAL_FROM)) s.goalOffer = goalOffer(s);
     projMorning(s, R);
+    leadMorning(s, R);
     if (!s.rival && s.day >= (s.rivalNext || RIVAL.FROM) && !s.over) rivalStart(s, R);
 
     if (s.cash < RULES.DEBT_LIMIT) { s.over = 'lose'; note(s, 'Банк закрыл счета. Фирма обанкротилась.', 'bad'); }
@@ -1609,7 +1662,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     const out = { days: [], why: '', bad: false };
     if (!s.upgrades.dispatcher) return out;
     while (!s.over && out.days.length < 5) {
-      const offered = !!s.goalOffer, offeredP = !!s.projOffer;
+      const offered = !!s.goalOffer, offeredP = !!s.projOffer, offeredL = !!s.leadOffer;
       nextDay(s);
       const R = s.report, ok = R.trips.filter(t => t.res === 'ok').length;
       out.days.push({ day: R.day, wx: R.wx, cash: R.cash1 - R.cash0, rep: R.rep1 - R.rep0, ok, miss: R.trips.filter(t => t.res === 'fail' || t.res === 'part').length, late: R.late.length, pay: !!R.pay });
@@ -1627,6 +1680,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
       else if (R.perk) stop('Мастер дорос до специалиста — выберите специализацию');
       else if (s.goalOffer && !offered) stop('Пора выбрать цель на месяц');
       else if (s.projOffer && !offeredP) stop('Предлагают большой заказ — нужен ваш ответ');
+      else if (s.leadOffer && !offeredL) stop('Новый клиент просит взять его на обслуживание — нужен ваш ответ');
       else if (R.pay) stop('Пятница: неделя закрыта');
       if (out.why) break;
     }
@@ -1634,7 +1688,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
   }
 
   const api = {
-    VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, ZONES, COURSES, OFFICES, UPGRADES, CONTRACTS, VAN_PRICE,
+    VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, LEAD, clientOn, liveClients, leadView, leadTake, leadDecline, ZONES, COURSES, OFFICES, UPGRADES, CONTRACTS, VAN_PRICE,
     newGame, nextDay, assign, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
     spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo,

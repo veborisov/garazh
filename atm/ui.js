@@ -223,16 +223,19 @@
       : gg ? `<button class="chip${gg.left <= 3 ? ' warn' : ''}" data-act="goal">${ic('medal', 18)}Цель: ${goalNum(gg)} · ${gg.left} дн.</button>` : '';
     const pw = s.over ? [] : G.perkWaiting(s), perkChip = pw.length ? `<button class="chip boss" data-act="perk" data-id="${pw[0].id}">${ic('medal', 18)}Специализация: выбрать</button>` : '';
     const rvv = G.rivalView(s), rivalChip = s.over || !rvv.active ? '' : `<button class="chip ${rvv.def ? 'ok' : 'bad'}" data-act="rival">${ic('rival', 18)}Конкурент: ${rvv.zoneName} · ${rvv.left} дн.</button>`;
+    const lv = G.leadView(s), lq = lv.offer && !s.over ? L.pos({ client: lv.offer.name, miles: lv.offer.miles, zone: lv.offer.zone }) : null;
+    const leadChip = lq ? `<button class="chip boss" data-act="lead">${ic('heart', 18)}Новый клиент: ответить</button>` : '';
+    const leadMark = lq ? `<button class="leadq" style="left:${lq.x * k}px;top:${(lq.y - 20) * k}px" data-act="lead" title="Новый клиент">?</button>` : '';
     const pv = G.projView(s);
     const projChip = s.over ? '' : pv.offer ? `<button class="chip boss" data-act="proj">${ic('wrench', 18)}Большой заказ: ответить</button>`
       : pv.project ? `<button class="chip${pv.ok ? '' : ' bad'}" data-act="proj">${ic('wrench', 18)}Заказ: ${pv.pct}% · ${pv.daysLeft} дн.</button>` : '';
     const wx = G.wxInfo(s);
     const wxChip = wx.how ? `<button class="chip wx" data-act="info" data-id="wx">${ic(wx.nowIc, 18)}${wx.nowName[0].toUpperCase() + wx.nowName.slice(1)}</button>`
       : wx.nextHow ? `<button class="chip wx" data-act="info" data-id="wx">${ic(wx.nextIc, 18)}Завтра ${wx.nextName}</button>` : '';
-    return `<div class="chips">${rivalChip}${projChip}${perkChip}${wxChip}${bossChip}${goalChip}<button class="chip" data-act="morning">${ic('sun', 18)}Сводка</button>${chips}</div>
+    return `<div class="chips">${rivalChip}${leadChip}${projChip}${perkChip}${wxChip}${bossChip}${goalChip}<button class="chip" data-act="morning">${ic('sun', 18)}Сводка</button>${chips}</div>
       <div class="scene" style="width:${L.W * k}px;height:${L.H * k}px"><canvas id="scene" width="${L.W}" height="${L.H}"></canvas>
         <span class="lake" style="top:${3 * k}px">озеро Эри</span>${zones}${rooms}
-        <span class="sign" style="top:${L.mapH * k}px;height:${L.roof * k}px">${esc(G.OFFICES[s.office].name)}</span>${who}${marks}</div>
+        <span class="sign" style="top:${L.mapH * k}px;height:${L.roof * k}px">${esc(G.OFFICES[s.office].name)}</span>${who}${marks}${leadMark}</div>
       <p class="dim center">Метки — заявки: цифра — сколько дней осталось, зелёная точка — мастер назначен. Касайтесь меток, людей и комнат.</p>`;
   }
   const goalNum = g => g.money ? usd(g.n) + ' из ' + usd(g.need) : g.n + ' из ' + g.need;
@@ -447,6 +450,21 @@
         ${v.opts.map(x => `<div class="card bossc"><div class="row">${ic(x.ic, 36)}<div class="grow"><b>${x.name}</b><div class="good">＋ ${x.text}</div></div></div><div class="acts">${btn('perkpick', 'Выбрать', v.id, x.id)}</div></div>`).join('')}
         <p class="dim small">Можно отложить: закройте окно, кнопка останется в карточке мастера.</p>`;
     },
+    lead() {
+      const o = G.leadView(s).offer;
+      if (!o) return `<h2>${ic('heart')} Новый клиент</h2><p class="dim">Сейчас никто не просится. Новые клиенты приходят сами, когда репутация дорастает до их планки.</p>`;
+      const dev = o.dev === 'ATM' ? 'банкоматы' : o.dev === 'POS' ? 'POS-терминалы' : 'банкоматы и POS';
+      return `<h2>${ic('heart')} Новый клиент</h2>${art('cl_' + o.kind)}
+        <p>В <b>${esc(o.name)}</b> слышали о вас хорошее и просят взять их технику на обслуживание.</p>
+        <div class="res">${ic('map', 18)}<span class="grow">Где</span><b>${esc(o.zoneName)}, ${o.miles} миль</b></div>
+        <div class="res">${ic('wrench', 18)}<span class="grow">Техника</span><b>${dev}</b></div>
+        <div class="res">${ic('ticket', 18)}<span class="grow">Заявок прибавится</span><b class="good">около ${o.perWeek} в неделю</b></div>
+        <div class="res">${ic('heart', 18)}<span class="grow">Доверие с первого дня</span><b>${o.trust}</b></div>
+        ${o.tight ? `<div class="line acc">${ic('warn', 18)}С ним выйдет около ${f1(o.after)} заявок в день, а ${o.crew === 1 ? 'ваш один выездной мастер закрывает' : 'ваши выездные мастера (' + o.crew + ') закрывают'} примерно ${o.can}. Не успеете — просрочки ударят по репутации. Сначала наймите людей или откажите.</div>` : `<div class="line good">${ic('check', 18)}Команда потянет: выйдет около ${f1(o.after)} заявок в день, выездных мастеров ${o.crew}.</div>`}
+        ${o.far ? `<p class="dim">Дорога дальняя: удобно тому, кто уже едет в район «${esc(o.zoneName)}».</p>` : ''}
+        <div class="acts">${btn('leadtake', 'Взять клиента', '', '', false, 'main')}${btn('leadno', 'Отказать')}</div>
+        <p class="dim small">Ждёт ответа ещё ${o.wait} дн. За отказ ничего не будет: спросит снова через ${o.again} рабочих дней.</p>`;
+    },
     rival() {
       const v = G.rivalView(s);
       if (!v.active) return `<h2>${ic('rival')} Конкурент</h2><p class="dim">Сейчас «${v.name}» в ваши районы не лезет.</p>`;
@@ -588,7 +606,7 @@
         <details class="hsec" open><summary>${ic('map', 18)}<b>Экран и шапка</b></summary><div class="res">${ic('map', 18)}<span class="grow">Карта — заявки по районам и база: кто где и чем занят</span></div><div class="res">${ic('money', 18)}<span class="grow">Касание денег, репутации и фургонов в шапке объясняет их с цифрами</span></div><div class="res">${ic('warn', 18)}<span class="grow">Плашки над картой — что требует внимания; касание ведёт к решению</span></div></details>
         <details class="hsec"><summary>${ic('ticket', 18)}<b>Заявки и дорога</b></summary><div class="res">${ic('van', 18)}<span class="grow">Заявки одного района отдавайте одному мастеру: вторая и следующие «по пути», дорога втрое короче</span></div><div class="res">${ic('clock', 18)}<span class="grow">У назначенной заявки три режима: «Быстро» — меньше часов, но чаще переделка; «На совесть» — дольше, зато надёжнее, а клиент доволен больше. Есть свободные часы — делайте на совесть</span></div><div class="res">${ic('box', 18)}<span class="grow">Нет детали — закажите прямо в заявке: обычная приедет завтра, курьер везёт сегодня, но дороже</span></div><div class="res">${ic('rain', 18)}<span class="grow">В ливень и снегопад дорога дольше. Прогноз на завтра виден над картой и в утренней сводке — дальние заявки закрывайте заранее</span></div></details>
         <details class="hsec"><summary>${ic('person', 18)}<b>Мастера</b></summary><div class="res">${ic('person', 18)}<span class="grow">У мастеров бывает характер: у каждого свой плюс и свой минус. Он написан в карточке — смотрите до найма</span></div><div class="res">${ic('person', 18)}<span class="grow">Новичка можно приставить напарником к опытному (в карточке мастера): едут в одном фургоне, наставник работает быстрее и надёжнее, новичок учится вдвое быстрее, но своих заявок не берёт</span></div><div class="res">${ic('medal', 18)}<span class="grow">Мастер, дотянувший навык до ${G.PERK.AT}, становится специалистом: вы выбираете ему одно из двух умений — навсегда. Зарплата при этом немного вырастет</span></div><div class="res">${ic('check', 18)}<span class="grow">Свободного мастера можно отправить на осмотр к клиенту (в его карточке): небольшая плата и доверие клиента. Осмотр по контракту на неделю убавляет вызовы. К одному клиенту — не чаще раза в ${G.PM.GAP} рабочих дней</span></div></details>
-        <details class="hsec"><summary>${ic('heart', 18)}<b>Клиенты и город</b></summary><div class="res">${ic('heart', 18)}<span class="grow">У каждого клиента своё доверие к фирме (раздел «Фирма»). Постоянные платят больше и ждут дольше, обиженные уходят на две недели</span></div><div class="res">${ic('rival', 18)}<span class="grow">С пятой недели в районы заглядывает конкурент: неделю переманивает клиентов. Ответьте рекламой или скидкой — или просто не подводите этот район</span></div><div class="res">${ic('wrench', 18)}<span class="grow">Раз в несколько недель клиент предлагает большой заказ: партию техники привозят к вам на стенд. Мастера на заказе по заявкам не ездят, зато и фургон им не нужен. Сдали в срок — крупная оплата и репутация, не успели — половина за сделанное и минус к репутации</span></div><div class="res">${ic('medal', 18)}<span class="grow">С третьей недели раз в месяц выбираете цель из трёх: за выполненную — награда, провал ничего не стоит</span></div></details>
+        <details class="hsec"><summary>${ic('heart', 18)}<b>Клиенты и город</b></summary><div class="res">${ic('heart', 18)}<span class="grow">Когда репутация растёт, в город приходят новые клиенты и просят взять их. Это больше заявок каждый день — берите, если команда потянет</span></div><div class="res">${ic('heart', 18)}<span class="grow">У каждого клиента своё доверие к фирме (раздел «Фирма»). Постоянные платят больше и ждут дольше, обиженные уходят на две недели</span></div><div class="res">${ic('rival', 18)}<span class="grow">С пятой недели в районы заглядывает конкурент: неделю переманивает клиентов. Ответьте рекламой или скидкой — или просто не подводите этот район</span></div><div class="res">${ic('wrench', 18)}<span class="grow">Раз в несколько недель клиент предлагает большой заказ: партию техники привозят к вам на стенд. Мастера на заказе по заявкам не ездят, зато и фургон им не нужен. Сдали в срок — крупная оплата и репутация, не успели — половина за сделанное и минус к репутации</span></div><div class="res">${ic('medal', 18)}<span class="grow">С третьей недели раз в месяц выбираете цель из трёх: за выполненную — награда, провал ничего не стоит</span></div></details>
         <details class="hsec"><summary>${ic('dispatcher', 18)}<b>Диспетчер</b></summary><div class="res">${ic('dispatcher', 18)}<span class="grow">Купленному диспетчеру дают приказ: что главное — сроки, деньги, отдых людей или учёба — и занимать ли свободные часы осмотрами. Коснитесь комнаты «Диспетчер» на базе</span></div></details>
         <div class="acts">${btn('tutstart', 'Пройти обучение', '', '', false, 'main')}</div>`;
     },
@@ -779,6 +797,9 @@
     else if (name === 'rivaldo') { const err = G.rivalDo(s, id); if (err) toast(err); else { toast('Ответ конкуренту выбран', 'good'); open({ kind: 'rival' }); } }
     else if (name === 'perk') open({ kind: 'perk', id: n });
     else if (name === 'perkpick') { const err = G.perkPick(s, n, x); if (err) toast(err); else { toast('Теперь специалист: ' + G.PERKS[x].name.toLowerCase(), 'good'); const w = G.perkWaiting(s)[0]; if (w) open({ kind: 'perk', id: w.id }); else sheet = null; } }
+    else if (name === 'lead') open({ kind: 'lead' });
+    else if (name === 'leadtake') { const err = G.leadTake(s); sheet = null; tab = 'map'; toast(err || 'Новый клиент на карте — первая заявка уже пришла', err ? '' : 'good'); }
+    else if (name === 'leadno') { G.leadDecline(s); sheet = null; toast('Отказали. Спросит снова позже'); }
     else if (name === 'proj') open({ kind: 'proj' });
     else if (name === 'projtake') { const err = G.projTake(s); if (err) toast(err); else toast('Заказ взят — поставьте на него мастеров', 'good'); open({ kind: 'proj' }); }
     else if (name === 'projno') { G.projDecline(s); sheet = null; toast('Отказались. Предложат снова через несколько недель'); }
@@ -788,7 +809,7 @@
     else if (name === 'summary') open({ kind: 'summary', modal: true });
     else if (name === 'mline') {
       const l = G.morning(s)[n];
-      if (!l) sheet = null; else if (l.k === 'boss') open({ kind: 'boss' }); else if (l.k === 'goal') open({ kind: 'goal' }); else if (l.k === 'rival') open({ kind: 'rival' }); else if (l.k === 'perk') open({ kind: 'perk', id: l.tech }); else if (l.k === 'proj') open({ kind: 'proj' }); else if (l.k === 'wx') open({ kind: 'info', id: 'wx' }); else if (l.tab === 'cash') open({ kind: 'info', id: 'cash' });
+      if (!l) sheet = null; else if (l.k === 'boss') open({ kind: 'boss' }); else if (l.k === 'goal') open({ kind: 'goal' }); else if (l.k === 'rival') open({ kind: 'rival' }); else if (l.k === 'lead') open({ kind: 'lead' }); else if (l.k === 'perk') open({ kind: 'perk', id: l.tech }); else if (l.k === 'proj') open({ kind: 'proj' }); else if (l.k === 'wx') open({ kind: 'info', id: 'wx' }); else if (l.tab === 'cash') open({ kind: 'info', id: 'cash' });
       else if (['fresh', 'parts', 'payday', 'due', 'nobody', 'part'].includes(l.k)) { tab = l.tab; sheet = null; scrollTo(0, 0); }
       else open({ kind: 'prob', p: l });
     }

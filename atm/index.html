@@ -123,6 +123,8 @@
   .scene .zl b { color:var(--acc); }
   .scene .zl.rv { box-shadow:0 0 0 2px #b78ae6; }
   .scene .rvan { position:absolute; transform:translate(-50%,-50%); width:30px; height:26px; padding:0; border:2px solid #b78ae6; border-radius:6px; background:#1b1430; z-index:2; display:flex; align-items:center; justify-content:center; animation:rvan 1.2s steps(2) infinite; }
+  .scene .leadq { position:absolute; transform:translate(-50%,-50%); width:28px; height:28px; min-height:0; padding:0; border:2px solid var(--acc); border-radius:50%; background:#2a2110; color:var(--acc); font-weight:800; font-size:16px; line-height:1; z-index:2; animation:rvan 1.2s steps(2) infinite; }
+  @media (prefers-reduced-motion: reduce) { .scene .leadq { animation:none; } }
   .scene .rvan.held { border-color:var(--good); animation:none; opacity:.85; }
   .scene .rvan .ic { margin:0; }
   @keyframes rvan { 50% { margin-top:-2px; } }
@@ -181,8 +183,8 @@
   <button id="auto" title="Раздать свободные заявки">Раздать заявки</button>
   <button id="next">Рабочий день ▶</button>
 </div>
-<script src="engine.js?v=0.20"></script>
-<script src="gfx.js?v=0.20"></script>
-<script src="ui.js?v=0.20"></script>
+<script src="engine.js?v=0.21"></script>
+<script src="gfx.js?v=0.21"></script>
+<script src="ui.js?v=0.21"></script>
 </body>
 </html>
