@@ -13,7 +13,8 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/icons/favicon-32.png">
+<link rel="icon" href="/icons/moyto-32.png" sizes="32x32"><link rel="icon" href="/icons/moyto.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/moyto-180.png">
 <meta name="theme-color" content="#161a22">
 <script>
 /* тема ставится до отрисовки, чтобы страница не мигала старыми цветами */
@@ -152,7 +153,8 @@ html{background:var(--bg)}
 a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 body::before,body::after{position:fixed;inset:0;z-index:-1;pointer-events:none}
 body::before{content:"";background:var(--pat)}
-.hero .tree{display:none}
+/* логотип: столбики цветом заголовка, треугольник акцентом темы */
+.hero{flex:none;fill:var(--head)}.hero .tri{fill:var(--acc)}.hero .snow{display:none;fill:#fff}
 button,.proj .v{font-size-adjust:var(--fa)}
 h2 .grp,.tm{background:var(--btn)}
 .tm{position:relative;display:flex;align-items:center;gap:6px;margin-left:10px;padding:5px 12px;white-space:nowrap}
@@ -171,10 +173,8 @@ h2 .grp,.tm{background:var(--btn)}
 ::view-transition-new(root){animation:reveal .6s cubic-bezier(.16,1,.3,1)}
 @keyframes reveal{from{clip-path:circle(0 at var(--vx,50%) var(--vy,100%))}to{clip-path:circle(150vmax at var(--vx,50%) var(--vy,100%))}}
 
-/* Чертёж: миллиметровка, рамка листа, машина линиями */
+/* Чертёж: миллиметровка, рамка листа */
 html[data-theme=chertezh] body::after{content:"";inset:9px;border:1.5px solid #ffffff8c}
-html[data-theme=chertezh] .hero *,html[data-theme=tetrad] .hero *,html[data-theme=bank] .hero *{fill:var(--bg);stroke:var(--head);stroke-width:7}
-html[data-theme=chertezh] .hero .wall,html[data-theme=tetrad] .hero .wall,html[data-theme=bank] .hero .wall{display:none}
 html[data-theme=chertezh] h1,html[data-theme=chertezh] .proj b,html[data-theme=chertezh] .ch b{font-weight:600}
 html[data-theme=chertezh] h1{letter-spacing:.12em}
 
@@ -182,15 +182,13 @@ html[data-theme=chertezh] h1{letter-spacing:.12em}
 html[data-theme=tetrad] body::after{content:"";inset:0 1.2vw 0 auto;width:1.5px;background:#e0545e}
 html[data-theme=tetrad] :is(h1,h2,.proj b,.ch b){font-weight:700}
 html[data-theme=tetrad] :is(.proj span,.ch a,button,.leg,.v,.lnk a,.pop){font-weight:600}
-html[data-theme=tetrad] .hero .car{fill:#f3b3ab;stroke:#b3202c}
 html[data-theme=tetrad] .proj>*,html[data-theme=tetrad] .ch div{border-width:1.5px}
 
 /* 8 бит: небо, облака, кирпичная земля, толстый контур */
 html[data-theme=bit8] body::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%23c65a1e' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23ffb27a' d='M0 0h16v1H0z'/%3E%3Cpath fill='%23571f08' d='M0 7h16v1H0zM0 15h16v1H0zM7 1h1v6H7zM15 1h1v6h-1zM3 8h1v7H3zM11 8h1v7h-1z'/%3E%3C/svg%3E") 0 100%/40px 40px repeat-x,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 16' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff' d='M4 8h4V4h6V0h12v4h6v4h4v8H0v-4h4z'/%3E%3Cpath fill='%23c4ddff' d='M4 12h30v2H4z'/%3E%3C/svg%3E") 5vw 4vh/13vh auto no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 16' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff' d='M4 8h4V4h6V0h12v4h6v4h4v8H0v-4h4z'/%3E%3Cpath fill='%23c4ddff' d='M4 12h30v2H4z'/%3E%3C/svg%3E") 92vw 7vh/17vh auto no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 16' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff' d='M4 8h4V4h6V0h12v4h6v4h4v8H0v-4h4z'/%3E%3Cpath fill='%23c4ddff' d='M4 12h30v2H4z'/%3E%3C/svg%3E") 76vw 2vh/8vh auto no-repeat}
 html[data-theme=bit8] :is(.proj>*,.ch div){box-shadow:0 0 0 2px var(--line)}
 html[data-theme=bit8] :is(.proj>*:hover,.proj>*:focus-within){border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
-html[data-theme=bit8] .hero{shape-rendering:crispEdges}
-html[data-theme=bit8] .hero :is(.wall,.floor){display:none}
+html[data-theme=bit8] .hero{shape-rendering:crispEdges}html[data-theme=bit8] .hero rect{rx:0}
 html[data-theme=bit8] h1{font-size:clamp(15px,3vh,30px);font-size-adjust:none}
 #themes [data-theme=bit8]{font-size:12px;font-size-adjust:none}
 
@@ -198,11 +196,9 @@ html[data-theme=bit8] h1{font-size:clamp(15px,3vh,30px);font-size-adjust:none}
 html[data-theme=luna] body::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='%23ffe9b3' d='M62 8A43 43 0 1 0 92 66 36 36 0 0 1 62 8Z'/%3E%3Cg fill='%23f0cf85'%3E%3Ccircle cx='32' cy='46' r='5'/%3E%3Ccircle cx='43' cy='70' r='7'/%3E%3Ccircle cx='27' cy='63' r='3'/%3E%3C/g%3E%3C/svg%3E") right 5vw top 2.5vh/13vh no-repeat,linear-gradient(#11133a,#2b2560 60%,#5a3f78)}
 html[data-theme=luna] body::after{content:"";background:var(--pat);background-size:240px 220px;animation:twinkle 5s ease-in-out infinite alternate}
 @keyframes twinkle{from{opacity:.950}to{opacity:.400}}
-html[data-theme=luna] .hero .wall{fill:#1d1d4c}html[data-theme=luna] .hero .floor{fill:#0c0d2b}html[data-theme=luna] .hero .car{fill:#8f7fe0}
 
-/* Новый год: снег, гирлянда, снежные шапки на плитках, ёлка на крыше */
-html[data-theme=ny] .hero .tree{display:block}
-html[data-theme=ny] .hero .wall{fill:#0b3327}html[data-theme=ny] .hero .floor{fill:#eef6f4}
+/* Новый год: снег, гирлянда, снежные шапки на плитках и логотипе */
+html[data-theme=ny] .hero .snow{display:block}html[data-theme=ny] .hero .tri{fill:var(--chipa)}
 html[data-theme=ny] h1{font-size:clamp(24px,4.6vh,46px);line-height:1}
 html[data-theme=ny] body::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 40'%3E%3Cpath d='M0 4Q60 34 120 4T240 4' transform='translate(0 0)' fill='none' stroke='%23072a1f' stroke-width='2'/%3E%3Cpath d='M120 4Q180 34 240 4' fill='none' stroke='%23072a1f' stroke-width='2'/%3E%3Cg%3E%3Cellipse cx='22' cy='19' rx='5' ry='7' fill='%23ff5a4f'/%3E%3Cellipse cx='60' cy='26' rx='5' ry='7' fill='%23ffd34d'/%3E%3Cellipse cx='98' cy='19' rx='5' ry='7' fill='%236fc3ff'/%3E%3Cellipse cx='142' cy='19' rx='5' ry='7' fill='%23ffd34d'/%3E%3Cellipse cx='180' cy='26' rx='5' ry='7' fill='%23ff5a4f'/%3E%3Cellipse cx='218' cy='19' rx='5' ry='7' fill='%237be08a'/%3E%3C/g%3E%3C/svg%3E") 0 0/240px 40px repeat-x}
 html[data-theme=ny] body::after{content:"";inset:-420px 0 0;background:radial-gradient(4px 4px at 40px 60px,#fff,#fff0),radial-gradient(2px 2px at 130px 150px,#fffc,#fff0),radial-gradient(4px 4px at 220px 40px,#fffd,#fff0),radial-gradient(3px 3px at 190px 260px,#fff,#fff0),radial-gradient(3px 3px at 90px 330px,#fffc,#fff0),radial-gradient(2.5px 2.5px at 250px 390px,#fff,#fff0),radial-gradient(2px 2px at 20px 220px,#fffb,#fff0);background-size:260px 420px;animation:snow 14s linear infinite}
@@ -241,7 +237,7 @@ html[data-theme=luna] body::before{background-position:right 3vw top 1vh,0 0;bac
 <symbol id="i-ph" viewBox="0 0 20 20"><rect x="5.5" y="2" width="9" height="16" rx="2"/><path d="M9 15.2h2"/></symbol>
 <symbol id="i-ds" viewBox="0 0 20 20"><rect x="4" y="2" width="12" height="7.5" rx="1.3"/><rect x="4" y="10.5" width="12" height="7.5" rx="1.3"/><path d="M8 14.2h4"/></symbol>
 </svg>
-<header class="top"><svg class="hero" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" role="img" aria-label="Машина на подъёмнике"><rect class="wall" width="800" height="480" rx="24" fill="#222833"/><rect class="floor" y="440" width="800" height="40" fill="#171b23"/><g fill="#3d6fb6"><rect x="150" y="70" width="30" height="372" rx="6"/><rect x="620" y="70" width="30" height="372" rx="6"/></g><g fill="#2f568d"><rect x="126" y="432" width="78" height="14" rx="4"/><rect x="596" y="432" width="78" height="14" rx="4"/></g><path d="M172 270Q168 226 214 214L272 204Q322 138 372 132H468Q522 136 566 204L610 214Q636 224 632 270Q630 286 612 286H190Q174 286 172 270Z" fill="#e8532f" class="car"/><path d="M296 202Q336 153 374 150H408V202ZM424 150H464Q504 153 540 202H424Z" fill="#bfe0f2"/><rect x="606" y="228" width="24" height="17" rx="6" fill="#ffe08a"/><rect x="175" y="230" width="18" height="18" rx="5" fill="#b92d1c"/><rect x="386" y="221" width="28" height="7" rx="3" fill="#a9341b"/><circle cx="262" cy="286" r="44" fill="#14161a"/><circle cx="262" cy="286" r="24" fill="#c9ced6"/><circle cx="262" cy="286" r="7" fill="#5b626d"/><circle cx="540" cy="286" r="44" fill="#14161a"/><circle cx="540" cy="286" r="24" fill="#c9ced6"/><circle cx="540" cy="286" r="7" fill="#5b626d"/><g fill="#ffc53d"><rect x="180" y="300" width="160" height="14" rx="5"/><rect x="460" y="300" width="160" height="14" rx="5"/><rect x="326" y="287" width="20" height="15"/><rect x="454" y="287" width="20" height="15"/></g><g transform="translate(70 430)"><path d="M-9 -78H9L30 0H-30Z" fill="#ff7a1a"/><path d="M-15 -55H15L20 -36H-20Z" fill="#fff"/><rect x="-42" y="0" width="84" height="11" rx="4" fill="#ff7a1a"/></g><g transform="translate(724 430)"><path d="M-9 -78H9L30 0H-30Z" fill="#ff7a1a"/><path d="M-15 -55H15L20 -36H-20Z" fill="#fff"/><rect x="-42" y="0" width="84" height="11" rx="4" fill="#ff7a1a"/></g><g transform="translate(348 372)"><path d="M34 0V-14H70V0" fill="none" stroke="#c9ced6" stroke-width="8"/><rect width="104" height="69" rx="8" fill="#c23b2b"/><rect y="22" width="104" height="5" fill="#8f2519"/><rect x="42" y="16" width="20" height="17" rx="3" fill="#c9ced6"/></g><g class="tree"><path d="M300 112H520V130H300Z" fill="#6b4427"/><path d="M262 121L330 74V96L392 62V90L452 52V88L540 100V142L452 154V190L392 152V180L330 146V168Z" transform="translate(12 -22) scale(.97)" fill="#2f9e5b"/><circle cx="345" cy="100" r="9" fill="#ffd34d"/><circle cx="410" cy="112" r="9" fill="#e23b3b"/><circle cx="470" cy="92" r="9" fill="#ffd34d"/></g></svg>
+<header class="top"><svg class="hero" xmlns="http://www.w3.org/2000/svg" viewBox="8 8 84 80" role="img" aria-label="Логотип MOYTO"><rect x="10" y="14" width="19" height="72" rx="6"/><rect x="71" y="14" width="19" height="72" rx="6"/><path class="tri" d="M38 17H62Q68 17 65 23L53 56Q50 62 47 56L35 23Q32 17 38 17Z"/><path class="snow" d="M7 20Q7 9 19.500 9T32 20Q28 25 24 20Q19 27 15 20Q11 24 7 20ZM68 20Q68 9 80.500 9T93 20Q89 25 85 20Q80 27 76 20Q72 24 68 20Z"/></svg>
 <div><h1>MOYTO</h1>
 <p>Игры, сервисы и видео</p></div>
 <p class="leg" aria-label="Значки на плитках"><span><svg aria-hidden="true"><use href="#i-pc"/></svg>ПК</span><span><svg aria-hidden="true"><use href="#i-web"/></svg>браузер</span><span><svg aria-hidden="true"><use href="#i-ph"/></svg>телефон</span></p>
