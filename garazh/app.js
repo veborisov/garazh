@@ -127,6 +127,39 @@ function kmCost(log, curKm, now) {
   return { dist, from: start.date, to: end.date, total, fuel, perKm: total / dist };
 }
 
+/* Расходы по месяцам или годам: только суммы из журнала. */
+const MON = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+function spend(log, byYear, now) {
+  const len = byYear ? 4 : 7, keys = [];
+  if (byYear) { const ys = log.filter(e => e.cost !== null).map(e => +e.date.slice(0, 4)); for (let y = Math.max(Math.min(...ys), +now.slice(0, 4) - 7); y <= +now.slice(0, 4); y++) keys.push(String(y)); }
+  else for (let i = 11; i >= 0; i--) { const d = new Date(+now.slice(0, 4), +now.slice(5, 7) - 1 - i, 1); keys.push(iso(d).slice(0, 7)); }
+  return keys.map(k => {
+    const es = log.filter(e => e.cost !== null && e.date.slice(0, len) === k);
+    const fuel = es.filter(e => e.liters !== null).reduce((a, e) => a + e.cost, 0);
+    return { k, label: byYear ? k : MON[+k.slice(5) - 1], fuel, work: es.reduce((a, e) => a + e.cost, 0) - fuel };
+  });
+}
+function chartHTML(log, byYear, now) {
+  const months = new Set(log.filter(e => e.cost !== null).map(e => e.date.slice(0, 7)));
+  if (months.size < 2) return '';
+  const years = new Set([...months].map(m => m.slice(0, 4))).size > 1;
+  if (!years) byYear = false;
+  const rows = spend(log, byYear, now), max = Math.max(...rows.map(r => r.fuel + r.work));
+  if (!max) return '';
+  const W = 360, H = 150, base = 118, top = 16, slot = W / rows.length, bw = Math.min(34, slot * .66);
+  const h = v => v / max * (base - top);
+  const bars = rows.map((r, i) => {
+    const x = i * slot + (slot - bw) / 2, hw = h(r.work), hf = h(r.fuel), sum = r.fuel + r.work;
+    return `<g><title>${r.label}: ${nf(sum)} ₽</title>${hw ? `<rect class="w" x="${x.toFixed(1)}" y="${(base - hw).toFixed(1)}" width="${bw.toFixed(1)}" height="${hw.toFixed(1)}" rx="2"/>` : ''}${hf ? `<rect class="f" x="${x.toFixed(1)}" y="${(base - hw - hf).toFixed(1)}" width="${bw.toFixed(1)}" height="${hf.toFixed(1)}" rx="2"/>` : ''}<text x="${(x + bw / 2).toFixed(1)}" y="${base + 14}" text-anchor="middle">${r.label}</text>${sum === max ? `<text x="${Math.min(W - 30, Math.max(30, x + bw / 2)).toFixed(1)}" y="${top - 5}" text-anchor="middle">${nf(sum)} ₽</text>` : ''}</g>`;
+  }).join('');
+  const filled = rows.filter(r => r.fuel + r.work), total = rows.reduce((a, r) => a + r.fuel + r.work, 0), best = rows.find(r => r.fuel + r.work === max);
+  const hasFuel = rows.some(r => r.fuel);
+  const text = `${byYear ? 'По годам' : 'За 12 месяцев'}: ${nf(total)} ₽. Больше всего: ${best.label}${byYear ? '' : ' ' + best.k.slice(0, 4)}, ${nf(max)} ₽.${filled.length > 1 ? ` В среднем ${nf(Math.round(total / filled.length))} ₽ за ${byYear ? 'год' : 'месяц'} с записями.` : ''}`;
+  return `<div class="row"><b>Расходы</b>${years ? `<button class="small" data-years="${byYear ? '' : '1'}">${byYear ? 'По месяцам' : 'По годам'}</button>` : ''}</div>
+<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(text)}"><line x1="0" x2="${W}" y1="${base + .5}" y2="${base + .5}" stroke="var(--line)"/>${bars}</svg>
+<p class="muted">${hasFuel ? '<span class="key" style="margin-left:0;background:var(--signal)"></span>работы и покупки<span class="key" style="background:var(--muted)"></span>топливо<br>' : ''}${esc(text)}</p>`;
+}
+
 /* ---------- хранение ---------- */
 const empty = () => ({ others: [], pos: 0, car: { name: '', km: null, kmDate: '' }, rules: [], log: [], hood: { img: '', marks: [] }, backup: { date: '', dirty: false, snooze: '' } });
 const dec = v => (v === '' || v === null || v === undefined || typeof v === 'boolean' || !Number.isFinite(+v) || +v <= 0) ? null : Math.round(+v * 100) / 100;
@@ -156,7 +189,7 @@ function clean(x, nested) {
 }
 const pick = c => ({ car: c.car, rules: c.rules, log: c.log, hood: c.hood });
 const garage = () => { const all = [...S.others]; all.splice(S.pos, 0, pick(S)); return all; };
-function openCar(all, i) { Object.assign(S, all[i], { pos: i, others: all.filter((_, k) => k !== i) }); filter = 'all'; }
+function openCar(all, i) { Object.assign(S, all[i], { pos: i, others: all.filter((_, k) => k !== i) }); filter = 'all'; query = ''; $('q').value = ''; }
 let db, S = empty(), demo = null; // demo — свои записи, отложенные на время примера
 function open() {
   return new Promise((res, rej) => {
@@ -262,10 +295,16 @@ function render() {
   $('stats').innerHTML = lines.join('');
   $('stats').hidden = !lines.length;
 
+  $('chart').innerHTML = chartHTML(S.log, byYear, today());
+  $('chart').hidden = !$('chart').innerHTML;
   if (!hasFuel) filter = 'all';
   $('filter').hidden = !hasFuel;
   $('filter').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.filter === filter));
-  const shown = log.filter(e => filter === 'all' || (filter === 'fuel') === (e.liters !== null));
+  $('q').hidden = log.length < 4 && !query;
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const hay = e => (e.what + ' ' + e.note + ' ' + ru(e.date) + ' ' + (e.km ?? '') + ' ' + (e.cost ?? '')).toLowerCase();
+  const shown = log.filter(e => (filter === 'all' || (filter === 'fuel') === (e.liters !== null)) && words.every(w => hay(e).includes(w)));
+  $('noHits').hidden = !(log.length && !shown.length);
   $('entries').innerHTML = shown.map(e => {
     const bits = [ru(e.date)];
     if (e.km !== null) bits.push(nf(e.km) + ' км');
@@ -292,7 +331,8 @@ ${e.note ? `<p class="muted">${esc(e.note)}</p>` : ''}${e.photo ? `<img class="p
   });
   $('marks').innerHTML = S.hood.marks.map((m, i) => `<div class="card row"><button class="small" data-show="${i}">${i + 1}. ${esc(m.text)}</button><button class="small" data-edit-mark="${i}">Изменить</button></div>`).join('');
   const count = f => all.reduce((n, c) => n + f(c), 0);
-  $('copyInfo').textContent = `Сейчас: ${all.length > 1 ? 'машин ' + all.length + ', ' : ''}пунктов ${count(c => c.rules.length)}, записей ${count(c => c.log.length)}, меток на фото ${count(c => c.hood.marks.length)}.`;
+  const bytes = count(c => c.hood.img.length + c.log.reduce((n, e) => n + e.photo.length, 0));
+  $('copyInfo').textContent = `Сейчас: ${all.length > 1 ? 'машин ' + all.length + ', ' : ''}пунктов ${count(c => c.rules.length)}, записей ${count(c => c.log.length)}, меток на фото ${count(c => c.hood.marks.length)}.${bytes > 3e5 ? ` Копия займёт около ${fx(bytes / 1e6, 1)} МБ: почти всё это фото.` : ''}`;
 
   const b = S.backup, items = all.reduce((n, c) => n + c.rules.length + c.log.length + c.hood.marks.length, 0);
   $('copyDate').textContent = !items ? '' : b.date ? `Последняя копия сохранена ${ru(b.date)}${b.dirty ? ', с тех пор записи менялись' : ', с тех пор записи не менялись'}.` : 'С этого устройства копия ещё не сохранялась.';
@@ -325,7 +365,7 @@ ${fs.avg !== null ? `<h3>Топливо</h3><p>Средний расход ${fx(
 }
 
 /* ---------- формы ---------- */
-let onOk, onDel, busy = false, filter = 'all';
+let onOk, onDel, busy = false, filter = 'all', query = '', byYear = false, undoSnap = '', undoTimer = 0;
 function dialog(title, html, ok, del) {
   $('dlgTitle').textContent = title;
   $('fields').innerHTML = html;
@@ -352,9 +392,9 @@ function editRule(rule, name = '') {
     rule && (() => { S.rules = S.rules.filter(x => x !== rule); }));
 }
 
-function editLog(entry, ruleId = '') {
+function editLog(entry, ruleId = '', like = null) {
   const linked = S.rules.find(r => r.id === ruleId);
-  const e = entry || { id: uid(), date: today(), km: S.car.km, what: linked ? linked.name : '', cost: null, note: '', rule: ruleId, photo: '', liters: null, full: false, missed: false };
+  const e = entry || { id: uid(), date: today(), km: S.car.km, what: like ? like.what : linked ? linked.name : '', cost: like ? like.cost : null, note: like ? like.note : '', rule: linked ? ruleId : '', photo: '', liters: null, full: false, missed: false };
   const options = '<option value="">не из списка</option>' + S.rules.map(r => `<option value="${esc(r.id)}"${r.id === e.rule ? ' selected' : ''}>${esc(r.name)}</option>`).join('');
   dialog(entry ? 'Запись' : 'Новая запись',
     field('Что сделано или куплено', 'what', e.what, 'required maxlength="120"') +
@@ -362,7 +402,8 @@ function editLog(entry, ruleId = '') {
     `<label>Пункт из «Что пора»<select name="rule">${options}</select></label><div class="two">` +
     field('Дата', 'date', e.date, `type="date" required max="${today()}"`) + field('Пробег, км', 'km', e.km, NUM) + '</div>' +
     field('Сколько стоило, ₽', 'cost', e.cost, NUM) + field('Заметка: где делали, что брали', 'note', e.note, 'maxlength="500"') +
-    '<label>Фото чека<input name="photo" type="file" accept="image/*"></label>' + (e.photo ? check('убрать прежнее фото', 'drop') : ''),
+    '<label>Фото чека<input name="photo" type="file" accept="image/*"></label>' + (e.photo ? check('убрать прежнее фото', 'drop') : '') +
+    (entry ? `<p><button type="button" class="small" data-again="${esc(e.id)}">Записать такую же сегодня</button></p>` : ''),
     async f => {
       let photo = f.drop ? '' : e.photo;
       if (f.photo && f.photo.size) photo = await shrink(f.photo, 1200);
@@ -410,7 +451,23 @@ $('form').addEventListener('submit', async e => {
   save();
 });
 $('cancel').onclick = () => $('dlg').close();
-$('del').onclick = () => { if (confirm('Удалить?')) { onDel(); $('dlg').close(); save(); } };
+/* вместо вопроса «Удалить?» — кнопка «Вернуть»: держим снимок записей до удаления */
+function offerUndo(text, snap) {
+  undoSnap = snap;
+  $('toastText').textContent = text;
+  $('toast').hidden = false;
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(() => { $('toast').hidden = true; undoSnap = ''; }, 9000);
+}
+$('undo').onclick = () => {
+  if (!undoSnap) return;
+  const wasDemo = !!demo;
+  S = clean(JSON.parse(undoSnap));
+  undoSnap = ''; clearTimeout(undoTimer); $('toast').hidden = true;
+  if (wasDemo) render(); else save();
+};
+$('del').onclick = () => { const snap = JSON.stringify(S); onDel(); $('dlg').close(); save(); offerUndo('Удалено.', snap); };
+$('q').oninput = e => { query = e.target.value.trim(); render(); };
 
 /* ---------- действия ---------- */
 function show(id) {
@@ -429,6 +486,8 @@ document.addEventListener('click', e => {
   else if (d.log) { const x = S.log.find(x => x.id === d.log); (x.liters !== null ? editFuel : editLog)(x); }
   else if (d.car) { openCar(garage(), +d.car); save(true); }
   else if (d.filter) { filter = d.filter; render(); }
+  else if (d.years !== undefined) { byYear = !!d.years; render(); }
+  else if (d.again) { const x = S.log.find(x => x.id === d.again); $('dlg').close(); if (x) editLog(null, x.rule, x); }
   else if (d.editMark) editMark(+d.editMark);
   else if (d.show || d.mark) {
     const i = d.show ?? d.mark;
@@ -444,10 +503,12 @@ $('addCar').onclick = () => {
 };
 $('dropCar').onclick = () => {
   if (!confirm(`Убрать «${S.car.name || 'эту машину'}» со всеми её записями и фото? Вернуть можно будет только из копии.`)) return;
+  const snap = JSON.stringify(S);
   const all = garage();
   all.splice(S.pos, 1);
   openCar(all, 0);
   save();
+  offerUndo('Машина убрана.', snap);
 };
 /* ---------- первый запуск и пример ---------- */
 $('start').onclick = () => {
@@ -542,7 +603,7 @@ $('load').onchange = async e => {
     save(true);
   } catch { alert('Этот файл не похож на копию Гаража. Записи не тронуты.'); }
 };
-$('wipe').onclick = () => { if (!noDemo() && confirm('Стереть все записи и фото? Вернуть можно будет только из копии.')) { S = empty(); save(true); } };
+$('wipe').onclick = () => { if (!noDemo() && confirm('Стереть все записи и фото? Вернуть можно будет только из копии.')) { const snap = JSON.stringify(S); S = empty(); save(true); offerUndo('Всё стёрто.', snap); } };
 
 (async () => {
   try {
