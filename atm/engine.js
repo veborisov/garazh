@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.22';
+  const VERSION = '0.23';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -48,7 +48,7 @@
     { name: 'Canton Savings Bank',   dev: 'ATM', miles: 28, zone: 'akron', kind: 'bank', slot: 1, late: 78 },
   ];
   // Новый клиент: ждёт ответа WAIT дней, после ответа следующий не раньше чем через AGAIN; CALLS — сколько заявок в день добавляет.
-  const LEAD = { FROM: 12, WAIT: 4, AGAIN: 15, CALLS: 0.4, TRUST: 60 };
+  const LEAD = { FROM: 12, WAIT: 4, AGAIN: 15, CALLS: 0.4, TRUST: 60, PROBE: 10, PAY: 0.1, REP: 2, STAY: 10 };   // PROBE — испытательный срок: сроки строже, платит больше, просрочка — уходит
   const clientOn = (s, c) => !c.late || (s.joined || []).includes(c.name);
   const liveClients = s => CLIENTS.filter(c => clientOn(s, c));
 
@@ -295,6 +295,11 @@
   function trustDaily(s) {
     for (const name in s.clients || {}) {
       const c = s.clients[name];
+      if (c.probe && s.day >= c.probe) {
+        delete c.probe; c.t = clamp(c.t + LEAD.STAY, 0, 100);
+        note(s, name + ': испытательный срок пройден, клиент остаётся с вами.', 'good');
+        if (s.report && s.report.notes) s.report.notes.push({ ic: 'heart', good: true, text: name + ' доволен первыми неделями: остаётся с вами, доверие +' + LEAD.STAY });
+      }
       if (c.away && s.day >= c.away) { c.away = 0; c.t = TRUST.BACK; note(s, name + ' снова звонит: даёт фирме второй шанс.', 'good'); if (s.report && s.report.notes) s.report.notes.push({ ic: 'heart', text: name + ' снова звонит: даёт второй шанс' }); }
     }
   }
@@ -361,7 +366,7 @@
     return CLIENTS.map((c, i) => {
       if (!clientOn(s, c)) return null;
       const x = (s.clients || {})[c.name] || { t: TRUST.START, away: 0 };
-      return { i, isNew: !!c.late, name: c.name, kind: c.kind, zone: c.zone, t: Math.round(x.t), away: x.away ? Math.max(1, x.away - s.day) : 0, loyal: !x.away && x.t >= TRUST.LOYAL, low: !x.away && x.t <= TRUST.LOW };
+      return { i, isNew: !!c.late, probe: x.probe ? Math.max(1, x.probe - s.day) : 0, name: c.name, kind: c.kind, zone: c.zone, t: Math.round(x.t), away: x.away ? Math.max(1, x.away - s.day) : 0, loyal: !x.away && x.t >= TRUST.LOYAL, low: !x.away && x.t <= TRUST.LOW };
     }).filter(Boolean).sort((a, b) => (a.away ? 1 : 0) - (b.away ? 1 : 0) || b.t - a.t);
   }
   function pickClient(s) {
@@ -394,7 +399,7 @@
     const now = demand(s) + s.contracts.reduce((a, id) => a + CONTRACTS.find(x => x.id === id).calls, 0);
     const crew = s.staff.filter(p => p.van).length, can = crew * 3;
     return { offer: { name: c.name, kind: c.kind, zone: c.zone, zoneName: ZONES[c.zone].name, miles: c.miles, dev: c.dev, wait: o.until - s.day + 1,
-      perWeek: Math.round(LEAD.CALLS * 5), now: Math.round(now * 10) / 10, after: Math.round((now + LEAD.CALLS) * 10) / 10, crew, can, tight: now + LEAD.CALLS > can, far: c.miles >= 25, trust: LEAD.TRUST, again: LEAD.AGAIN } };
+      probe: LEAD.PROBE, payPct: Math.round(LEAD.PAY * 100), repLost: LEAD.REP, perWeek: Math.round(LEAD.CALLS * 5), now: Math.round(now * 10) / 10, after: Math.round((now + LEAD.CALLS) * 10) / 10, crew, can, tight: now + LEAD.CALLS > can, far: c.miles >= 25, trust: LEAD.TRUST, again: LEAD.AGAIN } };
   }
   function leadTake(s) {
     const o = s.leadOffer, c = o && CLIENTS.find(x => x.name === o.name);
@@ -402,11 +407,26 @@
     if (!s.joined) s.joined = [];
     s.joined.push(c.name);
     if (!s.clients) s.clients = {};
-    s.clients[c.name] = { t: LEAD.TRUST, away: 0 };
+    s.clients[c.name] = { t: LEAD.TRUST, away: 0, probe: s.day + LEAD.PROBE };
     s.leadOffer = null; s.leadNext = s.day + LEAD.AGAIN;
     spawnTicket(s, null, c);   // первая заявка приходит сразу
     note(s, c.name + ' — ваш новый клиент (' + ZONES[c.zone].name + ', ' + c.miles + ' миль).', 'good');
     return null;
+  }
+  // Новый клиент на испытательном сроке не простил просрочку: уходит совсем и рассказывает об этом другим.
+  function leadLost(s, name, R) {
+    s.joined = (s.joined || []).filter(n => n !== name);
+    delete s.clients[name];
+    for (const t of s.tickets.filter(t => t.client === name && !t.contract)) {
+      const owner = s.staff.find(p => p.id === t.tech);
+      if (owner) owner.queue = owner.queue.filter(x => x !== t.id);
+    }
+    s.tickets = s.tickets.filter(t => t.client !== name || t.contract);
+    s.rep = clamp(s.rep - LEAD.REP, 0, 100); R.why.late += LEAD.REP;
+    s.leadNext = Math.max(s.leadNext || 0, s.day + LEAD.AGAIN);
+    R.leadLost = name; s.stats.leadLost = (s.stats.leadLost || 0) + 1;
+    R.notes.push({ ic: 'cross', bad: true, text: name + ' был на испытательном сроке и просрочку не простил: ушёл совсем, репутация −' + LEAD.REP });
+    note(s, name + ': новый клиент ушёл после просрочки. Репутация −' + LEAD.REP + '.', 'bad');
   }
   function leadDecline(s) {
     const o = s.leadOffer;
@@ -427,8 +447,9 @@
     const top = maxDiff(s);
     const pool = FAULTS.filter(f => (client.dev === 'any' || f.dev === client.dev) && f.diff <= top);
     const f = pick(s, pool);
-    const sla = rint(s, 2, 4) + (loyal ? 1 : 0);
-    const pay = contract ? Math.round(f.pay * 0.35) : Math.round(f.pay * (0.85 + rnd(s) * 0.3) * (1 + s.rep / 400) * (loyal ? 1 + TRUST.BONUS : 1));
+    const probe = !contract && !!((s.clients || {})[client.name] || {}).probe;   // новый клиент присматривается: срок на день короче, платит щедрее
+    const sla = Math.max(2, rint(s, 2, 4) + (loyal ? 1 : 0) - (probe ? 1 : 0));
+    const pay = contract ? Math.round(f.pay * 0.35) : Math.round(f.pay * (0.85 + rnd(s) * 0.3) * (1 + s.rep / 400) * (loyal ? 1 + TRUST.BONUS : 1) * (probe ? 1 + LEAD.PAY : 1));
     s.tickets.push({
       id: ++s.nextId, client: client.name, miles: client.miles, dev: f.dev, fault: f.name,
       skill: f.skill, diff: f.diff, hours: f.hours, left: null, pay, part: f.part, cert: !!f.cert,
@@ -436,6 +457,7 @@
       zone: client.zone || zoneByMiles(client.miles),
     });
     if (loyal) s.tickets[s.tickets.length - 1].loyal = true;
+    if (probe) s.tickets[s.tickets.length - 1].probe = true;
   }
 
   // near — мастер уже едет в этот район по другой заявке: дорога общая.
@@ -1670,7 +1692,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     }
 
     for (const t of [...s.tickets]) {
-      if (s.day < t.due) continue;
+      if (s.day < t.due || !s.tickets.includes(t)) continue;
       const owner = s.staff.find(p => p.id === t.tech);
       if (owner) owner.queue = owner.queue.filter(x => x !== t.id);
       s.tickets = s.tickets.filter(x => x !== t);
@@ -1682,6 +1704,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
       R.late.push({ client: t.client, zone: t.zone, fine });
       note(s, 'Просрочено: ' + t.client + (fine ? ', штраф $' + fine : ', заказ отменён') + '.', 'bad');
       trustAdd(s, t.client, -TRUST.LATE);
+      if (!t.contract && ((s.clients || {})[t.client] || {}).probe) leadLost(s, t.client, R);
     }
 
     projEvening(s, R);
@@ -1744,6 +1767,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
       else if (s.cash < 0) stop('Деньги ушли в минус', true);
       else if (R.broke) stop('Изношенный фургон встал на линии — запишите его в сервис', true);
       else if (short.length) stop('Не хватает детали: ' + lowName(short[0].part) + ' — заказ не успеет к сроку', true);
+      else if (R.leadLost) stop('Новый клиент ушёл после просрочки', true);
       else if (R.projEnd) stop(R.projEnd.ok ? 'Большой заказ сдан' : 'Большой заказ сорван', !R.projEnd.ok);
       else if (R.rival) stop('В район ' + ZONES[R.rival].name + ' пришёл конкурент — решите, чем ответить');
       else if (R.perk) stop('Мастер дорос до специалиста — выберите специализацию');
