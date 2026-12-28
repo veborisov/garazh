@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.38';
+  const VERSION = '0.39';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -51,7 +51,7 @@
     { name: 'Portage Lakes Credit Union', dev: 'ATM', miles: 43, zone: 'akron', kind: 'bank', slot: 2, branch: true },
   ];
   // Новый клиент: ждёт ответа WAIT дней, после ответа следующий не раньше чем через AGAIN; CALLS — сколько заявок в день добавляет.
-  const LEAD = { FROM: 12, WAIT: 4, AGAIN: 15, CALLS: 0.4, TRUST: 60, PROBE: 10, PAY: 0.1, REP: 2, STAY: 10 };   // PROBE — испытательный срок: сроки строже, платит больше, просрочка — уходит
+  const LEAD = { FROM: 12, WAIT: 4, AGAIN: 15, CALLS: 0.4, TRUST: 60, PROBE: 10, PAY: 0.1, REP: 2, STAY: 10, GRUDGE: 40, HARD: 5 };   // PROBE — испытательный срок: сроки строже, платит больше, просрочка — уходит
   const clientOn = (s, c) => c.branch ? !!s.branch : !c.late || (s.joined || []).includes(c.name);
   const liveClients = s => CLIENTS.filter(c => clientOn(s, c));
 
@@ -307,7 +307,7 @@
     for (const name in s.clients || {}) {
       const c = s.clients[name];
       if (c.probe && s.day >= c.probe) {
-        delete c.probe; c.t = clamp(c.t + LEAD.STAY, 0, 100);
+        delete c.probe; delete c.back; c.t = clamp(c.t + LEAD.STAY, 0, 100);
         note(s, name + ': испытательный срок пройден, клиент остаётся с вами.', 'good');
         if (s.report && s.report.notes) s.report.notes.push({ ic: 'heart', good: true, text: name + ' доволен первыми неделями: остаётся с вами, доверие +' + LEAD.STAY });
       }
@@ -395,13 +395,16 @@
 
   // Новый клиент просится сам, когда репутация доросла до его планки. Взять — больше заявок каждый день (и новое здание на карте),
   // отказать — ничего не теряете. Решение в том, потянет ли команда: просрочки теперь бьют по имени всерьёз.
+  // Ушедший на испытательном сроке помнит: GRUDGE дней не просится вовсе, а вернувшись, ставит условия жёстче (срок дольше на HARD, без надбавки).
+  const leadGone = (s, name) => (s.gone || {})[name] || null;
+  const leadSore = (s, name) => { const g = leadGone(s, name); return !!g && g.until > s.day; };
   function leadMorning(s, R) {
     if (s.leadOffer && s.day > s.leadOffer.until) {
       R.notes.push({ ic: 'info', text: s.leadOffer.name + ' не дождался ответа и ушёл к другим' });
       s.leadOffer = null; s.leadNext = s.day + LEAD.AGAIN;
     }
     if (s.leadOffer || s.over || s.day < (s.leadNext || LEAD.FROM)) return;
-    const c = CLIENTS.find(c => c.late && !clientOn(s, c) && s.rep >= c.late);
+    const c = CLIENTS.find(c => c.late && !clientOn(s, c) && s.rep >= c.late && !leadSore(s, c.name));
     if (c) { s.leadOffer = { name: c.name, until: s.day + LEAD.WAIT - 1 }; R.lead = c.name; }
   }
   function leadView(s) {
@@ -410,7 +413,7 @@
     const now = demand(s) + s.contracts.reduce((a, id) => a + CONTRACTS.find(x => x.id === id).calls, 0);
     const crew = s.staff.filter(p => p.van).length, can = crew * 3;
     return { offer: { name: c.name, kind: c.kind, zone: c.zone, zoneName: ZONES[c.zone].name, miles: c.miles, dev: c.dev, wait: Math.max(1, o.until - s.day + 1),
-      probe: LEAD.PROBE, payPct: Math.round(LEAD.PAY * 100), repLost: LEAD.REP, perWeek: Math.round(LEAD.CALLS * 5), now: Math.round(now * 10) / 10, after: Math.round((now + LEAD.CALLS) * 10) / 10, crew, can, tight: now + LEAD.CALLS > can, far: c.miles >= 25, trust: LEAD.TRUST, again: LEAD.AGAIN } };
+      back: (leadGone(s, c.name) || {}).n || 0, probe: LEAD.PROBE + (leadGone(s, c.name) ? LEAD.HARD : 0), payPct: leadGone(s, c.name) ? 0 : Math.round(LEAD.PAY * 100), repLost: LEAD.REP, perWeek: Math.round(LEAD.CALLS * 5), now: Math.round(now * 10) / 10, after: Math.round((now + LEAD.CALLS) * 10) / 10, crew, can, tight: now + LEAD.CALLS > can, far: c.miles >= 25, trust: LEAD.TRUST, again: LEAD.AGAIN } };
   }
   function leadTake(s) {
     const o = s.leadOffer, c = o && CLIENTS.find(x => x.name === o.name);
@@ -419,6 +422,7 @@
     s.joined.push(c.name);
     if (!s.clients) s.clients = {};
     s.clients[c.name] = { t: LEAD.TRUST, away: 0, probe: s.day + LEAD.PROBE };
+    if (leadGone(s, c.name)) { s.clients[c.name].probe += LEAD.HARD; s.clients[c.name].back = 1; }
     s.leadOffer = null; s.leadNext = s.day + LEAD.AGAIN;
     spawnTicket(s, null, c);   // первая заявка приходит сразу
     note(s, c.name + ' — ваш новый клиент (' + ZONES[c.zone].name + ', ' + c.miles + ' миль).', 'good');
@@ -428,6 +432,8 @@
   function leadLost(s, name, R) {
     s.joined = (s.joined || []).filter(n => n !== name);
     delete s.clients[name];
+    if (!s.gone) s.gone = {};
+    s.gone[name] = { n: ((s.gone[name] || {}).n || 0) + 1, until: s.day + LEAD.GRUDGE };
     for (const t of s.tickets.filter(t => t.client === name && !t.contract)) {
       const owner = s.staff.find(p => p.id === t.tech);
       if (owner) owner.queue = owner.queue.filter(x => x !== t.id);
@@ -436,7 +442,7 @@
     s.rep = clamp(s.rep - LEAD.REP, 0, 100); R.why.late += LEAD.REP;
     s.leadNext = Math.max(s.leadNext || 0, s.day + LEAD.AGAIN);
     R.leadLost = name; s.stats.leadLost = (s.stats.leadLost || 0) + 1;
-    R.notes.push({ ic: 'cross', bad: true, text: name + ' был на испытательном сроке и просрочку не простил: ушёл совсем, репутация −' + LEAD.REP });
+    R.notes.push({ ic: 'cross', bad: true, text: name + ' был на испытательном сроке и просрочку не простил: ушёл совсем, репутация −' + LEAD.REP + '. Раньше чем через ' + LEAD.GRUDGE + ' дней не вернётся' });
     note(s, name + ': новый клиент ушёл после просрочки. Репутация −' + LEAD.REP + '.', 'bad');
   }
   function leadDecline(s) {
@@ -460,7 +466,7 @@
     const f = pick(s, pool);
     const probe = !contract && !!((s.clients || {})[client.name] || {}).probe;   // новый клиент присматривается: срок на день короче, платит щедрее
     const sla = Math.max(2, rint(s, 2, 4) + (loyal ? 1 : 0) - (probe ? 1 : 0));
-    const pay = contract ? Math.round(f.pay * 0.35) : Math.round(f.pay * (0.85 + rnd(s) * 0.3) * (1 + s.rep / 400) * (loyal ? 1 + TRUST.BONUS : 1) * (probe ? 1 + LEAD.PAY : 1));
+    const pay = contract ? Math.round(f.pay * 0.35) : Math.round(f.pay * (0.85 + rnd(s) * 0.3) * (1 + s.rep / 400) * (loyal ? 1 + TRUST.BONUS : 1) * (probe && !s.clients[client.name].back ? 1 + LEAD.PAY : 1));
     s.tickets.push({
       id: ++s.nextId, client: client.name, miles: client.miles, dev: f.dev, fault: f.name,
       skill: f.skill, diff: f.diff, hours: f.hours, left: null, pay, part: f.part, cert: !!f.cert,
