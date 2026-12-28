@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Что послушать дальше</title>
+<style>
+:root{--bg:#0c0f14;--p:#151b24;--l:#263040;--t:#e8ecf3;--m:#8e9aad;--a:#ff6a3d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 system-ui,sans-serif}
+main{max-width:880px;margin:0 auto;padding:16px 14px 120px}h1{font-size:22px;margin:8px 0}p{color:var(--m);margin:6px 0 14px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+button,a.b{background:var(--p);color:var(--t);border:1px solid var(--l);border-radius:9px;padding:6px 11px;font:inherit;font-size:13px;cursor:pointer;text-decoration:none}
+button.on{background:var(--a);border-color:var(--a);color:#fff}
+.card{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:13px;margin-bottom:10px}
+.card h3{margin:0;font-size:17px}.sub{color:var(--m);font-size:12.5px;margin-bottom:8px}
+.tr{display:flex;gap:9px;align-items:center;padding:4px 0}.tr button{width:36px;flex:0 0 36px;padding:5px 0}
+.tr span{flex:1;min-width:0}.tr small{color:var(--m);white-space:nowrap}.tr a{color:#7aa2ff;font-size:12px;text-decoration:none}
+.fb{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.ctl{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:14px;font-size:13px;color:var(--m)}
+input[type=range]{accent-color:var(--a);vertical-align:middle}
+input[type=text],textarea,select{width:100%;background:#0b0e13;color:var(--t);border:1px solid var(--l);border-radius:10px;padding:10px;font:inherit}
+.bar{height:8px;background:var(--a);border-radius:4px}.st{display:grid;grid-template-columns:1fr 2fr 40px;gap:8px;align-items:center;font-size:13px;padding:2px 0}
+#msg{position:fixed;left:0;right:0;bottom:0;background:#1b2330;border-top:1px solid var(--l);padding:10px 14px;font-size:13px;display:none}
+</style></head><body><main>
+<p style="margin:0"><a href="/" style="color:#7aa2ff;text-decoration:none">← moyto.ru</a></p><h1>Что послушать дальше <small style="font-size:12px;color:#8e9aad">v1.0</small></h1>
+<p id="lead"></p>
+<nav id="nav"></nav><div id="view"></div></main><div id="msg"></div>
+<script>
+const D={"tracks":[],"cards":[],"ref":null};
+const norm=s=>s.toLowerCase().replace(/^the /,'').replace(/ё/g,'е').replace(/&/g,'and').replace(/[^a-zа-я0-9]/g,'');
+const title=s=>norm(s.replace(/\(.*?\)|\[.*?\]| - .*/g,''));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let custom=load('pl',null), tracks=custom?custom.tracks:D.tracks, cards=custom?custom.cards:D.cards;
+let marks=load('marks',D.marks||{}), rare=70, dyn=20, tab='new', shown=10;
+let n=0;
+function api(path){return new Promise((ok,no)=>{const cb='dz'+(++n),s=document.createElement('script');
+  const end=()=>{clearTimeout(t);delete window[cb];s.remove()};
+  const t=setTimeout(()=>{end();no()},9000);
+  window[cb]=j=>{end();j.error?no(j.error):ok(j)};
+  s.onerror=()=>{end();no()};
+  s.src='https://api.deezer.com/'+path+(path.includes('?')?'&':'?')+'output=jsonp&callback='+cb;document.head.appendChild(s)})}
+async function retry(p){for(let i=0;i<3;i++){try{return await api(p)}catch(e){await new Promise(r=>setTimeout(r,1500))}}return{data:[]}}
+function say(t,ms=4000){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(say.t);if(ms)say.t=setTimeout(()=>m.style.display='none',ms)}
+
+const audio=new Audio();let playing=null;
+audio.onended=()=>{if(playing)playing.textContent='▶';playing=null};
+async function play(btn){
+  if(playing===btn){audio.pause();btn.textContent='▶';playing=null;return}
+  if(playing)playing.textContent='▶';playing=btn;btn.textContent='…';
+  try{const j=await api('track/'+btn.dataset.id);if(playing!==btn)return;
+    if(!j.preview)throw 0;audio.src=j.preview;await audio.play();btn.textContent='⏸'}
+  catch(e){if(playing===btn){btn.textContent='▶';playing=null;say('Фрагмент не загрузился. Откройте ссылку «Яндекс» справа.')}}
+}
+const loudTag=v=>v==null?'':v>=8?'⚡ тихо-громко':v>=5?'перепады':'ровная';
+function trackRow(artist,t){const q=encodeURIComponent(artist+' '+t[0]);
+  return `<div class="tr"><button data-id="${+t[1]}" aria-label="Слушать">▶</button><span>${esc(t[0])}</span><small>${loudTag(t[2])}</small><a target="_blank" rel="noopener" href="https://music.yandex.ru/search?text=${q}">Яндекс</a><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${q}">YouTube</a></div>`}
+
+function ranked(){
+  const max=Math.max(1,...cards.map(c=>c.s));
+  const liked=cards.filter(c=>marks[c.n]==='like').flatMap(c=>c.by);
+  return cards.filter(c=>!['no','know'].includes(marks[c.n])).map(c=>{
+    const pop=Math.max(0,Math.min(1,(Math.log10(c.f+10)-3)/3));
+    const d=Math.max(0,...c.t.map(t=>t[2]??0));
+    let v=c.s/max - (rare-30)/70*pop*1.2 + dyn/100*Math.min(d,12)/12;
+    v+=c.by.filter(a=>liked.includes(a)).length*.04+(c.by.some(a=>marks[a]==='like')?.3:0)-(c.by.some(a=>marks[a]==='no')?.3:0);
+    return [v,c]}).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
+}
+const country=c=>{try{return c?new Intl.DisplayNames(['ru'],{type:'region'}).of(c):''}catch(e){return c}};
+const cardHtml=c=>`<div class="card"><h3>${esc(c.n)}</h3><div class="sub">${c.cc||c.y?esc([country(c.cc),c.y].filter(Boolean).join(', '))+'<br>':''}${c.link&&c.link.length?'<b>общие музыканты:</b> '+esc(c.link.join('; '))+'<br>':''}рядом с: ${esc(c.by.join(', '))} · ${c.f.toLocaleString('ru')} фанатов в Deezer</div>
+${c.t.map(t=>trackRow(c.n,t)).join('')}<div class="fb">${[['like','🔥 зашло'],['no','мимо'],['know','уже знаю']].map(([k,l])=>`<button data-a="${esc(c.n)}" data-m="${k}" class="${marks[c.n]===k?'on':''}">${l}</button>`).join('')}<button data-songs="${+c.id}" data-name="${esc(c.n)}">ещё песни</button><button data-more="${+c.id}" data-name="${esc(c.n)}">ещё похожих</button></div></div>`;
+function list(){$('list').innerHTML=ranked().slice(0,shown).map(cardHtml).join('')+'<button id="next">Показать ещё</button>'}
+
+const views={
+ new(){$('view').innerHTML=`<div class="ctl"><label>известные <input type="range" id="rare" min="0" max="100" value="${rare}"> редкие</label><label>важность «тихо-громко» <input type="range" id="dyn" min="0" max="100" value="${dyn}"></label><button id="copy">Скопировать мои оценки</button></div><div id="list"></div>`;
+  list();$('rare').oninput=e=>{rare=+e.target.value;list()};$('dyn').oninput=e=>{dyn=+e.target.value;list()}},
+ old(){const c=count();$('view').innerHTML=`<p>Выберите артиста: покажу главные песни, которых в вашем плейлисте ещё нет.</p><input type="text" id="who" list="al" placeholder="Например, Tool"><datalist id="al">${c.map(x=>`<option value="${esc(x[0])}">`).join('')}</datalist><p><button id="go">Вспомнить</button></p><div id="res"></div>`;
+  $('go').onclick=recall;$('who').onchange=recall},
+ me(){const c=count();$('view').innerHTML=`<div class="card"><h3>${tracks.length} треков, ${c.length} артистов</h3></div><div class="card">${c.slice(0,30).map(([a,k])=>`<div class="st"><span>${esc(a)}</span><div class="bar" style="width:${k/c[0][1]*100}%"></div><small>${k}</small></div>`).join('')}</div>`},
+ own(){$('view').innerHTML=`<p>Дайте ссылку на открытый плейлист Deezer или вставьте список, по одной песне в строке: «Исполнитель - Название». Подбор займёт около минуты. Ваш список хранится только в этом браузере, для поиска в Deezer уходят имена артистов.</p><input type="text" id="url" placeholder="https://www.deezer.com/playlist/…"><p>или список:</p><textarea id="txt" rows="10"></textarea><p><button id="run">Подобрать</button> <button id="reset">${D.tracks.length?'Вернуть исходный плейлист':'Очистить'}</button></p>`;
+  $('run').onclick=build;$('reset').onclick=()=>{save('pl',null);custom=null;tracks=D.tracks;cards=D.cards;show(tracks.length?'new':'own')}}
+};
+function count(){const m=new Map();for(const [a] of tracks){m.set(a,(m.get(a)||0)+1)}return [...m].sort((a,b)=>b[1]-a[1])}
+async function recall(){
+  const name=$('who').value.trim();if(!name)return;$('res').textContent='Ищу…';
+  const f=(await retry('search/artist?limit=5&q='+encodeURIComponent(name))).data.find(x=>norm(x.name)===norm(name));
+  if(!f){$('res').textContent='Не нашёл такого артиста или Deezer не отвечает.';return}
+  const have=new Set(tracks.filter(t=>norm(t[0])===norm(name)).map(t=>title(t[1])));
+  const top=(await retry('artist/'+f.id+'/top?limit=40')).data.filter(t=>!have.has(title(t.title))).slice(0,15);
+  if(!$('res'))return;
+  $('res').innerHTML=`<div class="card"><h3>${esc(f.name)}</h3><div class="sub">уже в плейлисте: ${have.size}. Ниже то, чего нет, по популярности в Deezer</div>${top.map(t=>trackRow(f.name,[t.title,t.id])).join('')}</div>`;
+}
+async function songs(id,name){
+  say('Загружаю песни…',0);const c=cards.find(c=>+c.id===id);
+  const have=new Set(c.t.map(t=>title(t[0])));
+  const add=(await retry('artist/'+id+'/top?limit=20')).data.filter(t=>!have.has(title(t.title))&&have.add(title(t.title)));
+  c.t=c.t.concat(add.map(t=>[t.title,t.id,null]));say(add.length?'Добавил песен: '+add.length:'Других песен не нашлось.');if(tab==='new')list();
+}
+async function related(id){return (await retry('artist/'+id+'/related?limit=20')).data}
+async function toCard(x,by,s){const t=(await retry('artist/'+x.id+'/top?limit=4')).data;return t.length?{n:x.name,id:x.id,f:x.nb_fan,s,by,t:t.map(t=>[t.title,t.id,null])}:null}
+async function more(id,name){
+  say('Ищу похожих на '+name+'…',0);
+  const have=new Set([...tracks.map(t=>norm(t[0])),...cards.map(c=>norm(c.n))]);
+  const rel=(await related(id)).filter(x=>!have.has(norm(x.name))).slice(0,5);
+  const max=Math.max(...cards.map(c=>c.s));
+  const add=(await Promise.all(rel.map((x,i)=>toCard(x,[name],max*(1-i*.03))))).filter(Boolean);
+  cards=cards.concat(add);
+  say(add.length?'Добавил: '+add.map(c=>c.n).join(', '):'Новых похожих не нашлось.');if(tab==='new')list();
+}
+async function build(){
+  let tr=$('txt').value.split('\n').map(l=>l.replace(/^\s*\d+[.)]\s*/,'').split(/\s+[-–—]\s+/)).filter(p=>p.length>1).map(p=>[p[0].split(',')[0].trim(),p.slice(1).join(' - ').trim()]);
+  const link=$('url').value.trim();
+  if(link){const id=(link.match(/playlist\/(\d+)/)||[])[1];
+    if(!id){say('Нужна полная ссылка вида deezer.com/playlist/123. Короткую откройте в браузере и скопируйте полный адрес.',8000);return}
+    tr=[];say('Читаю плейлист…',0);
+    for(let i=0;i<2000;i+=100){const d=(await retry('playlist/'+id+'/tracks?limit=100&index='+i)).data;tr.push(...d.map(t=>[t.artist.name,t.title]));if(d.length<100)break}}
+  if(tr.length<10){say('Нужно хотя бы 10 строк вида «Исполнитель - Название».');return}
+  const c=new Map();for(const [a] of tr)c.set(a,(c.get(a)||0)+1);
+  const seeds=[...c].sort((a,b)=>b[1]-a[1]).slice(0,40),known=new Set(tr.map(t=>norm(t[0]))),by={},info={};
+  $('run').disabled=true;let i=0;
+  for(const [a,k] of seeds){say(`Артисты: ${++i} из ${seeds.length}`,0);
+    const f=(await retry('search/artist?limit=5&q='+encodeURIComponent(a))).data.find(x=>norm(x.name)===norm(a));
+    if(!f)continue;
+    (await related(f.id)).forEach((x,r)=>{const key=norm(x.name);if(known.has(key))return;info[key]=x;(by[key]=by[key]||[]).push([a,(1-r/30)*Math.sqrt(k)])})}
+  const sum=v=>v.reduce((s,x)=>s+x[1],0);
+  const best=Object.keys(by).sort((a,b)=>sum(by[b])-sum(by[a])).slice(0,40),out=[];
+  for(const key of best){say(`Песни: ${out.length+1} из ${best.length}`,0);
+    const card=await toCard(info[key],by[key].sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]),sum(by[key]));if(card)out.push(card)}
+  if(!out.length){$('run').disabled=false;say('Не получилось: Deezer не отвечает из вашей сети или артисты не найдены.',8000);return}
+  tracks=tr;cards=out;custom={tracks,cards};save('pl',custom);say('Готово.');show('new');
+}
+const tabs={new:'Открытия',old:'Вспомнить артиста',me:'Мой вкус',own:'Свой плейлист'};
+function show(k){tab=k;shown=10;$('nav').innerHTML=Object.entries(tabs).map(([i,l])=>`<button data-tab="${i}" class="${i===k?'on':''}">${l}</button>`).join('');views[k]();
+ $('lead').textContent=custom?'Подбор по вашему списку.':'Артисты, похожие сразу на несколько ваших любимых, которых нет в вашем плейлисте. Жмите ▶ и ставьте оценки.'}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.tab)show(d.tab);
+  else if(d.id)play(b);
+  else if(d.m){marks[d.a]===d.m?delete marks[d.a]:marks[d.a]=d.m;save('marks',marks);audio.pause();playing=null;list()}
+  else if(d.songs)songs(+d.songs,d.name);
+  else if(d.more)more(+d.more,d.name);
+  else if(b.id==='next'){shown+=10;list()}
+  else if(b.id==='copy'){const L={like:'зашло',no:'мимо',know:'уже знаю'};const t=Object.entries(marks).map(([a,m])=>a+': '+L[m]).join('\n');
+    if(!t){say('Пока нет оценок.');return}
+    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>say('Скопировано, пришлите этот текст.')).catch(()=>prompt('Скопируйте:',t))}
+});
+show(tracks.length?'new':'own');
+</script></body></html>
