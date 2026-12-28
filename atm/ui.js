@@ -38,6 +38,10 @@
     s = G.newGame(name.trim(), 1 + Number(key.slice(0, 4)) * 100 + Number(key.slice(5)), 'week'); s.sprint.key = key; tab = 'map'; sheet = { kind: 'sprint', fresh: true };
   }
   const weekOn = () => { try { const w = JSON.parse(LS.get(KEY + '-week')); return !!w && w.sprint.key === weekKey() && !w.over; } catch (e) { return false; } };
+  // Прошлая партия: начав заново, её можно вернуть, пока не начата ещё одна.
+  const prevGame = () => { try { const p = G.migrate(JSON.parse(LS.get(KEY + '-prev'))); return p && p.staff ? p : null; } catch (e) { return null; } };
+  const keepPrev = () => s.day <= 5 && !!prevGame();   // едва начатая фирма не вытесняет отложенную
+  const prevBtn = () => { const p = slot === 'main' && prevGame(); return p ? `<div class="card prevc"><div class="row top">${ic('book', 36)}<div class="grow"><b>Прошлая партия цела</b><div class="dim">${esc(p.company)}, день ${p.day}, ${usd(p.cash)}</div></div></div><div class="acts">${btn('prevback', 'Вернуться к ней')}</div></div>` : ''; };
   function weekPlay() {   // вызов этой недели уже есть (идёт или окончен) — открыть его, иначе начать под именем своей фирмы
     let w = null; try { w = JSON.parse(LS.get(KEY + '-week')); } catch (e) { /* испорчено — начнём заново */ }
     if (w && w.sprint && w.sprint.key === weekKey()) setSlot('week'); else weekNew();
@@ -107,7 +111,7 @@
   function header() {
     const tabs = [['map', 'Карта', 'map'], ['tickets', 'Заявки', 'ticket'], ['staff', 'Мастера', 'person'], ['store', 'Склад', 'box'], ['firm', 'Фирма', 'firm'], ['log', 'Журнал', 'log']];
     const hot = s.tickets.filter(t => t.due <= s.day).length;
-    $('header').innerHTML = `<div class="row"><b class="name">${esc(s.company)}</b><span class="dim nowrap">v${G.VERSION} <button class="helpb sndb" data-act="snd" aria-label="Звук" title="Звук">${ic(window.Sfx && window.Sfx.on ? 'sound' : 'mute', 18)}</button><button class="helpb" data-act="help" aria-label="Помощь">?</button></span></div>
+    $('header').innerHTML = `<div class="row"><b class="name">${esc(s.company)}</b><span class="dim nowrap"><small>v${G.VERSION}</small> <button class="newb" data-act="reset">Новая игра</button><button class="helpb sndb" data-act="snd" aria-label="Звук" title="Звук">${ic(window.Sfx && window.Sfx.on ? 'sound' : 'mute', 18)}</button><button class="helpb" data-act="help" aria-label="Помощь">?</button></span></div>
       <div class="stats">
         <button class="stat" data-act="plan" id="st-day">${ic('cal', 18)}<b>${WEEKDAYS[(s.day - 1) % 5]}</b><span class="wk">, нед. </span><span class="wks">·</span>${Math.ceil(s.day / 5)}</button>
         <button class="stat" data-act="info" data-id="cash" id="st-cash">${ic('money', 18)}<b class="${s.cash < 0 ? 'bad' : 'good'}">${usd(s.cash)}</b>${delta('cash', Math.round(s.cash), signed)}</button>
@@ -422,7 +426,7 @@ ${chart}
         <div class="card weekc"><div class="row">${ic('medal', 36)}<div class="grow"><b>${slot === 'week' ? 'Идёт «Вызов недели»' : 'Вызов недели'}</b><div class="dim">${slot === 'week' ? 'Ваша фирма ждёт в отдельном сохранении.' : G.STARTS.week.text + ' Эта партия сохранится.'}</div></div></div>
           <div class="acts">${slot === 'week' ? btn('sprint', 'Счёт') + btn('tomain', 'Вернуться к своей фирме') : btn('toweek', weekOn() ? 'Продолжить вызов' : 'Принять вызов')}</div></div>
         <p class="dim">Начало: ${(G.STARTS[s.start] || G.STARTS.normal).name}.</p>
-        <div class="acts">${btn('tutstart', 'Пройти обучение')}${btn('reset', 'Начать заново')}</div>`;
+        <div class="acts">${btn('tutstart', 'Пройти обучение')}${btn('reset', 'Новая игра')}</div>`;
     },
     log() {
       // Журнал по дням: шапка дня с итогом (сделано, сбои, заработано), под ней записи без повторов даты.
@@ -600,6 +604,12 @@ ${chart}
         <h3>Эмблема</h3><div class="marks">${Object.keys(V.m).filter(m => G.markOpen(s, m)).map(m => `<button class="${l.m === m ? 'on' : ''}" data-act="paint" data-id="m" data-x="${m}" aria-pressed="${l.m === m}">${V.m[m][0]}</button>`).join('')}</div>
         ${shut.length ? `<p class="dim small">Ещё откроются: ${shut.map(m => V.m[m][0].toLowerCase() + ' (' + V.m[m][1] + ')').join(', ')}.</p>` : ''}
         <div class="acts">${btn('paintgo', same ? 'Фургоны уже такие' : 'Покрасить все за ' + usd(c), '', '', same || s.cash < c, 'main')}</div><p class="dim small">Только для красоты: на работу цвет не влияет. Новые фургоны сразу приходят в ваших цветах.</p>`;
+    },
+    newgame() {
+      const w = slot === 'week';
+      return `<h2>${ic('firm')} Начать игру с начала?</h2><p>${w ? 'Вызов недели начнётся с первого дня. Набранный счёт этой попытки пропадёт, рекорд останется.' : `Сейчас у вас «${esc(s.company)}»: день ${s.day}, ${usd(s.cash)}, мастеров ${s.staff.length}. Новая фирма начнётся с первого дня.`}</p>
+        ${w || keepPrev() ? '' : '<p class="dim">Эту партию игра отложит: к ней можно будет вернуться, пока вы не начнёте ещё одну.</p>'}
+        <div class="acts col">${btn('newgo', 'Начать с начала', '', '', false, 'main')}${btn('close', 'Играть дальше')}</div>${prevBtn()}`;
     },
     // Личная история мастера: глава и три ответа, потом что из этого вышло.
     tale(o) {
@@ -1117,7 +1127,7 @@ ${chart}
       <img class="logo" src="img/logo.png" alt="Вызов принят" width="387" height="200">
       <img class="art px" src="art/start_wide.png" alt="" width="320" height="180">
       <p>Кливленд, Огайо. У вас гараж в Парме, один фургон, один мастер и $14 000. Банкоматы и кассовые терминалы ломаются каждый день — вырастите из этого сервисную фирму, которую знает весь штат.</p>
-      <p class="dim">Название фирмы</p><input id="cname" maxlength="40" value="${esc(startName)}">
+      ${prevBtn()}<p class="dim">Название фирмы</p><input id="cname" maxlength="40" value="${esc(startName)}">
       <div class="starts">${['normal', 'calm', 'heir'].map(k => `<button class="st${startAs === k ? ' on' : ''}" data-act="startas" data-id="${k}" aria-pressed="${startAs === k}">${ic(G.STARTS[k].ic, 18)}<span><b>${G.STARTS[k].name}</b><br><span class="dim">${G.STARTS[k].text}</span></span></button>`).join('')}</div>
       <div class="acts">${btn('start', 'Открыть фирму', '', '', false, 'main')}${btn('toweek', 'Вызов недели')}</div>
       <p class="dim small center">${G.STARTS.week.text}</p>
@@ -1144,7 +1154,7 @@ ${chart}
     const v = G.bookView(s), l = v.weeks.filter(w => w.net != null).slice(-3), net = l.reduce((a, w) => a + w.net, 0), bad = v.traits.filter(x => !x.good);
     return `<div class="card overcard">${art('end_lose')}<h2 class="bad">Банкротство</h2><p>Фирма продержалась ${v.age} нед., выполнено заявок: ${s.stats.done}.</p>
       ${l.length > 1 && net < 0 ? `<p>За последние недели (${l.length}) потеряно <b class="bad">${usd(-net)}</b>.</p>` : ''}${bad.length ? `<p class="dim">Что подвело: ${bad.map(x => `${x.name.toLowerCase()} (${x.text})`).join('; ')}.</p>` : ''}
-      <div class="acts">${btn('reset', 'Начать заново', '', '', false, 'main')}${btn('book', 'Летопись фирмы')}${slot === 'week' ? btn('tomain', 'К своей фирме') : ''}</div></div>`;
+      <div class="acts">${btn('reset', 'Новая игра', '', '', false, 'main')}${btn('book', 'Летопись фирмы')}${slot === 'week' ? btn('tomain', 'К своей фирме') : ''}</div></div>`;
   }
 
   function overWeek() {
@@ -1349,7 +1359,11 @@ ${chart}
     else if (name === 'tutstart') { s.tut = { i: 0 }; s.tutOffer = false; sheet = null; tab = 'map'; scrollTo(0, 0); }
     else if (name === 'tutskip') tutNext();
     else if (name === 'tutoff' || name === 'tutno') { const was = s.tut; s.tut = null; s.tutOffer = false; if (was) toast('Обучение можно пройти заново: кнопка «?» вверху', 'good'); }
-    else if (name === 'reset') { if (!s.over && !confirm('Стереть эту партию?')) return; if (slot === 'week') weekNew(); else { s = null; sheet = null; LS.del(KEY); } }
+    else if (name === 'reset' && !s.over) open({ kind: 'newgame' });
+    else if (name === 'reset' || name === 'newgo') {
+      if (slot === 'week') weekNew(); else { if (s && !s.over && !keepPrev()) LS.set(KEY + '-prev', JSON.stringify(s)); s = null; sheet = null; LS.del(KEY); scrollTo(0, 0); }
+    }
+    else if (name === 'prevback') { const p = prevGame(); if (p) { if (s && !s.over) LS.set(KEY + '-prev', JSON.stringify(s)); else LS.del(KEY + '-prev'); s = p; sheet = s.event ? { kind: 'event', modal: true, fresh: true } : null; tab = 'map'; toast('С возвращением: ' + s.company, 'good'); } }
     else if (name === 'close') { const was = sheet; sheet = null; if (was && (was.kind === 'summary' || was.kind === 'ff')) { if (was.kind === 'summary') id = 'summary'; if (s.event) open({ kind: 'event', modal: true }); else if (!s.over) { tab = 'map'; open({ kind: 'morning' }); } } }
     else if (name === 'choose') { const err = G.choose(s, n); if (err) toast(err); else { sheet = null; if (!s.over && s.report && s.report.day === s.day - 1) { tab = 'map'; open({ kind: 'morning' }); } } }
     else if (name === 'mark') open({ kind: 'tickets', ids: id.split(',').map(Number) });
