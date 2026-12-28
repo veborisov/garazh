@@ -337,7 +337,13 @@ ${chart}
         <h2>Партия</h2><div class="acts">${btn('tutstart', 'Пройти обучение')}${btn('reset', 'Начать заново')}</div>`;
     },
     log() {
-      return `<div class="log">${s.log.map(l => `<div class="${l.kind}">${ic(l.kind === 'good' ? 'check' : l.kind === 'bad' ? 'cross' : 'info', 18)}<span class="dim">н${Math.ceil(l.day / 5)} ${WEEKDAYS[(l.day - 1) % 5]}</span> ${esc(l.text)}</div>`).join('')}</div>`;
+      // Журнал по дням: шапка дня с итогом (сделано, сбои, заработано), под ней записи без повторов даты.
+      const days = []; for (const l of s.log) { let d = days[days.length - 1]; if (!d || d.day !== l.day) days.push(d = { day: l.day, rows: [] }); d.rows.push(l); }
+      return `<div class="log">${days.map(d => {
+        const ok = d.rows.filter(l => /^Готово/.test(l.text)), bad = d.rows.filter(l => l.kind === 'bad').length, sum = ok.reduce((a, l) => a + Number(((l.text.match(/\+\$(\d+)/) || [])[1]) || 0), 0);
+        return `<div class="lday${d.day === s.day ? ' now' : ''}"><div class="lhead"><b>${d.day === s.day ? 'Сегодня · ' : ''}${dayName(d.day)}</b><span class="grow"></span>${ok.length ? `<span class="good nowrap">${ic('check', 18)}${ok.length}${sum ? ' · +' + usd(sum) : ''}</span>` : ''}${bad ? `<span class="bad nowrap">${ic('cross', 18)}${bad}</span>` : ''}</div>
+          ${d.rows.map(l => `<div class="lrow ${l.kind}">${ic(l.kind === 'good' ? 'check' : l.kind === 'bad' ? 'cross' : 'info', 18)}<span>${esc(l.text)}</span></div>`).join('')}</div>`;
+      }).join('')}</div>`;
     },
   };
 
@@ -399,7 +405,7 @@ ${chart}
         const res = t.res === 'ok' ? `<b class="good">+${usd(t.pay)}</b>` : t.res === 'fail' ? `<b class="bad">не вышло</b>` : t.res === 'part' ? `<b class="bad">нет детали</b>` : '<span class="acc">закончит завтра</span>';
         return `<div class="res">${ic(t.res === 'ok' ? 'check' : t.res === 'go' ? 'clock' : 'cross', 18)}${face}<span class="grow">${t.pm ? '<span class="dim">осмотр:</span> ' : ''}${esc(t.client)}${t.mode && G.MODES[t.mode] ? ` <span class="dim small nowrap">· ${G.MODES[t.mode].name.toLowerCase()}</span>` : ''}${t.saved ? `<br><span class="good small">${ic('wrench', 18)}без новой детали</span>` : ''}${t.field ? `<br><span class="good small">${ic('wrench', 18)}полевой ремонт: без детали</span>` : ''}${t.remote ? `<br><span class="good small">${ic('net', 18)}по сети, без дороги</span>` : ''}${t.res === 'fail' && t.pct ? `<br><span class="dim small">шанс ${t.pct}%: ${t.pct < 60 ? 'мало навыка' : 'не повезло'} · вернулась в список</span>` : ''}</span>${res}</div>`;
       }).join('');
-      const late = r.late.map(l => `<div class="res">${ic('fire', 18)}<span class="grow">Просрочено: ${esc(l.client)}</span><b class="bad">${l.fine ? '−' + usd(l.fine) : 'клиент ушёл'}</b></div>`).join('');
+      const late = r.late.map(l => `<div class="res">${ic('fire', 18)}<span class="grow">Просрочено: ${esc(l.client)}</span><b class="bad">${l.fine ? '−' + usd(l.fine) : 'заказ отменён'}</b></div>`).join('');
       const W = r.pay && r.pay.week, wnet = W ? W.income - W.costs : 0, H = s.history.slice(-8), hmax = Math.max(1, ...H.map(Math.abs));
       const week = W ? `<div class="weekcard"><div class="wk-h">${ic('cal', 18)}<b>Неделя ${W.n} закрыта</b><b class="${wnet >= 0 ? 'good' : 'bad'}">${signed(wnet)}</b></div>
         <div class="wk-r"><span>пришло <b class="good">+${usd(W.income)}</b></span><span>ушло <b class="bad">−${usd(W.costs)}</b></span>${W.prev != null ? `<span class="dim">прошлая ${signed(W.prev)}</span>` : ''}</div>
@@ -902,7 +908,7 @@ ${chart}
     else if (name === 'mline') {
       const l = G.morning(s)[n];
       if (!l) sheet = null; else if (l.k === 'boss') open({ kind: 'boss' }); else if (l.k === 'goal') open({ kind: 'goal' }); else if (l.k === 'rival') open({ kind: 'rival' }); else if (l.k === 'lead') open({ kind: 'lead' }); else if (l.k === 'branch') open({ kind: 'branch' }); else if (l.k === 'perk') open({ kind: 'perk', id: l.tech }); else if (l.k === 'proj') open({ kind: 'proj' }); else if (l.k === 'wx') open({ kind: 'info', id: 'wx' }); else if (l.tab === 'vans') open({ kind: 'info', id: 'vans' }); else if (l.tab === 'cash') open({ kind: 'info', id: 'cash' });
-      else if (['fresh', 'parts', 'payday', 'due', 'nobody', 'part'].includes(l.k)) { tab = l.tab; sheet = null; scrollTo(0, 0); }
+      else if (['fresh', 'parts', 'payday', 'due', 'nobody', 'part', 'hands'].includes(l.k)) { tab = l.tab; sheet = null; scrollTo(0, 0); }
       else open({ kind: 'prob', p: l });
     }
     else if (name === 'bossdo') { const err = G.bossDo(s, id); if (err) toast(err); else { toast('Решено: ' + s.boss.title.toLowerCase(), 'good'); sheet = null; } }

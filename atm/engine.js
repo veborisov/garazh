@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.32';
+  const VERSION = '0.33';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -1823,6 +1823,12 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     { const rv = rivalView(s); if (rv.active) out.push({ k: 'rival', ic: 'rival', text: '«' + rv.name + '» в районе ' + rv.zoneName + ', ещё ' + rv.left + ' дн.: ' + (rv.def ? rv.defTitle.toLowerCase() : 'ответ не выбран'), tab: 'rival', bad: !rv.def }); }
     if (!s.branch && s.branchTold && s.day - s.branchTold < 3) out.push({ k: 'branch', ic: 'firm', text: 'Можно открыть мастерскую в Акроне: $' + BRANCH.cost, tab: 'branch' });
     if (s.branch) { const bv = branchView(s); if (!bv.people.length) out.push({ k: 'branch', ic: 'firm', text: 'В мастерской в Акроне никого нет' + (bv.tickets ? ', а заявок там ' + bv.tickets : ''), tab: 'branch' }); }
+    // Просрочки идут подряд, а заявок больше, чем выездные успевают: прямо сказать, что нужен ещё человек.
+    { const lateN = (s.lateLog || []).reduce((x, y) => x + y, 0), crew = s.staff.filter(p => p.van).length, cap = crew * 3;
+      if (lateN >= 2 && s.tickets.length > cap && !s.staff.some(p => !p.van)) {
+        const full = s.staff.length >= seats(s), van = freeVans(s) > 0;
+        out.push({ k: 'hands', ic: 'person', bad: true, tab: full ? 'firm' : 'staff', text: 'Рук не хватает: за три дня просрочено ' + lateN + ', открыто заявок ' + s.tickets.length + '. ' + (full ? 'Мест в офисе нет — нужен офис побольше' : van ? 'Наймите ещё мастера' : 'Наймите мастера и купите ему фургон') });
+      } }
     for (const w of perkWaiting(s)) out.push({ k: 'perk', ic: 'medal', text: w.name + ': выбрать специализацию', tab: 'perk', tech: w.id });
     if (!s.boss) out.push({ k: 'boss', ic: 'rep', text: 'Личное дело начальника не выбрано', tab: 'boss' });
     return out;
@@ -1970,6 +1976,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     leadMorning(s, R);
     if (!s.rival && s.day >= (s.rivalNext || RIVAL.FROM) && !s.over) rivalStart(s, R);
 
+    s.lateLog = (s.lateLog || []).concat(R.late.length).slice(-3);   // для утренней подсказки «рук не хватает»
     awardEvening(s, R);
     if (s.cash < RULES.DEBT_LIMIT) { s.over = 'lose'; note(s, 'Банк закрыл счета. Фирма обанкротилась.', 'bad'); }
     else if (!s.won && s.cash - s.loan >= RULES.WIN_CASH && s.rep >= RULES.WIN_REP) { s.won = true; note(s, 'Вы — главная сервисная фирма Огайо! Цель достигнута, играть можно дальше.', 'good'); }
