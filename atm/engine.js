@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.45';
+  const VERSION = '0.51';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -81,9 +81,23 @@
 
   const UPGRADES = {
     dispatcher: { name: 'Диспетчер', desc: 'Каждое утро сам раздаёт заявки по вашему приказу, шлёт мастеров на осмотры в свободные часы и ведёт дни до пятницы. Зарплата $650 в неделю.', cost: 1500, weekly: 650 },
-    lab:        { name: 'Ремонтный стенд', desc: 'Чинит снятые узлы: запчасти дешевле на 35%.', cost: 7000, weekly: 0 },
+    lab:        { name: 'Ремонтный стенд', desc: 'Чинит снятые узлы: запчасти дешевле на 35%. На верстаке можно восстанавливать банкоматы.', cost: 7000, weekly: 0 },
     gps:        { name: 'GPS и маршруты', desc: 'Дорога занимает на треть меньше времени.', cost: 3500, weekly: 0 },
   };
+
+  // Обустройство базы: каждая вещь видна в своей комнате и немного помогает. Купленное — s.comfort = { id: день }; пока ничего не куплено, поля нет и партия идёт как раньше.
+  const COMFORT = [
+    { id: 'coffee', room: 'crew',   ic: 'coffee', name: 'Кофемашина',           cost: 700,  text: 'За долгий день мастера устают на 15% меньше.', tired: 0.85 },
+    { id: 'sofa',   room: 'crew',   ic: 'sofa',   name: 'Большой диван и телевизор', cost: 1200, text: 'Выходной снимает 65 усталости вместо 45.', rest: 65 },
+    { id: 'cat',    room: 'crew',   ic: 'cat',    name: 'Кот Вольт',            cost: 150,  text: 'Прибился к гаражу, документы и прививки за вами. По пятницам настрой у всех +2.', mood: 2 },
+    { id: 'tools',  room: 'garage', ic: 'wrench', name: 'Стена с инструментом', cost: 1800, text: 'Нужное всегда под рукой: работа у клиента быстрее на 7%.', work: 0.93 },
+    { id: 'lift',   room: 'garage', ic: 'van',    name: 'Подъёмник',            cost: 1700, text: 'Фургоны изнашиваются на 40% медленнее.', wear: 0.6 },
+    { id: 'rack',   room: 'store',  ic: 'box',    name: 'Стеллаж с ячейками',   cost: 1500, text: 'Детали берёте оптом: на 10% дешевле.', part: 0.9 },
+    { id: 'screen', room: 'class',  ic: 'course', name: 'Проектор',             cost: 1200, text: 'Теорию разбирают на базе: любой курс на четверть дешевле.', course: 0.75 },
+  ];
+  // Что даёт вещь: значение, если куплена, иначе обычное.
+  const comfy = (s, id, key, base) => (s.comfort && s.comfort[id] ? COMFORT.find(c => c.id === id)[key] : base);
+  const courseCost = (s, c) => Math.round(c.cost * comfy(s, 'screen', 'course', 1));
 
   const CONTRACTS = [
     { id: 'gas',   name: 'Сеть АЗС Buckeye',       weekly: 900,  rep: 25, staff: 2, cert: 0, calls: 0.8 },
@@ -100,7 +114,7 @@
   // Имя надо подтверждать: выше REP_SLOW каждая удачная заявка прибавляет всё меньше, у 100 — только REP_TOP от обычного.
   const repK = s => s.rep <= RULES.REP_SLOW ? 1 : Math.max(RULES.REP_TOP, 1 - (s.rep - RULES.REP_SLOW) / (100 - RULES.REP_SLOW) * (1 - RULES.REP_TOP));
   // Новой фирме первые две недели переделки прощают легче.
-  const repFail = s => s.day <= RULES.EARLY_DAYS ? RULES.EARLY_FAIL : RULES.REP_FAIL;
+  const repFail = s => (s.day <= RULES.EARLY_DAYS ? RULES.EARLY_FAIL : RULES.REP_FAIL) * softK(s);
   // Погода и времена года. Сезон длится 12 недель, партия начинается осенью. В непогоду дорога дольше (road),
   // а прогноз на завтра виден с вечера и сбывается примерно в четырёх случаях из пяти.
   const SEASONS = [
@@ -238,7 +252,25 @@
     return p;
   }
 
-  function newGame(company, seed) {
+  // Чем начать. normal — партия как всегда; остальное меняет только начало и мягкость правил, случай партии тот же.
+  const STARTS = {
+    normal: { name: 'Гараж в Парме', ic: 'firm', text: 'Обычная игра. Один мастер, один фургон, $14 000.' },
+    calm: { name: 'Тихий город', ic: 'heart', text: 'Легче. $20 000 на счету, репутация теряется вдвое медленнее, банк терпит долг до $16 000.', soft: 0.5, limit: -16000 },
+    heir: { name: 'Наследство', ic: 'loan', text: 'Труднее. Дядя оставил двух мастеров и два усталых фургона, а ещё кредит $20 000 и подмоченное имя.' },
+    week: { name: 'Вызов недели', ic: 'medal', text: 'Двенадцать недель на время. Город и клиенты одинаковы у всех, счёт — деньги, имя и верные клиенты.' },
+  };
+  const SPRINT = { DAYS: 60, REP: 300, LOYAL: 1000, DONE: 20, RANKS: [[0, 'Стажёр'], [15000, 'Мастер'], [40000, 'Бригадир'], [70000, 'Хозяин города'], [100000, 'Легенда недели']] };
+  const softK = s => (STARTS[s.start] || {}).soft || 1;
+  const debtLimit = s => (STARTS[s.start] || {}).limit || RULES.DEBT_LIMIT;
+  function sprintView(s) {
+    if (!s.sprint) return null;
+    const worth = Math.round(s.cash - s.loan), loyal = loyalCount(s), rep = Math.floor(s.rep);
+    const rows = [{ ic: 'money', name: 'Деньги без долга', n: worth, money: true, pts: worth }, { ic: 'rep', name: 'Репутация', n: rep, pts: rep * SPRINT.REP }, { ic: 'heart', name: 'Постоянные клиенты', n: loyal, pts: loyal * SPRINT.LOYAL }, { ic: 'check', name: 'Выполнено заявок', n: s.stats.done, pts: s.stats.done * SPRINT.DONE }];
+    const score = Math.max(0, rows.reduce((a, r) => a + r.pts, 0)), i = SPRINT.RANKS.filter(r => score >= r[0]).length - 1, next = SPRINT.RANKS[i + 1];
+    return { key: s.sprint.key, left: Math.max(0, SPRINT.DAYS - s.day + 1), rows, score, rank: SPRINT.RANKS[i][1], stars: i, next: next ? { name: next[1], need: next[0] } : null, end: s.over === 'time' };
+  }
+
+  function newGame(company, seed, start) {
     const s = {
       v: VERSION, company: company || 'Lake Erie Terminal Service', seed: seed || (Date.now() % 2147483647),
       day: 1, cash: 14000, rep: 20, office: 0, vans: 1, upgrades: {}, contracts: [], loan: 0,
@@ -251,6 +283,7 @@
       rival: null, rivalNext: RIVAL.FROM,
       joined: [], leadOffer: null, leadNext: LEAD.FROM, branch: null,
     };
+    s.lots = s.seed;
     const first = makePerson(s, 8);
     for (const k in SKILLS) first[k] = Math.max(first[k], 32);   // первый мастер — опытный: простые заявки ему по силам
     first.salary = 620;
@@ -259,7 +292,25 @@
     refreshMarket(s);
     for (let i = 0; i < 3; i++) spawnTicket(s);
     note(s, 'Фирма «' + s.company + '» открылась. Первый мастер: ' + first.name + '.');
+    if (start && start !== 'normal' && STARTS[start]) startAs(s, start);
+    s.book = bookNew(s);
     return s;
+  }
+
+  function startAs(s, id) {
+    s.start = id;
+    if (id === 'calm') s.cash = 20000;
+    if (id === 'week') s.sprint = { key: null };
+    if (id === 'heir') {
+      const p = makePerson(s, 6);
+      for (const k in SKILLS) p[k] = Math.max(p[k], 26);
+      s.staff.push(p); s.vans = 2; fillVans(s);
+      s.fleet.forEach((v, i) => { v.wear = i ? 58 : 46; });
+      s.staff.forEach(x => { x.fatigue = 35; x.morale = 55; });
+      Object.assign(s, { cash: 9000, loan: 20000, rep: 12 });
+      for (let i = 0; i < 2; i++) spawnTicket(s);
+      note(s, 'Дядя передал дела: два мастера, два фургона и кредит $20 000.');
+    }
   }
 
   function note(s, text, kind) {
@@ -567,7 +618,7 @@
   function jobHours(s, tech, t, near, remote) {
     const speed = 1.35 - tech[t.skill] / 140;
     if (remote == null) remote = isRemote(s, tech, t);
-    return (remote ? 0 : travelHours(s, t, near == null ? isNear(s, tech, t) : near, tech) * (tr(tech).road || 1)) + t.hours * perkWork(tech, t) * speed * (tr(tech).work || 1) * md(t).work * (tech.mate ? PAIR.WORK : 1) * (tech.boss && t.diag > 0 ? DIAG.WORK : 1);
+    return (remote ? 0 : travelHours(s, t, near == null ? isNear(s, tech, t) : near, tech) * (tr(tech).road || 1)) + t.hours * perkWork(tech, t) * comfy(s, 'tools', 'work', 1) * speed * (tr(tech).work || 1) * md(t).work * (tech.mate ? PAIR.WORK : 1) * (tech.boss && t.diag > 0 ? DIAG.WORK : 1);
   }
 
   const queuedHours = (s, tech) => tech.queue.reduce((sum, id) => {
@@ -880,6 +931,102 @@
       projEnd(s);
     }
   }
+  // ---------- Горячие дни: город за три дня предупреждает о наплыве. Взял дежурство — в назначенный день придёт пачка срочных заявок. ----------
+  // Случай партии (rnd) не трогаем: кто дежурство не берёт, у того всё идёт как шло. Заявки и детали известны заранее.
+  const HOT = { FROM: 28, GAP: 34, RND: 9, AHEAD: 3, PAY: 1.5, MIN_REP: 28, GOOD: 0.8, BAD: 0.5, REP_OK: 4, REP_BAD: 3, MIN: 4, MAX: 12 };
+  const HOTS = [
+    { id: 'match', ic: 'medal', img: 'hot_match', zone: 'center', skill: 'pos', title: 'Матч на стадионе', where: 'у стадиона', text: 'В Центр съедется весь город. Кассы с хот-догами и шарфами будут стучать без остановки, и какие-то не выдержат.', cl: [['Stadium Gate Kiosk', 3], ['Arena Snack Bar', 3], ['Downtown Fan Shop', 2]] },
+    { id: 'sale', ic: 'money', img: 'hot_sale', zone: 'east', skill: 'pos', title: 'Большая распродажа', where: 'в Ист-Сайде', text: 'Магазины Ист-Сайда открываются в шесть утра. Очередь займут с вечера, а кассы не меняли с прошлого века.', cl: [['Eastgate Outlet', 8], ['Shoe Barn Eastside', 9], ['Discount Corner', 7]] },
+    { id: 'storm', ic: 'storm', img: 'ev_storm', zone: 'parma', skill: 'net', not: 'winter', title: 'Грозовой фронт', where: 'в Парме', text: 'Синоптики обещают грозу с озера. После молний в Парме всегда одно и то же: свет вернулся, а связь с банком нет.', cl: [['Ridge Motel', 13], ['Parma Car Wash', 12], ['Hilltop Grocery', 15]] },
+    { id: 'weekend', ic: 'bank', img: 'hot_weekend', zone: 'center', skill: 'atm', title: 'Длинные выходные', where: 'в Центре', text: 'Город уезжает отдыхать и перед дорогой снимает наличные. Банкоматы в Центре опустеют, зажуют карты и встанут.', cl: [['Union Station ATM', 2], ['Main Avenue ATM', 3], ['Hotel Lobby ATM', 4]] },
+    { id: 'fair', ic: 'news', img: 'hot_fair', zone: 'lake', skill: 'pos', not: 'winter', title: 'Ярмарка у озера', where: 'на Берегу Эри', text: 'Палатки, карусель и сотня продавцов, которые впервые видят кассовый терминал.', cl: [['Harbor Fair Booth', 20], ['Lakefront Food Truck', 18], ['Fair Ticket Office', 22]] },
+  ];
+  const hotOf = h => HOTS.find(x => x.id === h.id);
+  const hotNext = s => s.hotNext || HOT.FROM + hash('горячо' + s.lots) % HOT.RND;
+  // Какие именно поломки придут: решено в день предупреждения, поэтому прогноз по деталям честный.
+  function hotMake(s) {
+    const day = s.day + HOT.AHEAD, k = hash('наплыв' + s.lots + ':' + s.day), sea = seasonOf(day).id, last = s.hotLast;
+    const L = HOTS.filter(h => h.not !== sea && h.id !== last), H = L[k % L.length], crew = s.staff.filter(p => p.van).length;
+    const n = clamp(2 + Math.round(crew * 1.3), HOT.MIN, HOT.MAX), pool = FAULTS.filter(f => f.diff <= maxDiff(s) && !f.cert && f.hours <= 2);
+    const own = pool.filter(f => f.skill === H.skill), jobs = [];
+    for (let i = 0; i < n; i++) {
+      const z = hash(k + '/' + i), A = own.length && z % 10 < 7 ? own : pool, f = A[(z >>> 5) % A.length], c = H.cl[(z >>> 12) % H.cl.length];
+      jobs.push({ f: FAULTS.indexOf(f), c: H.cl.indexOf(c), pay: Math.round(f.pay * HOT.PAY * (1 + s.rep / 400) / 5) * 5 });
+    }
+    return { id: H.id, day, n, jobs, take: false, ok: 0 };
+  }
+  function hotTake(s) {
+    const h = s.hot;
+    if (!h || h.take || s.day >= h.day) return 'Предложения уже нет';
+    h.take = true;
+    note(s, 'Взяли дежурство: ' + hotOf(h).title.toLowerCase() + ', заявок будет ' + h.n + '.', 'good');
+    return null;
+  }
+  function hotSkip(s) {
+    if (!s.hot || s.hot.take) return 'Предложения уже нет';
+    hotClose(s);
+    return null;
+  }
+  function hotClose(s) { s.hotLast = s.hot.id; s.hotNext = s.hot.day + HOT.GAP + hash('пауза' + s.lots + ':' + s.hot.day) % HOT.RND; s.hot = null; }
+  // Чего не хватит: детали под наплыв плюс под уже открытые заявки минус склад и всё, что едет.
+  function hotParts(s) {
+    const need = {}, list = [];
+    if (s.hot && s.day < s.hot.day) for (const j of s.hot.jobs) { const k = FAULTS[j.f].part; if (k) need[k] = (need[k] || 0) + 1; }
+    for (const k in need) {
+      const busy = s.tickets.filter(t => t.part === k && t.left == null).length, have = s.parts[k] + s.orders.filter(o => o.part === k).length - busy;   // бывает и меньше нуля: деталей нет даже на открытые заявки
+      list.push({ part: k, need: need[k], have: clamp(have, 0, need[k]), n: Math.max(0, need[k] - have) });
+    }
+    return { list, n: list.reduce((a, x) => a + x.n, 0), cost: list.reduce((a, x) => a + x.n * partPrice(s, x.part), 0) };
+  }
+  function hotBuy(s) {
+    const v = hotParts(s);
+    if (!s.hot || !s.hot.take) return 'Сначала возьмите дежурство';
+    if (!v.n) return 'Всё уже есть';
+    if (s.cash < v.cost) return 'Не хватает денег: нужно $' + v.cost;
+    for (const x of v.list) for (let i = 0; i < x.n; i++) buyPart(s, x.part, false);
+    return null;
+  }
+  // Утро: предупреждение, а в назначенный день — сами заявки.
+  function hotMorning(s, R) {
+    if (s.over) return;
+    if (s.hot && !s.hot.take && s.day >= s.hot.day) hotClose(s);
+    const h = s.hot;
+    if (!h) {
+      if (s.day >= hotNext(s) && s.rep >= HOT.MIN_REP && s.staff.some(p => p.van)) { s.hot = hotMake(s); R.hotNew = s.hot.id; }
+      return;
+    }
+    if (!h.take || h.came || s.day < h.day) return;
+    const H = hotOf(h);
+    h.came = true;
+    for (const [i, j] of h.jobs.entries()) {   // половина ждёт только до вечера: без готовых деталей её не успеть
+      const f = FAULTS[j.f], c = H.cl[j.c];
+      s.tickets.push({ id: ++s.nextId, client: c[0], miles: c[1], dev: f.dev, fault: f.name, skill: f.skill, diff: f.diff, hours: f.hours, left: null, pay: j.pay, part: f.part, cert: false, due: s.day + i % 2, tech: null, contract: null, zone: H.zone, hot: h.id });
+    }
+    R.hotCame = h.id;
+    note(s, H.title + ': пришло горячих заявок ' + h.n + '. Половина ждёт до вечера, остальные до завтра.');
+  }
+  // Вечер: когда горячих заявок не осталось (сделаны или вышел срок), город подводит итог.
+  function hotEvening(s, R) {
+    const h = s.hot;
+    if (!h || !h.came || s.tickets.some(t => t.hot)) return;
+    const H = hotOf(h), part = h.ok / h.n, good = part >= HOT.GOOD - 1e-9, bad = part < HOT.BAD, was = s.rep;
+    s.rep = clamp(s.rep + (good ? HOT.REP_OK : bad ? -HOT.REP_BAD : 0), 0, 100);
+    if (good) s.stats.hot = (s.stats.hot || 0) + 1;
+    R.hotEnd = { id: h.id, title: H.title, ok: h.ok, n: h.n, good, bad, rep: s.rep - was };
+    const text = H.title + ': сделано ' + h.ok + ' из ' + h.n + (good ? '. Город благодарит, репутация +' + HOT.REP_OK : bad ? '. Дежурство провалено, репутация −' + HOT.REP_BAD : '. Терпимо: ни похвалы, ни жалоб');
+    R.notes.push({ ic: H.ic, text, good, bad });
+    note(s, text + '.', good ? 'good' : bad ? 'bad' : '');
+    hotClose(s);
+  }
+  function hotView(s) {
+    const h = s.hot;
+    if (!h) return {};
+    const H = hotOf(h), P = hotParts(s), crew = s.staff.filter(p => p.van && !p.course).length;
+    return { id: h.id, title: H.title, text: H.text, where: H.where, zone: ZONES[H.zone].name, ic: H.ic, img: H.img, skill: SKILLS[H.skill], n: h.n, day: h.day, wait: h.day - s.day, take: h.take, came: !!h.came, ok: h.ok,
+      left: s.tickets.filter(t => t.hot).length, free: s.tickets.filter(t => t.hot && !t.tech).length, need: Math.ceil(h.n * HOT.GOOD - 1e-9), pay: h.jobs.reduce((a, j) => a + j.pay, 0),
+      hours: h.jobs.reduce((a, j) => a + FAULTS[j.f].hours, 0), crew, parts: P.list, miss: P.n, cost: P.cost, last: h.came ? Math.max(0, ...s.tickets.filter(t => t.hot).map(t => t.due)) - s.day : null };
+  }
+
   // Утро нового дня: предложение приходит раз в несколько недель и ждёт ответа три дня.
   function projMorning(s, R) {
     if (s.projOffer && s.day > s.projOffer.until) {
@@ -965,7 +1112,7 @@
     return { has: !!s.upgrades.dispatcher, order: orderOf(s), pm: !!s.autoPm, serv: !!s.autoServ, servAt: VAN.WARN, servCost: VAN.SERVICE, list: Object.keys(ORDERS).map(id => ({ id, name: ORDERS[id].name, ic: ORDERS[id].ic, text: ORDERS[id].text, on: orderOf(s) === id })) };
   }
 
-  const partPrice = (s, key) => Math.round(PARTS[key].price * (s.upgrades.lab ? 0.65 : 1));
+  const partPrice = (s, key) => Math.round(PARTS[key].price * (s.upgrades.lab ? 0.65 : 1) * comfy(s, 'rack', 'part', 1));
 
   const rushPrice = (s, key) => Math.round(partPrice(s, key) * RULES.RUSH);
   // Обычный заказ едет день. rush — курьером сегодня же, но дороже.
@@ -1075,8 +1222,8 @@
     if (p.course) return p.name + ' уже учится';
     if (c.cert && p.cert) return 'Сертификат уже есть';
     if (c.need && Object.keys(c.need).some(k => p[k] < c.need[k])) return 'Нужно «Софт и сеть» не ниже ' + c.need.net;
-    if (s.cash < c.cost) return 'Не хватает денег';
-    money(s, -c.cost, 'buy');
+    if (s.cash < courseCost(s, c)) return 'Не хватает денег';
+    money(s, -courseCost(s, c), 'buy');
     release(s, p);
     p.course = { id: c.id, left: c.days }; p.rest = false; p.proj = false; pairSync(s);
     note(s, p.name + ' — на курсе «' + c.name + '» (' + c.days + ' дн.).');
@@ -1124,6 +1271,18 @@
     note(s, 'Куплено: ' + u.name + '.', 'good');
     return null;
   }
+
+  function comfortBuy(s, id) {
+    const c = COMFORT.find(x => x.id === id);
+    if (!c) return 'Нет такой вещи';
+    if (s.comfort && s.comfort[id]) return 'Уже есть';
+    if (s.cash < c.cost) return 'Не хватает денег';
+    money(s, -c.cost, 'buy');
+    (s.comfort = s.comfort || {})[id] = s.day;
+    note(s, 'Для базы: ' + c.name + '.', 'good');
+    return null;
+  }
+  const comfortView = s => COMFORT.map(c => ({ id: c.id, room: c.room, ic: c.ic, name: c.name, text: c.text, cost: c.cost, day: (s.comfort || {})[c.id] || 0, can: s.cash >= c.cost }));
 
   function contractBlock(s, c) {
     if (s.rep < c.rep) return 'нужна репутация ' + c.rep;
@@ -1203,8 +1362,8 @@
     if (p.pm) { const h = pmWork(s, p, hours, been); hours -= h; worked += h; }
     const gas = Math.round(worked * 4); // бензин и расходники
     money(s, -gas, 'gas'); s.report.gas += gas;
-    if (van) van.wear = clamp(van.wear + worked * VAN.PER_HOUR, 0, 100);
-    const tired = (worked - 5.5) * 5;
+    if (van) van.wear = clamp(van.wear + worked * VAN.PER_HOUR * comfy(s, 'lift', 'wear', 1), 0, 100);
+    const tired = (worked - 5.5) * 5 * (worked > 5.5 ? comfy(s, 'coffee', 'tired', 1) : 1);
     p.fatigue = clamp(p.fatigue + (tired > 0 ? tired * (tr(p).fat || 1) : tired), 0, 100);
     const h = p.mate && s.staff.find(x => x.id === p.mate);
     if (h) {
@@ -1232,6 +1391,7 @@
       if (T.save && t.part && !t.field && rnd(s) < T.save) { s.parts[t.part]++; s.report.saved = t.part; note(s, p.name + ': починено без новой детали, ' + lowName(t.part) + ' — обратно на склад.', 'good'); }
       p.morale = clamp(p.morale + 1, 0, 100);
       s.tickets = s.tickets.filter(x => x !== t);
+      if (t.hot && s.hot) s.hot.ok++;
       goalCount(s, 'ok', t);
       note(s, 'Готово (' + p.name + '): ' + t.client + ', +$' + t.pay + '.', 'good');
       trustAdd(s, t.client, TRUST.OK + (T.rep ? 3 : 0) + (M.trust || 0) + (F ? PERK.TRUST : 0));
@@ -1323,6 +1483,7 @@
     { id: 'clean', name: 'Неделя без промаха', text: 'Пять рабочих дней подряд без переделок и просрочек', n: s => s.streak || 0, need: 5 },
     { id: 'team5', name: 'Бригада', text: 'Пять мастеров в штате', n: s => s.staff.length, need: 5 },
     { id: 'spec', name: 'Свой специалист', text: 'Мастер со специализацией', n: s => s.staff.filter(p => p.perk).length, need: 1 },
+    { id: 'home', name: 'Как дома', text: 'Обустроить базу полностью', n: s => Object.keys(s.comfort || {}).length, need: COMFORT.length },
     { id: 'loyal3', name: 'Свои люди', text: 'Три постоянных клиента сразу', n: loyalCount, need: 3 },
     { id: 'loyal8', name: 'Город за нас', text: 'Восемь постоянных клиентов сразу', n: loyalCount, need: 8 },
     { id: 'rep50', name: 'На слуху', text: 'Репутация 50', n: s => Math.floor(s.rep), need: 50 },
@@ -1334,6 +1495,9 @@
     { id: 'branch', name: 'Два города', text: 'Открыть мастерскую в Акроне', n: s => s.branch ? 1 : 0, need: 1 },
     { id: 'win', name: 'Главная фирма Огайо', text: 'Достичь цели игры', n: s => s.won || (s.cash - s.loan >= RULES.WIN_CASH && s.rep >= RULES.WIN_REP) ? 1 : 0, need: 1 },
     { id: 'diag', name: 'Глаз-алмаз', text: 'Поставить 10 верных диагнозов в поездках с мастером', n: s => s.stats.diag || 0, need: 10 },
+    { id: 'people', name: 'Знает людей', text: 'Узнать характер восьми клиентов в разговорах', n: s => Object.keys(s.know || {}).filter(k => k[0] !== '#' && s.know[k].k).length, need: 8 },
+    { id: 'bench', name: 'Золотые руки', text: 'Вернуть к жизни пять аппаратов на верстаке', n: s => s.stats.bench || 0, need: 5 },
+    { id: 'hot', name: 'В самый разгар', text: 'Выстоять три горячих дня', n: s => s.stats.hot || 0, need: 3 },
     { id: 'legend', name: 'Легенда Огайо', text: 'Взять все три вершины', n: s => Object.keys(s.stars || {}).length, need: 3 },
   ];
   // Вечером: серия чистых дней и новые награды. В перенесённой партии первые награды приходят одной строкой.
@@ -1373,7 +1537,7 @@
   const starHas = (s, S) => s.rep >= RULES.WIN_REP && S.parts(s).every(p => p.n >= p.need);
   // Вечером: открыть вершины, засчитать взятые. Первая взятая — победа (s.won), как раньше при капитале.
   function starEvening(s, R) {
-    if (s.over || s.cash < RULES.DEBT_LIMIT) return;
+    if (s.over || s.cash < debtLimit(s)) return;
     if (!s.stars) {
       if (s.day < STAR.FROM && s.rep < RULES.WIN_REP && !s.won) return;
       s.stars = {};
@@ -1661,7 +1825,7 @@
     },
     // Круг B4: события из ideas_night.md (№ 17, 16, 9, 22) — у каждого ответа своя цена.
     squabble: {
-      img: 'store', ic: 'box', title: 'Спор на складе', def: 1, need: s => s.staff.length >= 2,
+      img: 'ev_squabble', ic: 'box', title: 'Спор на складе', def: 1, need: s => s.staff.length >= 2,
       init(s, d) {
         const sum = p => p.atm + p.pos + p.net;
         const a = s.staff.find(x => x.id === d.tech), o = s.staff.filter(x => x !== a), b = o.length ? pick(s, o) : a;
@@ -1676,7 +1840,7 @@
       ],
     },
     moonlight: {
-      img: 'lead', ic: 'wrench', title: 'Своя подработка', def: 1,
+      img: 'ev_moonlight', ic: 'wrench', title: 'Своя подработка', def: 1,
       text: (d, s) => who(s, d) + ' по выходным чинит кассы знакомым. Клиенты не ваши, но рядом.',
       opts: [
         { label: () => 'Запретить: настрой −12', run(s, d) { tweak(s, d, -12, 0); note(s, who(s, d) + ': подработку запретили. Обида.', 'bad'); } },
@@ -1685,7 +1849,7 @@
       ],
     },
     dinner: {
-      img: 'cl_diner', ic: 'pos', title: 'Аншлаг в стейкхаусе', def: 2,
+      img: 'ev_dinner', ic: 'pos', title: 'Аншлаг в стейкхаусе', def: 2,
       text: () => 'Вечер, полный зал, и в стейкхаусе встали все кассы. Просят приехать сию минуту.',
       opts: [
         { label: (d, s) => 'Бросить всё и ехать: +$600, ' + who(s, d) + ' сильно устанет', run(s, d) { money(s, 600); tweak(s, d, 0, 28); addRep(s, 1); note(s, 'Стейкхаус спасён посреди ужина (' + who(s, d) + '): +$600, репутация +1.', 'good'); } },
@@ -1694,7 +1858,7 @@
       ],
     },
     snow: {
-      img: 'wx_snow', ic: 'snow', title: 'Снегопад', def: 1, need: s => seasonOf(s.day).id === 'winter' && s.tickets.some(t => t.miles >= 20),
+      img: 'ev_snow', ic: 'snow', title: 'Снегопад', def: 1, need: s => seasonOf(s.day).id === 'winter' && s.tickets.some(t => t.miles >= 20),
       text: (d, s) => 'Утром I-90 стоит. Дальних заявок: ' + s.tickets.filter(t => t.miles >= 20).length + ', клиенты ждут.',
       opts: [
         { label: () => 'Ехать всем как есть: все устанут, репутация +2', run(s) { for (const p of s.staff) p.fatigue = clamp(p.fatigue + 12, 0, 100); addRep(s, 2); note(s, 'В снегопад выехали все: люди вымотались, клиенты оценили. Репутация +2.', 'good'); } },
@@ -1703,7 +1867,7 @@
       ],
     },
     oldatm: {
-      img: 'cl_bank', ic: 'atm', title: 'Старый банкомат', def: 2,
+      img: 'ev_oldatm', ic: 'atm', title: 'Старый банкомат', def: 2,
       need: s => s.rep >= 30 && liveClients(s).some(c => c.dev === 'ATM' && !((s.clients || {})[c.name] || {}).away),
       init(s, d) { const l = liveClients(s).filter(c => c.dev === 'ATM' && !((s.clients || {})[c.name] || {}).away); d.client = (l.length ? pick(s, l) : CLIENTS.find(c => c.dev === 'ATM')).name; },
       text: d => (d.client || 'Клиент') + ': умоляют оживить музейную модель, на которую деталей давно нет.',
@@ -1829,7 +1993,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
       easyLeft: maxDiff(s) < maxDiff({ rep: s.rep }) ? RULES.EASY_DAYS - s.day + 1 : 0, easyDiff: maxDiff({ rep: s.rep }),
       nextDiff: step ? { rep: step, diff: maxDiff({ rep: step }) } : null,
       nextContract: next ? { name: next.name, rep: next.rep, need: Math.max(0, Math.ceil(next.rep - s.rep)), weekly: next.weekly, block: contractBlock(s, next) } : null,
-      gain: [repGain(1) * repK(s), repGain(4) * repK(s)], slowFrom: RULES.REP_SLOW, slowPct: Math.round(repK(s) * 100), fail: repFail(s), failLater: RULES.REP_FAIL, earlyLeft: Math.max(0, RULES.EARLY_DAYS - s.day + 1), late: RULES.REP_LATE, lateContract: RULES.REP_LATE_CONTRACT,
+      gain: [repGain(1) * repK(s), repGain(4) * repK(s)], slowFrom: RULES.REP_SLOW, slowPct: Math.round(repK(s) * 100), fail: repFail(s), failLater: RULES.REP_FAIL * softK(s), earlyLeft: Math.max(0, RULES.EARLY_DAYS - s.day + 1), late: RULES.REP_LATE * softK(s), lateContract: RULES.REP_LATE_CONTRACT * softK(s),
       winRep: RULES.WIN_REP, winCash: RULES.WIN_CASH,
     };
   }
@@ -1837,7 +2001,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     const salaries = s.staff.reduce((a, p) => a + p.salary, 0), upgrades = Object.keys(s.upgrades).reduce((a, k) => a + UPGRADES[k].weekly, 0);
     const costs = weeklyCosts(s), income = s.contracts.reduce((a, id) => a + CONTRACTS.find(c => c.id === id).weekly, 0);
     return {
-      cash: s.cash, limit: RULES.DEBT_LIMIT, room: s.cash - RULES.DEBT_LIMIT, daysToPay: 5 - ((s.day - 1) % 5) - 1,
+      cash: s.cash, limit: debtLimit(s), room: s.cash - debtLimit(s), daysToPay: 5 - ((s.day - 1) % 5) - 1,
       costs, salaries, rent: OFFICES[s.office].rent + (s.branch ? BRANCH.rent : 0), vans: s.vans * RULES.VAN_WEEKLY, upgrades, interest: Math.round(s.loan * 0.01),
       contracts: income, after: s.cash + income - costs, enough: s.cash + income >= costs, loan: s.loan, fine: RULES.FINE,
       winCash: RULES.WIN_CASH, worth: s.cash - s.loan,
@@ -1862,7 +2026,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
       run(s, id) { const p = s.staff.find(x => x.id === id); p.boss = true; p.morale = clamp(p.morale - 3, 0, 100); return 'Едете вместе: ' + p.name + '.'; } },
     { id: 'delay', ic: 'clock', title: 'Выпросить отсрочку',
       text: 'Клиент подождёт ещё день, но заплатит на 15% меньше. Одну заявку можно отсрочить один раз.',
-      targets: s => s.tickets.filter(t => t.due - s.day <= 1 && !t.delayed).map(t => ({ id: t.id, name: t.client + ' — ' + t.fault })),
+      targets: s => s.tickets.filter(t => t.due - s.day <= 1 && !t.delayed).map(t => ({ id: t.id, name: t.client + ' — ' + t.fault + (knowOf(s, t.client) ? ' (' + knowOf(s, t.client) + ')' : '') })),
       none: 'Горящих заявок нет.',
       run(s, id) { const t = s.tickets.find(x => x.id === id); t.due += 1; t.delayed = true; t.pay = Math.round(t.pay * 0.85); return 'Отсрочка на день: ' + t.client + '.'; } },
     { id: 'talk', ic: 'heart', title: 'Поговорить по душам',
@@ -1875,14 +2039,18 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
       run(s) { s.leads += 1; return 'Вы в разъездах: завтра ждите новых клиентов.'; } },
     { id: 'visit', ic: 'heart', title: 'Заехать к клиенту', pick: '— к кому —',
       text: 'Кофе и разговор: доверие клиента +' + TRUST.VISIT + '. С ' + TRUST.LOYAL + ' он постоянный: платит больше и ждёт дольше. Стоит $' + TRUST.VISIT_COST + '.', cost: TRUST.VISIT_COST,
-      targets: s => clientList(s).filter(c => !c.away && !c.loyal).map(c => ({ id: c.i, name: c.name + ' — доверие ' + c.t })),
+      targets: s => clientList(s).filter(c => !c.away && !c.loyal).map(c => ({ id: c.i, name: c.name + ' — доверие ' + c.t + (knowOf(s, c.name) ? ', ' + knowOf(s, c.name) : '') })),
       none: 'Все клиенты уже постоянные.',
       run(s, id) { const c = CLIENTS[id]; trustAdd(s, c.name, TRUST.VISIT); return 'Заехали: ' + c.name + '.'; } },
+    { id: 'bench', ic: 'wrench', title: 'Встать к верстаку',
+      text: 'Сломанный аппарат можно купить, починить своими руками и продать. Лоты меняются каждую неделю.',
+      ready: s => s.day < BENCH.FROM ? 'первые лоты появятся на второй неделе' : s.bench ? null : 'на верстаке пусто: сначала купите лот',
+      run(s) { s.bench.left = s.upgrades.lab ? BENCH.LAB_MIN : BENCH.MIN; return 'вы у верстака.'; } },
   ];
   function bossOptions(s) {
     return BOSS.map(b => {
       const targets = b.targets ? b.targets(s) : null;
-      const block = s.boss ? 'на сегодня уже выбрано' : targets && !targets.length ? b.none : b.cost && s.cash < b.cost ? 'не хватает денег' : null;
+      const block = s.boss ? 'на сегодня уже выбрано' : targets && !targets.length ? b.none : b.ready && b.ready(s) ? b.ready(s) : b.cost && s.cash < b.cost ? 'не хватает денег' : null;
       return { id: b.id, ic: b.ic, title: b.title, text: b.text, cost: b.cost || 0, targets, block, pick: b.pick };
     });
   }
@@ -1892,8 +2060,10 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     if (o.block) return b.title + ': ' + o.block;
     if (o.targets && !o.targets.some(t => t.id === target)) return 'Выберите, к кому';
     if (b.cost) money(s, -b.cost);
+    const tk = id === 'delay' && s.tickets.find(x => x.id === target), pay0 = tk ? tk.pay : 0;
     const text = b.run(s, target);
     s.boss = { id, target: target || null, title: b.title };
+    talkStart(s, id, target, pay0);
     if (id === 'ride') diagStart(s, s.staff.find(p => p.id === target));
     note(s, 'Личное дело: ' + text);
     return null;
@@ -1974,6 +2144,111 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     return null;
   }
 
+  // ---------- Разговор: торг за отсрочку, визит к клиенту, беседа с мастером ----------
+  // Условия личного дела уже действуют; разговором их можно улучшить или испортить. Три реплики из шести.
+  // Ответ = характер собеседника (постоянный, запоминается в s.know) + его сегодняшнее дело. Оба слышны в первых словах.
+  const TALK = {
+    TURNS: 3, GOOD: 2, GREAT: 4,
+    DELAY: { good: 0.05, days: 1, bad: -6 }, VISIT: { good: 5, great: 10, bad: -5 }, SOUL: { good: 5, great: 10, bad: -6 },
+    client: {
+      args: {
+        plan: { ic: 'clock', name: 'Назвать точный день и час', good: 'Вот это разговор. Записываю.', mid: 'Час так час, посмотрим.', bad: 'Опять графики. Я же не о том!' },
+        honest: { ic: 'person', name: 'Признаться: рук не хватает', good: 'Спасибо, что без уловок. Бывает.', mid: 'Понятно. У всех так.', bad: 'А мне-то что с того?' },
+        past: { ic: 'list', name: 'Напомнить о сделанном', good: 'Что верно, то верно: работаете вы честно.', mid: 'Было дело, да.', bad: 'Вчерашним ремонтом сегодняшний не починишь.' },
+        gift: { ic: 'wrench', name: 'Пообещать лишний осмотр', good: 'Бесплатно? Тогда другое дело!', mid: 'Ну, лишним не будет.', bad: 'Не надо меня задабривать.' },
+        joke: { ic: 'heart', name: 'Пошутить, спросить о делах', good: 'Ха! Умеете поднять настроение.', mid: 'Да ничего, работаем.', bad: 'Мне сейчас не до шуток.' },
+        listen: { ic: 'info', name: 'Выслушать до конца', good: 'Хоть кто-то дослушал! Полегчало.', mid: 'Ну вот, собственно, и всё.', bad: 'Что вы молчите? Время идёт!' },
+      },
+      types: {
+        busy: { name: 'вечно спешит', v: { plan: 2, honest: 1, joke: -1, listen: -1 }, cue: ['Так, быстро: что у вас?', 'У меня две минуты. Говорите.'] },
+        thrift: { name: 'считает каждый доллар', v: { plan: 1, honest: -1, gift: 2 }, cue: ['И во сколько мне это обойдётся?', 'Я ведь каждый цент записываю.'] },
+        warm: { name: 'душа нараспашку', v: { plan: -1, honest: 2, joke: 1, listen: 1 }, cue: ['О, какие люди! Заходите, кофе горячий.', 'Вот кому тут всегда рады!'] },
+        strict: { name: 'любит порядок', v: { plan: 1, honest: -1, past: 2, joke: -1, listen: 1 }, cue: ['Добрый день. У меня всё записано по пунктам.', 'Давайте по порядку. Пункт первый.'] },
+      },
+      days: {
+        rush: { v: { plan: 1, joke: -1, listen: -1 }, cue: ['Тут очередь до дверей.', 'Сегодня как назло толпа.'] },
+        good: { v: { joke: 1, past: 1 }, cue: ['А неделя, между прочим, отличная!', 'Вчера была лучшая выручка за месяц.'] },
+        upset: { v: { listen: 2, past: -1, gift: -1 }, cue: ['Вы не представляете, что тут утром творилось…', 'День с самого утра наперекосяк, сил нет.'] },
+        bills: { v: { gift: 1, honest: -1 }, cue: ['Ещё и счёт за свет пришёл, видели бы вы его.', 'Аренду опять подняли.'] },
+      },
+    },
+    tech: {
+      args: {
+        praise: { ic: 'medal', name: 'Похвалить за работу', good: 'Приятно, что это видно.', mid: 'Да ладно, работа как работа.', bad: 'Не стоит. Похвалой делу не поможешь.' },
+        ask: { ic: 'help', name: 'Спросить, что мешает', good: 'Раз уж спросили… Есть пара вещей.', mid: 'Да вроде всё терпимо.', bad: 'Допрос какой-то.' },
+        plans: { ic: 'firm', name: 'Рассказать о планах фирмы', good: 'Вот это интересно. Я в деле!', mid: 'Поживём — увидим.', bad: 'Планы… А сейчас-то как жить?' },
+        joke: { ic: 'heart', name: 'Пошутить', good: 'Ха-ха! Надо запомнить.', mid: 'Угу, смешно.', bad: 'Не смешно, если честно.' },
+        teach: { ic: 'course', name: 'Разобрать трудный случай', good: 'А ведь точно! Так и надо было.', mid: 'Да, похожее уже попадалось.', bad: 'Давайте хоть за обедом не о работе.' },
+        listen: { ic: 'info', name: 'Просто послушать', good: 'Спасибо. Надо было выговориться.', mid: 'Ну, как-то так.', bad: 'Что-то неловко молчим.' },
+      },
+      types: {
+        proud: { name: 'гордится своей работой', v: { praise: 2, plans: 1, teach: -1 }, cue: ['Видели, как стоит тот банкомат? Как часы!', 'После меня переделывать не приходится.'] },
+        quiet: { name: 'не любит лишних слов', v: { listen: 2, ask: 1, joke: -1, praise: -1 }, cue: ['Ага. Привет.', 'Ну… обед так обед.'] },
+        curious: { name: 'хочет во всём разобраться', v: { teach: 2, plans: 1, listen: -1 }, cue: ['А вы знаете, как устроен новый картридер?', 'Мне вот что непонятно в этих терминалах…'] },
+        jolly: { name: 'с шуткой по жизни', v: { joke: 2, praise: 1, teach: -1 }, cue: ['Банкомат заходит в бар… Ладно, потом расскажу.', 'Обед от начальника? Кого увольняем?'] },
+      },
+      days: {
+        tired: { v: { listen: 1, ask: 1, teach: -1, plans: -1 }, cue: ['Извините, зеваю: неделя была длинная.', 'Ноги гудят, сил нет.'] },
+        sad: { v: { ask: 1, praise: 1, plans: -1, joke: -1 }, cue: ['Честно? Радости в последнее время мало.', 'Что-то руки опускаются.'] },
+        fine: { v: { joke: 1, plans: 1 }, cue: ['А вообще всё неплохо.', 'Погода сегодня хорошая!'] },
+      },
+    },
+  };
+  const hash = str => { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); return (h ^ (h >>> 13)) >>> 0; };
+  const knowOf = (s, key) => { const k = (s.know || {})[key]; return k && k.k ? TALK[key[0] === '#' ? 'tech' : 'client'].types[k.t].name : null; };
+  function talkStart(s, id, target, pay0) {
+    if (id !== 'delay' && id !== 'visit' && id !== 'talk') return;
+    const kind = id === 'talk' ? 'tech' : 'client', K = TALK[kind];
+    const t = id === 'delay' ? s.tickets.find(x => x.id === target) : null, key = id === 'talk' ? '#' + target : t ? t.client : CLIENTS[target].name;
+    if (!s.know) s.know = {};
+    const h = hash(key + '|' + s.day + '|' + s.nextId), T = Object.keys(K.types);
+    const k = s.know[key] || (s.know[key] = { t: T[h % T.length], k: 0 });
+    const p = id === 'talk' && s.staff.find(x => x.id === target), D = Object.keys(K.days);
+    const day = p ? (p.morale < 50 ? 'sad' : p.fatigue >= 30 ? 'tired' : 'fine') : D[(h >>> 8) % D.length];
+    s.boss.talk = { id, kind, key, tid: t ? t.id : 0, pid: p ? p.id : 0, pay0: pay0 || 0, day, cue: h >>> 16 & 3, known: !!k.k, said: [] };
+  }
+  const talkScore = d => d.said.reduce((a, x) => a + x.v, 0);
+  const talkTier = n => n >= TALK.GREAT ? 'great' : n >= TALK.GOOD ? 'good' : n < 0 ? 'bad' : 'base';
+  // Что даст разговор при таком исходе — словами, для экрана.
+  function talkGain(d, tier) {
+    if (d.id === 'delay') { const t = pay => '$' + Math.round(pay); return { great: 'полная цена ' + t(d.pay0) + ' и ещё день сверху', good: t(d.pay0 * (1 - TALK.DELAY.good)) + ' вместо ' + t(d.pay0 * 0.85), base: 'как договорились: день за −15%', bad: 'отсрочка остаётся, но доверие ' + TALK.DELAY.bad }[tier].replace('-', '−'); }
+    if (d.id === 'visit') return { great: 'ещё +' + TALK.VISIT.great + ' доверия', good: 'ещё +' + TALK.VISIT.good + ' доверия', base: 'без добавки', bad: 'доверие −' + -TALK.VISIT.bad }[tier];
+    return { great: 'ещё настрой +' + TALK.SOUL.great + ' и усталость −' + TALK.SOUL.great, good: 'ещё настрой +' + TALK.SOUL.good + ' и усталость −' + TALK.SOUL.good, base: 'без добавки', bad: 'настрой −' + -TALK.SOUL.bad }[tier];
+  }
+  const talkLive = s => { const d = s.boss && s.boss.talk; return d && (!d.tid || s.tickets.some(t => t.id === d.tid)) && (!d.pid || s.staff.some(p => p.id === d.pid)) ? d : null; };
+  function talkView(s) {
+    const d = talkLive(s);
+    if (!d) return null;
+    const K = TALK[d.kind], k = s.know[d.key], T = K.types[k.t], n = talkScore(d), c = CLIENTS.find(x => x.name === d.key), tier = talkTier(n);
+    return { id: d.id, tech: d.pid ? s.staff.find(p => p.id === d.pid) : null, client: c ? c.name : null, art: c ? 'cl_' + c.kind : null, cue: T.cue[d.cue & 1] + ' ' + K.days[d.day].cue[d.cue >> 1],
+      type: d.known || d.done ? T.name : null, fresh: !d.known, done: !!d.done, score: n, tier, turns: TALK.TURNS - d.said.length, gain: talkGain(d, tier), gains: { good: talkGain(d, 'good'), great: talkGain(d, 'great') },
+      said: d.said.map(x => ({ name: K.args[x.a].name, v: x.v, text: K.args[x.a][x.v > 0 ? 'good' : x.v < 0 ? 'bad' : 'mid'] })),
+      args: d.done ? [] : Object.keys(K.args).filter(a => !d.said.some(x => x.a === a)).map(a => ({ id: a, ic: K.args[a].ic, name: K.args[a].name })) };
+  }
+  function talkSay(s, a) {
+    const d = talkLive(s);
+    if (!d || d.done) return 'Разговор уже закончен';
+    const K = TALK[d.kind];
+    if (!K.args[a] || d.said.some(x => x.a === a)) return 'Об этом уже говорили';
+    d.said.push({ a, v: clamp((K.types[s.know[d.key].t].v[a] || 0) + (K.days[d.day].v[a] || 0), -2, 2) });
+    return d.said.length >= TALK.TURNS ? talkEnd(s) : null;
+  }
+  function talkEnd(s) {
+    const d = talkLive(s);
+    if (!d || d.done) return 'Разговор уже закончен';
+    if (!d.said.length) return 'Сначала скажите что-нибудь';
+    d.done = true; s.know[d.key].k = 1;
+    const tier = talkTier(talkScore(d));
+    if (d.id === 'delay') {
+      const t = s.tickets.find(x => x.id === d.tid);
+      if (tier === 'great') { t.pay = d.pay0; t.due += TALK.DELAY.days; } else if (tier === 'good') t.pay = Math.round(d.pay0 * (1 - TALK.DELAY.good)); else if (tier === 'bad') trustAdd(s, d.key, TALK.DELAY.bad);
+    } else if (d.id === 'visit') { if (tier !== 'base') trustAdd(s, d.key, TALK.VISIT[tier]); }
+    else if (tier !== 'base') { const p = s.staff.find(x => x.id === d.pid), v = TALK.SOUL[tier]; p.morale = clamp(p.morale + v, 0, 100); if (v > 0) p.fatigue = clamp(p.fatigue - v, 0, 100); }
+    const who = d.pid ? s.staff.find(p => p.id === d.pid).name : d.key;
+    note(s, 'Разговор (' + who + '): ' + talkGain(d, tier) + '.', tier === 'bad' ? 'bad' : tier === 'base' ? undefined : 'good');
+    return null;
+  }
+
   // Свободные руки при посильных заявках: о чём стоит спросить перед стартом дня.
   function idleWarning(s) {
     const techs = [], tickets = new Set();
@@ -2015,6 +2290,10 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     const pv = projView(s);
     if (pv.offer) out.push({ k: 'proj', ic: 'wrench', text: 'Предлагают большой заказ на ' + pv.offer.hours + ' ч за $' + pv.offer.pay + ' — ответить за ' + pv.offer.wait + ' дн.', tab: 'proj' });
     else if (pv.project && pv.ok) out.push({ k: 'proj', ic: 'wrench', text: 'Большой заказ: осталось ' + pv.left + ' ч, ' + pv.daysLeft + ' дн. — успеваете', tab: 'proj' });
+    { const hv = hotView(s), d = hv.wait === 1 ? 'завтра' : 'через ' + hv.wait + ' дн.';
+      if (hv.came) out.push({ k: 'hot', ic: 'fire', text: hv.title + ': сделано ' + hv.ok + ' из ' + hv.n + (hv.free ? ', не роздано ' + hv.free : '') + (hv.last > 0 ? '. Половина — до вечера' : '. Срок — сегодня'), tab: 'hot', bad: hv.free > 0 });
+      else if (hv.take) out.push({ k: 'hot', ic: 'fire', text: hv.title + ' ' + d + ': ' + (hv.miss ? 'не хватает деталей: ' + hv.miss : 'детали готовы'), tab: 'hot', bad: hv.miss > 0 && hv.wait === 1 });
+      else if (hv.id) out.push({ k: 'hot', ic: 'fire', text: hv.title + ' ' + d + ': взять дежурство?', tab: 'hot' }); }
     { const lv = leadView(s); if (lv.offer) out.push({ k: 'lead', ic: 'heart', text: 'Новый клиент: ' + lv.offer.name + ' просит взять его — ответить за ' + lv.offer.wait + ' дн.', tab: 'lead' }); }
     { const rv = rivalView(s); if (rv.active) out.push({ k: 'rival', ic: 'rival', text: '«' + rv.name + '» в районе ' + rv.zoneName + ', ещё ' + rv.left + ' дн.: ' + (rv.def ? rv.defTitle.toLowerCase() : 'ответ не выбран'), tab: 'rival', bad: !rv.def }); }
     if (!s.branch && s.branchTold && s.day - s.branchTold < 3) out.push({ k: 'branch', ic: 'firm', text: 'Можно открыть мастерскую в Акроне: $' + BRANCH.cost, tab: 'branch' });
@@ -2026,6 +2305,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
         out.push({ k: 'hands', ic: 'person', bad: true, tab: full ? 'firm' : 'staff', text: 'Рук не хватает: за три дня просрочено ' + lateN + ', открыто заявок ' + s.tickets.length + '. ' + (full ? 'Мест в офисе нет — нужен офис побольше' : van ? 'Наймите ещё мастера' : 'Наймите мастера и купите ему фургон') });
       } }
     for (const w of perkWaiting(s)) out.push({ k: 'perk', ic: 'medal', text: w.name + ': выбрать специализацию', tab: 'perk', tech: w.id });
+    if (s.day % 5 === 1 && !s.bench && s.day >= BENCH.FROM) out.push({ k: 'lots', ic: 'wrench', text: s.stats.bench ? 'Новые лоты для верстака' : 'Для верстака есть сломанная техника: починить и продать', tab: 'bench' });
     if (!s.boss) out.push({ k: 'boss', ic: 'rep', text: 'Личное дело начальника не выбрано', tab: 'boss' });
     return out;
   }
@@ -2042,6 +2322,110 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     const calls = Math.round(c.calls * 5), now = demand(s) + s.contracts.reduce((a, id) => a + CONTRACTS.find(x => x.id === id).calls, 0);
     const crew = s.staff.filter(p => p.van).length, can = crew * 3;   // мастер закрывает около трёх заявок в день
     return { calls, share: 35, fine: RULES.FINE, rep: RULES.REP_LATE_CONTRACT, perDay: Math.round((now + c.calls) * 10) / 10, crew, can, tight: now + c.calls > can };
+  }
+
+  // ---------- Верстак: купить сломанный аппарат, найти и заменить неисправные узлы, продать ----------
+  // Та же цепочка, что в диагностике, но виновных может быть несколько, подсказок мастера нет, а замена исправного узла — деньги на ветер.
+  // Лоты недели зависят только от зерна партии и номера недели: rnd(s) не трогаем.
+  const BENCH = {
+    FROM: 6, MIN: 45, LAB_MIN: 60, SWAP: 10, LAB_PART: 0.65, UNTESTED: 0.3, REP: 1, GIFT: 12,
+    KINDS: [
+      { id: 'pos', dev: 'POS', name: 'Кассовый терминал', faults: [1, 1], n: 6, buy: [130, 210], sell: [490, 660], part: 8, chains: ['power', 'paper', 'pin', 'link'], text: 'Неисправность одна.' },
+      { id: 'atm', dev: 'ATM', name: 'Банкомат', faults: [2, 2], n: 8, buy: [950, 1250], sell: [2050, 2500], part: 20, chains: ['jam', 'reader', 'dispenser', 'boot', 'screen'], text: 'Неисправностей две.', lab: true },
+      { id: 'dark', dev: 'ATM', name: 'Банкомат без бумаг', faults: [1, 3], n: 8, buy: [480, 760], sell: [1500, 1950], part: 20, chains: ['jam', 'reader', 'dispenser', 'boot', 'screen'], text: 'Неисправностей от одной до трёх, продавец сам не знает.', lab: true },
+    ],
+    FROMS: ['Стоял в прачечной, пока её не закрыли', 'Десять лет в придорожной закусочной', 'Списан из гостиницы у озера', 'Пережил потоп в подвале магазина', 'Из боулинга, внутри нашли жетон', 'Забрали из закрытого кинотеатра', 'Пылился на складе с прошлого века', 'Из аптеки, где делали ремонт'],
+    SIGNS: { power: 'не включается', paper: 'чек не выходит', pin: 'не видит нажатий', link: 'нет связи с банком', jam: 'не берёт карту', reader: 'не читает карту', dispenser: 'не выдаёт купюры', boot: 'не загружается', screen: 'тёмный экран' },
+  };
+  const weekOf = s => Math.ceil(s.day / 5);
+  function benchLots(s) {
+    if (s.day < BENCH.FROM) return [];
+    return BENCH.KINDS.map((K, i) => {
+      let z = hash(s.lots + ':' + s.company + ':' + weekOf(s) + ':' + K.id);
+      const R = () => { z = (z + 0x6D2B79F5) >>> 0; let x = Math.imul(z ^ (z >>> 15), 1 | z); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+      const span = ([a, b]) => Math.round((a + R() * (b - a)) / 10) * 10, pick = a => a[Math.floor(R() * a.length)];
+      const kind = pick(K.chains), nodes = CHAINS[kind].n.map((x, j) => j), buy = span(K.buy), price = span(K.sell);
+      while (nodes.length > K.n) nodes.splice(Math.floor(R() * nodes.length), 1);
+      const want = K.faults[0] + Math.floor(R() * (K.faults[1] - K.faults[0] + 1)), bad = [];
+      while (bad.length < want) { const j = Math.floor(R() * nodes.length); if (!bad.includes(j)) bad.push(j); }
+      const ok = nodes.map((x, j) => j).filter(j => !bad.includes(j));
+      return { i, id: K.id, kind, nodes, bad, fresh: pick(ok), buy, price, from: BENCH.FROMS[(weekOf(s) * 3 + i) % BENCH.FROMS.length] };
+    });
+  }
+  const benchBlock = (s, K) => K.lab && !s.upgrades.lab ? 'нужен ремонтный стенд' : s.bench ? 'верстак занят' : s.benchWeek === weekOf(s) ? 'на этой неделе уже покупали' : null;
+  function benchBuy(s, i) {
+    const l = benchLots(s)[i];
+    if (!l) return 'Такого лота нет';
+    const why = benchBlock(s, BENCH.KINDS[i]) || (s.cash < l.buy ? 'не хватает денег' : null);
+    if (why) return why[0].toUpperCase() + why.slice(1);
+    money(s, -l.buy, 'buy');
+    s.benchWeek = weekOf(s);
+    s.bench = { id: l.id, kind: l.kind, nodes: l.nodes, bad: l.bad, from: l.from, price: l.price, spent: l.buy, lo: 0, seen: {}, done: { [l.fresh]: 0 }, left: 0 };
+    note(s, 'На верстаке: ' + BENCH.KINDS[i].name.toLowerCase() + ' за $' + l.buy + '.');
+    return null;
+  }
+  const benchKind = b => BENCH.KINDS.find(k => k.id === b.id);
+  const benchOpen = s => !!(s.bench && s.boss && s.boss.id === 'bench');
+  const benchCost = (s, b, i) => Math.round(CHAINS[b.kind].n[b.nodes[i]][1] * benchKind(b).part * (s.upgrades.lab ? BENCH.LAB_PART : 1) / 5) * 5;
+  const benchPoor = s => clientList(s).filter(c => !c.away && !c.loyal).sort((a, b) => a.t - b.t)[0] || null;
+  // Всё для экрана. Сколько узлов ещё неисправно, экран не знает: только что показал последний замер.
+  function benchView(s) {
+    const b = s.bench;
+    if (!b) return null;
+    const C = CHAINS[b.kind], n = b.nodes.length, on = benchOpen(s), left = on ? b.left : 0, sure = b.lo >= n, no = Math.min(n, ...Object.keys(b.seen).filter(k => !b.seen[k]).map(Number)), poor = benchPoor(s);
+    return { kind: benchKind(b), from: b.from, sign: BENCH.SIGNS[b.kind], ok: C.ok, no: C.bad, on, left, sure, price: b.price, spent: b.spent, risk: Math.round(b.price * BENCH.UNTESTED), last: b.last || null, poor: poor && poor.name,
+      nodes: b.nodes.map((k, i) => ({ name: C.n[k][0], min: C.n[k][1], cost: benchCost(s, b, i), swap: i in b.done ? b.done[i] : null, out: i < b.lo || i in b.done, hot: no < n && i >= b.lo && i <= no && !(i in b.done),
+        seen: i in b.seen ? (b.seen[i] ? 1 : -1) : 0, say: i in b.seen ? (b.seen[i] ? C.ok : C.bad) : '',
+        can: on && !(i in b.seen) && i >= b.lo && i < no && C.n[k][1] <= left, canSwap: on && i >= b.lo && !(i in b.done) && left >= BENCH.SWAP && s.cash >= benchCost(s, b, i) })) };
+  }
+  function benchProbe(s, i) {
+    const v = benchView(s);
+    if (!v) return 'На верстаке пусто';
+    if (!v.on) return 'Сегодня вы не у верстака';
+    if (!v.nodes[i]) return 'Сначала выберите узел';
+    if (!v.nodes[i].can) return v.nodes[i].min > v.left ? 'На этот замер сегодня не хватает времени' : 'Этот замер ничего нового не скажет';
+    const b = s.bench, good = !b.bad.some(x => x <= i);
+    b.left -= v.nodes[i].min; b.last = null;
+    if (good) { b.lo = i + 1; for (const k in b.seen) if (k < i) delete b.seen[k]; }
+    b.seen[i] = good;
+    return null;
+  }
+  function benchSwap(s, i) {
+    const v = benchView(s);
+    if (!v) return 'На верстаке пусто';
+    if (!v.on) return 'Сегодня вы не у верстака';
+    const x = v.nodes[i];
+    if (!x) return 'Сначала выберите узел';
+    if (!x.canSwap) return x.out ? 'Этот узел исправен' : v.left < BENCH.SWAP ? 'На замену нужно ' + BENCH.SWAP + ' минут' : 'Не хватает денег на узел';
+    const b = s.bench, was = b.bad.includes(i);
+    money(s, -x.cost, 'parts');
+    b.left -= BENCH.SWAP; b.spent += x.cost; b.done[i] = was ? 1 : -1; b.last = i;
+    if (was) { b.bad = b.bad.filter(y => y !== i); for (const k in b.seen) if (!b.seen[k]) delete b.seen[k]; }   // старые «не дошло» после ремонта ничего не значат
+    return null;
+  }
+  // how: sell — продать, gift — отдать клиенту с самым низким доверием (только проверенный)
+  function benchOut(s, how) {
+    const b = s.bench;
+    if (!b) return 'На верстаке пусто';
+    const K = benchKind(b), sure = b.lo >= b.nodes.length, fine = !b.bad.length, name = K.name.toLowerCase();
+    let res;
+    if (how === 'gift') {
+      const c = benchPoor(s);
+      if (!sure) return 'Сначала проверьте аппарат до конца';
+      if (!c) return 'Все клиенты и так довольны';
+      trustAdd(s, c.name, BENCH.GIFT);
+      res = { ok: true, gift: c.name, got: 0 };
+    } else {
+      const got = fine ? b.price : Math.round(b.price * BENCH.UNTESTED);
+      money(s, got);
+      if (!fine) s.rep = clamp(s.rep - BENCH.REP, 0, 100);
+      res = { ok: fine, got };
+    }
+    res.net = res.got - b.spent; res.spent = b.spent; res.name = K.name; res.dev = K.dev; res.day = s.day; res.left = b.bad.map(i => CHAINS[b.kind].n[b.nodes[i]][0]);
+    if (fine) s.stats.bench = (s.stats.bench || 0) + 1;
+    s.bench = null; s.benchRes = res;
+    note(s, res.gift ? 'Верстак: ' + name + ' отдан клиенту ' + res.gift + ', доверие +' + BENCH.GIFT + '.' : fine ? 'Верстак: ' + name + ' продан за $' + res.got + '.' : 'Верстак: ' + name + ' сломался у покупателя, вернули почти всё. Репутация −' + BENCH.REP + '.', fine ? 'good' : 'bad');
+    return null;
   }
 
   // Перенос сохранений любой прошлой версии: недостающие поля получают значения по умолчанию. Незнакомое — null.
@@ -2068,12 +2452,88 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     if (d.staff.every(p => p.van == null)) d.staff.forEach((p, i) => { p.van = i < d.vans; });
     for (const p of d.staff.concat(d.market || [])) if (p.van == null) p.van = false;
     if (d.branch === undefined) d.branch = null;
+    if (d.lots == null) d.lots = d.seed;
     if (!d.weekStats && d.stats) d.weekStats = { done: d.stats.done || 0, failed: d.stats.failed || 0, late: d.stats.late || 0 };   // недельный итог считает с этого места
     if (!Array.isArray(d.fleet)) { fleetSync(d); d.fleet.forEach((v, i) => { v.wear = Math.min(50, 20 + i * 8); }); }   // фургоны старых партий уже поездили
     if (from === '0.1' || from === '0.2') d.tutOffer = true;   // обучения в этих версиях не было
+    if (!d.book) bookOld(d);
     d.v = VERSION;
     note(d, 'Партия перенесена из версии ' + from + ' в ' + VERSION + '.');
     return d;
+  }
+
+  // ---------- Летопись: что было за всю жизнь фирмы. Пишется вечером сравнением с прошлым вечером, партию не меняет и rnd(s) не трогает. ----------
+  // s.book = { seen — что уже записано, w — недели [номер, деньги, репутация, доход, расход, сделано, сбоев, людей], e — события { d, ic, t, k, big }, ... }
+  const BOOK = { MAX: 160, WEEKS: 520 };
+  const bookSeen = s => ({ staff: s.staff.map(p => [p.id, p.name]), office: s.office, contracts: s.contracts.slice(), ups: Object.keys(s.upgrades), home: Object.keys(s.comfort || {}), vans: s.vans, branch: !!s.branch, joined: (s.joined || []).slice(), goals: s.goalsDone || 0, loan: s.loan, neg: s.cash < 0 });
+  function bookNew(s) { return { from: s.day, seen: bookSeen(s), w: [], e: [], hired: 0, left: 0, low: Math.round(s.cash), day: null, loyal: loyalCount(s) ? clientList(s).filter(c => c.loyal).map(c => c.name) : [], lost: [] }; }
+  // Партия до 0.49: недели известны только по деньгам, из дней — награды, вершины и мастерская.
+  function bookOld(s) {
+    const b = s.book = bookNew(s), n = Math.floor((s.day - 1) / 5), H = s.history || [];
+    H.forEach((c, i) => b.w.push([n - H.length + 1 + i, c, null, null, null, null, null, null]));
+    const E = [];
+    for (const a of AWARDS) if ((s.awards || {})[a.id]) E.push({ d: s.awards[a.id], ic: 'medal', t: 'Награда «' + a.name + '»', k: 'good' });
+    for (const S of STARS) if ((s.stars || {})[S.id]) E.push({ d: s.stars[S.id], ic: 'medal', t: 'Взята вершина «' + S.name + '»', k: 'good', big: 1 });
+    if (s.branch && s.branch.day) E.push({ d: s.branch.day, ic: 'firm', t: 'Открыта мастерская в Акроне', k: 'good', big: 1 });
+    b.e = E.sort((x, y) => x.d - y.d);
+  }
+  function bookEvening(s, R) {
+    if (!s.book) bookOld(s);
+    const b = s.book, was = b.seen, now = bookSeen(s), D = R.day;
+    const add = (ic, t, k, big) => { const e = { d: D, ic, t }; if (k) e.k = k; if (big) e.big = 1; b.e.push(e); };
+    const fresh = (a, c) => a.filter(x => !c.includes(x));
+    for (const [id, name] of now.staff) if (!was.staff.some(x => x[0] === id)) { b.hired++; add('person', 'В команде новое лицо: ' + name); }
+    const quit = (R.pay && R.pay.quit) || [];
+    for (const [id, name] of was.staff) if (!now.staff.some(x => x[0] === id)) { b.left++; add('person', name + (quit.includes(name) ? ': заявление на стол' : ': прощание с фирмой'), 'bad'); }
+    if (now.office > was.office) add('firm', 'Переезд: ' + OFFICES[now.office].name, 'good', 1);
+    for (const id of fresh(now.contracts, was.contracts)) add('ticket', 'Подписан контракт: ' + CONTRACTS.find(c => c.id === id).name, 'good', 1);
+    for (const id of fresh(was.contracts, now.contracts)) add('ticket', 'Контракт закончился: ' + CONTRACTS.find(c => c.id === id).name, 'bad', 1);
+    for (const k of fresh(now.ups, was.ups)) add('wrench', 'Появилось: ' + UPGRADES[k].name.replace(/^[А-ЯЁ](?=[а-яё])/, x => x.toLowerCase()), 'good');
+    for (const k of fresh(now.home, was.home || [])) { const c = COMFORT.find(x => x.id === k); add(c.ic, k === 'cat' ? 'На базе поселился кот Вольт' : 'На базе новое: ' + c.name[0].toLowerCase() + c.name.slice(1), 'good'); }
+    if (now.vans > was.vans) add('van', 'Фургонов стало ' + now.vans);
+    if (now.branch !== was.branch) add('firm', now.branch ? 'Открыта мастерская в Акроне' : 'Мастерская в Акроне закрыта', now.branch ? 'good' : 'bad', 1);
+    for (const n of fresh(now.joined, was.joined)) add('ticket', 'Новый клиент: ' + n, 'good');
+    if (now.goals > was.goals) add('medal', 'Выполнена цель месяца', 'good');
+    if (now.loan > was.loan) add('money', 'Взят кредит, долг банку $' + now.loan, 'bad');
+    else if (was.loan > 0 && !now.loan) add('money', 'Долг банку закрыт', 'good');
+    if (now.neg && !was.neg) add('money', 'Счёт ушёл в минус: −$' + Math.abs(Math.round(s.cash)), 'bad', 1);
+    if (R.projEnd) add('wrench', 'Большой заказ ' + (R.projEnd.ok ? 'сдан: ' : 'сорван: ') + R.projEnd.client, R.projEnd.ok ? 'good' : 'bad', 1);
+    if (R.hotEnd) add('fire', R.hotEnd.title + ': ' + R.hotEnd.ok + ' из ' + R.hotEnd.n, R.hotEnd.good ? 'good' : R.hotEnd.bad ? 'bad' : '', 1);
+    for (const c of clientList(s)) {
+      if (c.loyal && !b.loyal.includes(c.name)) { b.loyal.push(c.name); add('heart', 'Постоянный клиент: ' + c.name, 'good'); }
+      const gone = c.away > 0, k = b.lost.indexOf(c.name);
+      if (gone && k < 0) { b.lost.push(c.name); add('cross', c.name + ': клиент ушёл', 'bad'); } else if (!gone && k >= 0) b.lost.splice(k, 1);
+    }
+    for (const id of R.awards || []) add('medal', 'Награда «' + AWARDS.find(a => a.id === id).name + '»', 'good');
+    for (const id of R.star || []) add('medal', 'Взята вершина «' + STARS.find(a => a.id === id).name + '»', 'good', 1);
+    if (s.over === 'lose') add('cross', 'Банк закрыл счета', 'bad', 1);
+    if (R.jobs > (b.day ? b.day[1] : 0)) b.day = [D, Math.round(R.jobs)];
+    b.low = Math.min(b.low, Math.round(s.cash));
+    if (R.pay && R.pay.week) { const W = R.pay.week; b.w.push([W.n, s.history[s.history.length - 1], Math.round(s.rep), W.income, W.costs, W.done, W.failed + W.late, s.staff.length]); if (b.w.length > BOOK.WEEKS) b.w.shift(); }
+    // переполнилось — уходит самая старая мелочь, крупное остаётся
+    while (b.e.length > BOOK.MAX) { const i = b.e.findIndex(e => !e.big); b.e.splice(i < 0 ? 0 : i, 1); }
+    b.seen = now;
+  }
+  const sp = n => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
+  // Итоги: ряды для графиков, рекорды и «какая это была фирма» — по цифрам, а не по случаю.
+  function bookView(s) {
+    const b = s.book || bookNew(s), st = s.stats, all = st.done + st.failed + st.late, w = b.w, full = w.filter(x => x[3] != null);
+    const best = full.reduce((a, x) => !a || x[3] - x[4] > a[3] - a[4] ? x : a, null), worst = full.reduce((a, x) => !a || x[3] - x[4] < a[3] - a[4] ? x : a, null);
+    const top = s.staff.slice().sort((a, c) => (c.done || 0) - (a.done || 0))[0];
+    const rec = [];
+    if (b.day) rec.push({ ic: 'money', name: 'Лучший день', text: 'неделя ' + Math.ceil(b.day[0] / 5), n: b.day[1], money: true });
+    if (best && full.length > 1) rec.push({ ic: 'cal', name: 'Лучшая неделя', text: 'неделя ' + best[0], n: best[3] - best[4], money: true }, { ic: 'storm', name: 'Самая дорогая неделя', text: 'неделя ' + worst[0], n: worst[3] - worst[4], money: true });
+    if (top && top.done) rec.push({ ic: 'wrench', name: 'Больше всех заявок', text: top.name, n: top.done, tech: top.id });
+    const traits = [], T = (ic, good, name, text) => traits.push({ ic, good, name, text });
+    if (all >= 20) {
+      const late = st.late / all * 100, fail = st.failed / all * 100, p = x => (x < 1 && x > 0 ? 'меньше 1' : Math.round(x)) + '%';
+      if (late <= 2) T('clock', true, 'Слово держали', st.late ? 'просрочек ' + p(late) : 'ни одной просрочки'); else if (late >= 10) T('clock', false, 'Сроки горели', 'просрочек ' + p(late));
+      if (fail <= 8) T('check', true, 'Чинили с первого раза', 'переделок ' + p(fail)); else if (fail >= 20) T('cross', false, 'Часто переделывали', 'переделок ' + p(fail));
+      if (s.day - b.from >= 40) { if (!b.left && s.staff.length >= 3) T('person', true, 'Люди не уходят', 'за всё время ни одного прощания'); else if (b.left >= 4 && b.left >= b.hired * 0.4) T('person', false, 'Текучка', 'прощаний с людьми: ' + b.left); }
+      if (b.low < 0) T('money', !s.over, s.over === 'lose' ? 'Не хватило запаса' : 'Прошли по краю', 'на счету бывало −$' + sp(Math.abs(b.low))); else if (s.day > 40 && !s.loan && b.low >= 3000) T('money', true, 'С запасом', 'на счету всегда было больше $' + sp(Math.floor(b.low / 1000) * 1000));
+      if (b.loyal.length >= 4) T('heart', true, 'Своих берегут', 'клиентов, ставших постоянными: ' + b.loyal.length);
+    }
+    return { weeks: w.map(x => ({ n: x[0], cash: x[1], rep: x[2], net: x[3] == null ? null : x[3] - x[4], done: x[5], bad: x[6], staff: x[7] })), events: b.e, rec, traits, from: b.from, age: Math.ceil(s.day / 5), done: st.done, earned: Math.round(st.earned || 0), hired: b.hired, left: b.left };
   }
 
   // Один рабочий день; суббота и воскресенье проскакиваются.
@@ -2101,7 +2561,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
       }
       if (p.rest) {
         p.rest = false;
-        p.fatigue = clamp(p.fatigue - 45, 0, 100);
+        p.fatigue = clamp(p.fatigue - comfy(s, 'sofa', 'rest', 45), 0, 100);
         p.morale = clamp(p.morale + 3, 0, 100);
         R.rest.push(p.id);
         continue;
@@ -2121,10 +2581,11 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
       const owner = s.staff.find(p => p.id === t.tech);
       if (owner) owner.queue = owner.queue.filter(x => x !== t.id);
       s.tickets = s.tickets.filter(x => x !== t);
+      if (t.hot) continue;   // горячие заявки судят все вместе, в hotEvening
       const fine = t.contract ? RULES.FINE : 0;
       if (fine) { money(s, -fine, 'fine'); R.fines += fine; }
       s.stats.late++; goalCount(s, 'late', t);
-      const drop = t.contract ? RULES.REP_LATE_CONTRACT : RULES.REP_LATE;
+      const drop = (t.contract ? RULES.REP_LATE_CONTRACT : RULES.REP_LATE) * softK(s);
       s.rep = clamp(s.rep - drop, 0, 100); R.why.late += drop;
       R.late.push({ client: t.client, zone: t.zone, fine });
       note(s, 'Просрочено: ' + t.client + (fine ? ', штраф $' + fine : ', заказ отменён') + '.', 'bad');
@@ -2133,10 +2594,11 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     }
 
     projEvening(s, R);
+    hotEvening(s, R);
 
     if (s.day % 5 === 0) {
       payday(s);
-      for (const p of s.staff) p.fatigue = clamp(p.fatigue - 30, 0, 100);
+      for (const p of s.staff) { p.fatigue = clamp(p.fatigue - 30, 0, 100); p.morale = clamp(p.morale + comfy(s, 'cat', 'mood', 0), 0, 100); }
     }
 
     rivalEvening(s, R);
@@ -2171,13 +2633,15 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     if (!s.goal && !s.goalOffer && s.day >= (s.goalNext || RULES.GOAL_FROM)) s.goalOffer = goalOffer(s);
     projMorning(s, R);
     leadMorning(s, R);
+    hotMorning(s, R);
     if (!s.rival && s.day >= (s.rivalNext || RIVAL.FROM) && !s.over) rivalStart(s, R);
 
     s.lateLog = (s.lateLog || []).concat(R.late.length).slice(-3);   // для утренней подсказки «рук не хватает»
     starEvening(s, R);
     awardEvening(s, R);
-    if (s.cash < RULES.DEBT_LIMIT) { s.over = 'lose'; note(s, 'Банк закрыл счета. Фирма обанкротилась.', 'bad'); }
+    if (s.cash < debtLimit(s)) { s.over = 'lose'; note(s, 'Банк закрыл счета. Фирма обанкротилась.', 'bad'); }
     else if (!s.won && s.cash - s.loan >= RULES.WIN_CASH && s.rep >= RULES.WIN_REP) { s.won = true; note(s, 'Вы — главная сервисная фирма Огайо! Цель достигнута, играть можно дальше.', 'good'); }
+    if (!s.over && s.sprint && s.day > SPRINT.DAYS) { s.over = 'time'; note(s, 'Вызов недели окончен: ' + sprintView(s).score + ' очков.', 'good'); }
     if (s.upgrades.dispatcher && s.autoServ && !s.over) {   // диспетчер сам записывает в сервис самый изношенный фургон — не больше одного в день
       const v = s.fleet.filter(x => !x.shop && x.wear >= VAN.WARN).sort((a, b) => b.wear - a.wear)[0];
       if (v && s.cash >= VAN.SERVICE + VAN.AUTO_KEEP && !vanService(s, v.id)) {
@@ -2188,6 +2652,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     }
     if (s.upgrades.dispatcher) dispatch(s);
     R.fresh = s.tickets.length - had; R.cash1 = s.cash; R.rep1 = s.rep; R.won = !!s.won && !R.wonBefore;
+    bookEvening(s, R);
   }
 
   // Перемотка при диспетчере: дни идут подряд до пятницы включительно и встают раньше, если нужно решение хозяина.
@@ -2211,6 +2676,9 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
       else if (short.length) stop('Не хватает детали: ' + lowName(short[0].part) + ' — заказ не успеет к сроку', true);
       else if (R.leadLost) stop('Новый клиент ушёл после просрочки', true);
       else if (R.projEnd) stop(R.projEnd.ok ? 'Большой заказ сдан' : 'Большой заказ сорван', !R.projEnd.ok);
+      else if (R.hotCame) stop(hotOf(s.hot).title + ': пришли горячие заявки');
+      else if (R.hotNew) stop('Город предупреждает о горячих днях — нужен ваш ответ');
+      else if (R.hotEnd) stop(R.hotEnd.title + ': сделано ' + R.hotEnd.ok + ' из ' + R.hotEnd.n, R.hotEnd.bad);
       else if (R.rival) stop('В район ' + ZONES[R.rival].name + ' пришёл конкурент — решите, чем ответить');
       else if (R.perk) stop('Мастер дорос до специалиста — выберите специализацию');
       else if (s.goalOffer && !offered) stop('Пора выбрать цель на месяц');
@@ -2223,10 +2691,10 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
   }
 
   const api = {
-    VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, LEAD, clientOn, liveClients, leadView, leadTake, leadDecline, ZONES, COURSES, OFFICES, UPGRADES, CONTRACTS, VAN_PRICE,
-    newGame, nextDay, assign, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
+    VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, LEAD, clientOn, liveClients, leadView, leadTake, leadDecline, ZONES, COURSES, OFFICES, UPGRADES, COMFORT, comfortBuy, comfortView, courseCost, CONTRACTS, VAN_PRICE,
+    newGame, nextDay, bookView, assign, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
-    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, vanInfo, bossOptions, bossDo, DIAG, diagView, diagProbe, diagName, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, keepMissing, partsFix, partsFixDo, AWARDS, awardView, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, isLoyal, trustAdd, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, STAR, STARS, starView, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
+    HOT, HOTS, hotTake, hotSkip, hotBuy, hotView, spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, vanInfo, bossOptions, bossDo, STARTS, SPRINT, sprintView, debtLimit, BENCH, benchLots, benchBlock, benchBuy, benchView, benchProbe, benchSwap, benchOut, DIAG, diagView, diagProbe, diagName, TALK, talkView, talkSay, talkEnd, knowOf, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, keepMissing, partsFix, partsFixDo, AWARDS, awardView, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, isLoyal, trustAdd, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, STAR, STARS, starView, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
   };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Game = api;

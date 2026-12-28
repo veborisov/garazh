@@ -76,6 +76,10 @@
     gps: 'r3066 r2184 r4642 r5822 w5222 G3b6',
     pin: 'b3066 b2184 b4642 b5822 w5222 G3b6',
     loan: 'n03c6 N03c N08c w5522 N24 N94 N27 N97',
+    book: 't02c9 w1257 w6257 g5227 G243 G263 G743 G763 r9214',
+    coffee: 'd2182 d23a6 k3341 r7311 k3543 W5521 w5622 n5721 K2981 g2a81',
+    sofa: 'P13a4 p15a4 P0525 Pa525 k1a11 kaa11 M3432 M6432 y4422',
+    cat: 'o2211 o7211 o2363 k3411 k6411 r5521 o3654 w4633 o8713 o9522 t2a81',
     cal: 'w12a9 r12a2 k3112 k8112 G362 G762 G382 G782',
     info: 'b316a b13a6 b2288 w532 w5524',
     plus: 'n5228 n2582',
@@ -717,7 +721,7 @@
   function drawBase(ctx, L, s, f, vansOut) {
     const lv = s.office, R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
     const wall = ['#5e3a30', '#3e5468', '#2c4763'][lv], floor = ['#4a4f57', '#6e5236', '#8795a3'][lv];
-    const y0 = L.mapH;
+    const y0 = L.mapH, has = s.comfort || {};
     // крыша
     R(0, y0, L.W, L.roof, '#0b0f14');
     if (lv === 0) { R(0, y0 + 4, L.W, 5, '#6c7683'); for (let x = 0; x < L.W; x += 4) R(x, y0 + 4, 1, 5, '#515a66'); R(0, y0 + 3, L.W, 1, '#8b9bab'); }
@@ -741,22 +745,45 @@
         if (!bg) { R(r.x + 3, r.y + 9, r.w - 7, fy - r.y - 9, '#232c38');
         for (let yy = r.y + 9; yy < fy; yy += 3) R(r.x + 3, yy, r.w - 7, 1, '#2f3a48'); }
         const home = Math.max(0, s.vans - vansOut), fit = Math.max(1, Math.floor((r.w - 14) / 23));
-        for (let i = 0; i < Math.min(home, fit); i++) put(ctx, SPR.van, r.x + 2 + i * 23, fy - 12);
+        if (has.tools) {   // щит с инструментом на стене
+          const tx = r.x + 4, ty = r.y + 12 - 1;
+          R(tx, ty, 20, 6, '#a8794a'); R(tx, ty, 20, 1, '#c79a66'); R(tx, ty + 5, 20, 1, '#7a5530');
+          R(tx + 2, ty + 1, 1, 4, PAL.w); R(tx + 1, ty + 1, 3, 1, PAL.w); R(tx + 6, ty + 1, 1, 2, PAL.r); R(tx + 6, ty + 3, 1, 2, PAL.g); R(tx + 9, ty + 1, 1, 2, PAL.y); R(tx + 9, ty + 3, 1, 2, PAL.g); R(tx + 12, ty + 1, 3, 2, PAL.W); R(tx + 13, ty + 3, 1, 2, PAL.t); R(tx + 17, ty + 1, 1, 4, PAL.b);
+        }
+        const up = has.lift ? 4 : 0;
+        for (let i = 0; i < Math.min(home, fit); i++) put(ctx, SPR.van, r.x + 2 + i * 23, fy - 12 - (i ? 0 : up));
+        if (has.lift) {   // подъёмник: две стойки, лапы держат первый фургон
+          for (const x of [r.x + 1, r.x + 24]) { R(x, fy - 15, 2, 15, '#d9a21b'); R(x, fy - 15, 1, 15, PAL.y); R(x - (x > r.x + 2 ? 0 : 1), fy - 1, 3, 1, PAL.K); }
+          R(r.x + 3, fy - up, 21, 1, PAL.d); R(r.x + 3, fy - up - 1, 21, 1, PAL.g);
+        }
         // Изношенный фургон дымит, записанный в сервис стоит на домкрате с жёлтым конусом.
         const fl = (s.fleet || []).filter(v => !v.shop), worn = fl.some(v => v.wear >= G.VAN.WARN), shop = (s.fleet || []).some(v => v.shop);
-        if (worn && home > 0) { const sx = r.x + 3; for (let j = 0; j < 3; j++) { const k = (f + j * 3) % 9; R(sx + (k >> 1) + (j & 1), fy - 13 - k, k > 5 ? 3 : 2, 2, k > 5 ? '#9aa4ad77' : '#b8c1c9'); } }
+        if (worn && home > 0) { const sx = r.x + 3; for (let j = 0; j < 3; j++) { const k = (f + j * 3) % 9; R(sx + (k >> 1) + (j & 1), fy - 13 - k - up, k > 5 ? 3 : 2, 2, k > 5 ? '#9aa4ad77' : '#b8c1c9'); } }
         if (shop && home > 0) { const sx = r.x + 2 + (Math.min(home, fit) - 1) * 23; R(sx + 19, fy - 3, 3, 3, PAL.y); R(sx + 20, fy - 5, 1, 2, PAL.y); R(sx + 18, fy - 1, 5, 1, PAL.K); }
         if (s.upgrades.gps) { R(r.x + r.w - 9, r.y + 2, 6, 5, PAL.K); R(r.x + r.w - 8, r.y + 3, 4, 3, PAL.n); R(r.x + r.w - 7 + f % 3, r.y + 4, 1, 1, PAL.r); }
       } else if (k === 'crew') {
-        R(r.x + 2, fy - 9, 20, 3, PAL.P); R(r.x + 2, fy - 6, 20, 5, PAL.p); R(r.x + 2, fy - 1, 2, 1, PAL.K); R(r.x + 20, fy - 1, 2, 1, PAL.K);
+        if (has.sofa) {   // большой диван с подушками и телевизор
+          R(r.x + 2, fy - 11, 25, 5, '#3f8f86'); R(r.x + 2, fy - 11, 25, 1, '#5fb3a8'); R(r.x + 2, fy - 6, 25, 5, '#2f6f68'); R(r.x + 1, fy - 8, 3, 7, '#4a9d93'); R(r.x + 25, fy - 8, 3, 7, '#4a9d93'); R(r.x + 14, fy - 10, 1, 8, '#275b55'); R(r.x + 19, fy - 9, 4, 3, PAL.y); R(r.x + 2, fy - 1, 2, 1, PAL.K); R(r.x + 25, fy - 1, 2, 1, PAL.K);
+          const tv = [PAL.c, PAL.n, PAL.b, PAL.y][(f >> 2) % 4], tx = r.x + r.w - 13, ty = r.y + 5; R(tx, ty, 11, 8, PAL.K); R(tx + 1, ty + 1, 9, 6, '#1d2f45'); R(tx + 1, ty + 4, 9, 3, PAL.M); R(tx + 1 + f % 6, ty + 2, 3, 2, tv); R(tx + 7, ty + 3, 2, 2, PAL.w);
+        } else { R(r.x + 2, fy - 9, 20, 3, PAL.P); R(r.x + 2, fy - 6, 20, 5, PAL.p); R(r.x + 2, fy - 1, 2, 1, PAL.K); R(r.x + 20, fy - 1, 2, 1, PAL.K); }
         R(r.x + r.w - 9, fy - 12, 6, 12, PAL.d); R(r.x + r.w - 8, fy - 10, 4, 3, PAL.K); R(r.x + r.w - 7, fy - 5, 2, 3, PAL.w); R(r.x + r.w - 8, fy - 11, 1, 1, f % 2 ? PAL.r : PAL.R);
-        if (!bg) { R(cx - 3, r.y + 5, 9, 7, PAL.e); R(cx - 2, r.y + 6, 3, 2, PAL.r); R(cx - 2, r.y + 9, 7, 1, PAL.G); }
+        if (has.coffee) {   // столик с кофемашиной, из чашки идёт пар
+          const x = r.x + r.w - 18; R(x - 1, fy - 5, 9, 1, PAL.t); R(x, fy - 4, 1, 4, PAL.T); R(x + 6, fy - 4, 1, 4, PAL.T);
+          R(x, fy - 12, 6, 7, PAL.d); R(x, fy - 12, 6, 1, PAL.g); R(x + 1, fy - 9, 4, 3, PAL.K); R(x + 2, fy - 7, 2, 1, PAL.w); R(x + 4, fy - 11, 1, 1, f % 6 < 3 ? PAL.r : PAL.n);
+          if (f % 4 < 3) R(x + 2 + (f & 1), fy - 9 - (f % 3 ? 0 : 1), 1, 1, '#ffffffaa');
+        }
+        if (!bg && !has.sofa) { R(cx - 3, r.y + 5, 9, 7, PAL.e); R(cx - 2, r.y + 6, 3, 2, PAL.r); R(cx - 2, r.y + 9, 7, 1, PAL.G); }
         // Награды фирмы: таблички над диваном (до восьми), с двенадцати — кубок на автомате.
         const aw = Object.keys(s.awards || {}).length;
         for (let i = 0; i < Math.min(aw, 8); i++) { const ax = r.x + 3 + (i % 4) * 5, ay = fy - 15 - (i / 4 | 0) * 5; R(ax, ay, 4, 4, PAL.Y); R(ax + 1, ay + 1, 2, 2, i % 3 === 2 ? PAL.w : PAL.y); }
         if (aw >= 12) { const tx = r.x + r.w - 8, ty = fy - 17; R(tx, ty, 4, 3, PAL.y); R(tx - 1, ty, 1, 2, PAL.Y); R(tx + 4, ty, 1, 2, PAL.Y); R(tx + 1, ty + 3, 2, 1, PAL.Y); R(tx, ty + 4, 4, 1, PAL.Y); if (f % 6 === 0) R(tx + 1, ty, 1, 1, PAL.w); }
       } else if (k === 'store') {
         const keys = Object.keys(G.PARTS), cols = [PAL.b, PAL.n, PAL.w, PAL.c, PAL.y], cw = Math.floor((r.w - 4) / keys.length);
+        if (has.rack) {   // стеллаж: стойки и полки за коробками
+          R(r.x + 1, fy - 17, r.w - 3, 17, '#1a2430aa');
+          for (let j = 0; j < 3; j++) { R(r.x + 1, fy - 1 - j * 5 - (j ? 0 : 0), r.w - 3, 1, PAL.o); R(r.x + 1, fy - 17, r.w - 3, 1, PAL.o); }
+          for (let i = 0; i <= keys.length; i++) R(Math.min(r.x + r.w - 3, r.x + 1 + i * cw), fy - 17, 1, 17, PAL.b);
+        } else
         R(r.x + 2, fy - 1, r.w - 4, 1, PAL.T);
         keys.forEach((pk, i) => {
           const x = r.x + 3 + i * cw, n = s.parts[pk];
@@ -767,7 +794,7 @@
         });
       } else if (k === 'disp' || k === 'lab') {
         const have = s.upgrades[k === 'disp' ? 'dispatcher' : 'lab'], pj = k === 'lab' && s.project;
-        if (!have && pj) {
+        if (!have && (pj || (k === 'lab' && s.bench))) {
           R(r.x + 3, fy - 8, r.w - 8, 2, PAL.t); R(r.x + 4, fy - 6, 1, 6, PAL.T); R(r.x + r.w - 7, fy - 6, 1, 6, PAL.T);
         } else if (!have) {
           R(r.x, r.y, r.w, r.h, '#131a22');
@@ -784,6 +811,10 @@
           R(cx + 6, fy - 22, 1, 10, PAL.g); R(cx + 2, fy - 22, 5, 1, PAL.g); R(cx + 1, fy - 21, 3, 2, PAL.y);
           if (f % 3 === 0) { R(r.x + 16, fy - 12, 1, 1, PAL.y); R(r.x + 18, fy - 14, 1, 1, PAL.w); }
         }
+        if (k === 'lab' && s.bench && !pj) {   // аппарат на верстаке: искрит, пока чинят
+          put(ctx, s.bench.id === 'pos' ? ICONS.pos : ICONS.atm, r.x + 6, fy - 20);
+          if (s.bench.lo >= s.bench.nodes.length) R(r.x + 18, fy - 12, 2, 2, PAL.n); else if (f % 4 === 0) { R(r.x + 18, fy - 13, 1, 1, PAL.y); R(r.x + 20, fy - 15, 1, 1, PAL.w); }
+        }
         if (pj) {   // партия техники: коробки у стены, сделанные — с зелёной меткой
           const n = 6, done = Math.round((1 - s.project.left / s.project.hours) * n), bx = r.x + r.w - 21;
           for (let i = 0; i < n; i++) { const x = bx + (i % 3) * 6, y = fy - 5 - (i / 3 | 0) * 5; R(x, y, 5, 4, '#b98a52'); R(x, y, 5, 1, '#d9ad72'); R(x + 2, y, 1, 4, '#8a6238'); if (i < done) R(x + 3, y + 2, 2, 2, PAL.n); }
@@ -792,10 +823,78 @@
         }
       } else if (k === 'class') {
         R(cx - 12, r.y + 4, 24, 12, PAL.T); R(cx - 11, r.y + 5, 22, 10, PAL.M); R(cx - 8, r.y + 7, 9, 1, PAL.w); R(cx - 8, r.y + 10, 14, 1, PAL.W); R(cx - 8, r.y + 12, 6, 1, PAL.W);
+        if (has.screen) {   // проектор под потолком и светлый экран со схемой
+          R(cx - 14, r.y + 3, 28, 14, PAL.K); R(cx - 13, r.y + 4, 26, 12, '#eaf4ff'); R(cx - 11, r.y + 6, 7, 8, PAL.b); R(cx - 10, r.y + 7, 5, 3, PAL.c); R(cx - 10, r.y + 12, 5, 1, PAL.K);
+          for (let i = 0; i < 3; i++) R(cx - 2, r.y + 6 + i * 3, i === (f >> 2) % 3 ? 13 : 9, 2, i === (f >> 2) % 3 ? PAL.o : PAL.g);
+          const px = r.x + r.w - 10; R(px, fy - 8, 7, 3, PAL.w); R(px, fy - 7, 1, 1, PAL.c); R(px + 2, fy - 5, 1, 5, PAL.d); R(px + 4, fy - 5, 1, 5, PAL.d);
+        }
       }
       R(r.x + r.w - 1, r.y, 1, r.h, '#0b0f14');
     });
     R(0, L.rooms.disp.y, L.W, 1, '#0b0f14'); R(0, L.H - 2, L.W, 2, '#0b0f14');
+  }
+
+  // Кот Вольт: спит на диване, обходит комнату, умывается и возвращается.
+  function drawCat(ctx, x, y, pose, f, flip) {
+    const R = (a, b, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(flip ? x + 9 - a - w : x + a, y + b, w, h); }, o = '#e08a35', d = '#b5641c';
+    if (pose === 'sleep') { R(1, 3, 7, 3, o); R(2, 2, 5, 1, o); R(3, 3, 1, 2, d); R(5, 3, 1, 2, d); R(0, 5, 3, 1, d); if (f % 8 < 5) { R(8, -(f % 8 >> 1), 2, 1, PAL.w); } return; }
+    if (pose === 'sit') { R(2, 2, 4, 4, o); R(4, 0, 4, 3, o); R(4, -1, 1, 1, d); R(7, -1, 1, 1, d); R(7, 1, 1, 1, PAL.K); R(3, 4, 1, 2, d); R(5, 3, 1, 3, PAL.w); R(0, f % 6 < 3 ? 4 : 5, 2, 1, d); return; }
+    R(1, 2, 6, 2, o); R(3, 2, 1, 1, d); R(5, 2, 1, 1, d); R(6, 0, 3, 3, o); R(6, -1, 1, 1, d); R(8, -1, 1, 1, d); R(8, 1, 1, 1, PAL.K); R(0, 0, 1, 3, d);
+    const s = f & 1; R(1 + s, 4, 1, 2, d); R(3 - s, 4, 1, 2, o); R(5 + s, 4, 1, 2, d); R(7 - s, 4, 1, 2, o);
+  }
+  function catIn(ctx, r, f, fy, soft) {
+    const far = r.w - 12, k = f % 120;
+    if (k < 50) return drawCat(ctx, r.x + 15, fy - (soft ? 12 : 11) - 4 + (soft ? 0 : 1), 'sleep', f);
+    if (k < 70) return drawCat(ctx, r.x + 6 + Math.round((far - 6) * (k - 50) / 20), fy - 2, 'walk', f);
+    if (k < 100) return drawCat(ctx, r.x + far, fy - 2, 'sit', f, true);
+    drawCat(ctx, r.x + 6 + Math.round((far - 6) * (120 - k) / 20), fy - 2, 'walk', f, true);
+  }
+
+  // Одна комната крупно — для её листа.
+  function drawRoom(ctx, L, s, f, key) {
+    const r = L.rooms[key];
+    ctx.imageSmoothingEnabled = false;
+    ctx.save(); ctx.translate(-r.x, -r.y); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
+    drawBase(ctx, L, s, f, 0);
+    place(L, s).filter(w => w.where === key).forEach(w => drawFigure(ctx, w.p, w.x, w.y, { f: f + w.p.id, pose: w.pose }));
+    if (key === 'crew' && s.comfort && s.comfort.cat) catIn(ctx, r, f, r.y + r.h - 5, s.comfort.sofa);
+    ctx.restore();
+  }
+
+  // Мастерская в Акроне изнутри: свои люди, их фургоны, доска с заявками города.
+  const AKR = { W: 168, H: 66 };
+  function drawBranch(ctx, s, f) {
+    const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }, W = AKR.W, fy = 48, there = s.staff.filter(p => p.at), on = there.length > 0;
+    ctx.imageSmoothingEnabled = false;
+    R(0, 0, W, AKR.H, '#7a4234');
+    for (let y = 0; y < fy; y += 4) { R(0, y + 3, W, 1, '#5f3127'); for (let x = (y / 4 & 1) * 4; x < W; x += 8) R(x, y, 1, 3, '#683629'); }
+    R(0, 0, W, 5, '#3a2320'); for (let x = 6; x < W; x += 28) R(x, 0, 3, 5, '#52332c');
+    R(0, fy, W, AKR.H - fy, '#5b626c'); R(0, fy, W, 1, '#3c424a'); for (let x = 0; x < W; x += 21) R(x, fy + 1, 1, AKR.H - fy, '#4d545e');
+    // окно на улицу: погода и время года
+    const wx = s.wx || 'clear', winter = G.seasonOf(s.day).id === 'winter', sky = wx === 'clear' ? '#7ec3ee' : '#7f8fa3';
+    R(66, 10, 34, 19, PAL.K); R(67, 11, 32, 17, sky);
+    R(67, 22, 32, 6, winter ? '#dfe8f0' : '#5d9a4f'); R(70, 16, 6, 8, '#56687a'); R(71, 18, 1, 1, PAL.y); R(73, 20, 1, 1, PAL.y); R(79, 13, 7, 11, '#6d5a7d'); R(81, 15, 1, 1, PAL.y); R(83, 18, 1, 1, PAL.y); R(90, 18, 6, 6, '#8a4a28');
+    if (wx === 'clear') R(93, 12, 3, 3, PAL.y); else for (let i = 0; i < 9; i++) { const q = (i * 7 + f * (wx === 'snow' ? 1 : 3)) % 16; R(68 + (i * 11) % 30, 11 + q, 1, wx === 'snow' ? 1 : 2, PAL.w); }
+    R(82, 11, 1, 17, PAL.K); R(67, 19, 32, 1, PAL.K); R(65, 29, 36, 2, '#c9b28a');
+    // ворота и два места под фургоны
+    R(3, 12, 58, fy - 12, '#232c38'); for (let y = 14; y < fy; y += 4) R(3, y, 58, 1, '#2f3a48'); R(2, 11, 60, 2, PAL.y); for (let x = 3; x < 60; x += 6) R(x, 11, 3, 2, PAL.K);
+    const vans = there.filter(p => G.hasVan(s, p)), away = p => p.queue.length > 0 || !!p.pm;
+    for (let i = 0; i < 4; i++) {
+      const x = 7 + (i & 1) * 28, y = i < 2 ? fy - 12 : fy + 4, p = vans[i];
+      if (i < 2 && !(p && !away(p))) { for (let j = 0; j < 21; j += 4) R(x + j, fy - 1, 2, 1, PAL.y); }
+      if (p && !away(p)) { R(x + 1, y + 11, 20, 1, '#00000055'); put(ctx, SPR.van, x, y); R(x + 8, y - 1, 5, 1, look(p).shirt[0]); }
+    }
+    // доска заявок
+    R(106, 9, 26, 21, '#6b4a2b'); R(107, 10, 24, 19, '#c89a5e');
+    const tk = s.tickets.filter(t => t.zone === 'akron').sort((a, b) => a.due - b.due);
+    tk.slice(0, 8).forEach((t, i) => { const x = 109 + (i % 4) * 5, y = 12 + (i >> 2) * 8; R(x, y, 4, 6, t.tech ? '#c9efcf' : PAL.w); R(x + 1, y + 2, 2, 1, PAL.g); R(x + 1, y + 4, 2, 1, PAL.g); R(x + 1, y - 1, 1, 1, t.tech ? PAL.n : t.due <= s.day ? PAL.r : PAL.y); });
+    // верстак, стеллаж, часы
+    R(104, fy - 9, 32, 2, PAL.t); R(105, fy - 7, 1, 7, PAL.T); R(134, fy - 7, 1, 7, PAL.T); R(110, fy - 4, 20, 1, PAL.T); put(ctx, ICONS.pos, 121, fy - 20); R(107, fy - 11, 6, 2, PAL.r); R(108, fy - 12, 4, 1, PAL.g);
+    R(142, 14, 23, fy - 14, '#33251f'); for (let i = 0; i < 3; i++) { R(141, 24 + i * 11, 25, 1, PAL.o); for (let j = 0; j < 3; j++) if ((i * 3 + j) % 5 !== 3) { R(143 + j * 7, 19 + i * 11, 6, 5, ['#b98a52', PAL.b, PAL.g][(i + j) % 3]); R(143 + j * 7, 19 + i * 11, 6, 1, '#ffffff44'); } } R(141, 13, 1, fy - 13, PAL.b); R(165, 13, 1, fy - 13, PAL.b);
+    // лампы
+    for (const x of [30, 118]) { R(x, 0, 1, 6, PAL.K); R(x - 4, 6, 9, 2, PAL.d); if (on) { R(x - 3, 8, 7, 1, PAL.y); ctx.fillStyle = 'rgba(255,226,140,.07)'; ctx.beginPath(); ctx.moveTo(x - 4, 9); ctx.lineTo(x + 5, 9); ctx.lineTo(x + 24, fy); ctx.lineTo(x - 23, fy); ctx.fill(); } }
+    there.filter(p => !away(p)).forEach((p, i) => { const x = [66, 80, 94, 108][i % 4], y = fy - 11 + (i & 1) * 3; R(x + 1, y + 14, 8, 1, '#00000044'); drawFigure(ctx, p, x, y, { f: f + p.id, pose: 'stand' }); });
+    if (!on) R(0, 0, W, AKR.H, 'rgba(8,12,24,.55)');
   }
 
   // Маршруты фургонов по отчёту дня. snap — состояние до расчёта (люди, фургоны), rep — s.report.
@@ -989,7 +1088,8 @@
     if (anim) drawLight(ctx, L, anim.u, s);
     drawBase(ctx, L, s, f, anim && anim.u < 1 ? anim.vans.length : 0);
     ppl.filter(w => w.where !== 'map').forEach(fig);
+    if (s.comfort && s.comfort.cat) { const r = L.rooms.crew; catIn(ctx, r, f, r.y + r.h - 5, s.comfort.sofa); }
   }
 
-  root.Gfx = { PAL, ICONS, SPR, ROOMS, icon, iconURL, installCSS, look, mood, portrait, portraitURL, drawFigure, layout, place, drawScene, makeAnim, put, text };
+  root.Gfx = { PAL, ICONS, SPR, ROOMS, icon, iconURL, installCSS, look, mood, portrait, portraitURL, drawFigure, layout, place, drawScene, drawRoom, drawBranch, AKR, makeAnim, put, text };
 })(this);
