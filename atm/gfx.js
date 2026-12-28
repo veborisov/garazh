@@ -934,6 +934,15 @@
     }
   }
 
+  // Пока игрок разбирает заявки, город приглушён, а здания с заявками остаются яркими: метки не теряются в пестроте.
+  function mute(ctx, L, s) {
+    ctx.fillStyle = 'rgba(14,20,36,.28)'; ctx.fillRect(0, 0, L.W, L.mapH);
+    for (const t of [...s.tickets].sort((a, b) => L.pos(a).y - L.pos(b).y)) {
+      const c = G.CLIENTS.find(c => c.name === t.client), q = L.pos(t);
+      putO(ctx, SPR[c ? c.kind : CONTRACT_KIND[t.contract] || 'factory'], q.x - 6, q.y - 14);
+    }
+  }
+
   function drawScene(ctx, L, s, f, anim) {
     ctx.imageSmoothingEnabled = false;
     const season = G.seasonOf(s.day).id, gr = ground(L, season), C = city(L);
@@ -969,6 +978,7 @@
       if (x.away) { ctx.fillStyle = PAL.w; for (let i = 0; i < 5; i++) { ctx.fillRect(hx + i, hy + i, 1, 1); ctx.fillRect(hx + 4 - i, hy + i, 1, 1); } }
       else { ctx.fillStyle = PAL.r; ctx.fillRect(hx, hy, 2, 3); ctx.fillRect(hx + 3, hy, 2, 3); ctx.fillRect(hx + 1, hy + 1, 3, 3); ctx.fillRect(hx + 2, hy + 4, 1, 1); ctx.fillStyle = PAL.w; ctx.fillRect(hx, hy, 1, 1); }
     }
+    if (!anim && s.tickets.length) mute(ctx, L, s);
     const hq = SPR['hq' + s.office], hw = s.office === 2 ? 18 : 14;
     putO(ctx, hq, L.hq.x - (hw >> 1), L.hq.y - 14);   // жёлтая черта у ворот базы уже на земле (ground)
     const busy = anim ? anim.vans.map(v => v.p.id) : [];

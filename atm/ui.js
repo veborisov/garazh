@@ -248,7 +248,7 @@
       const devs = new Set(c.list.map(t => t.dev));
       const x = Math.max(0, Math.min(L.W * k - 38, c.x * k - 19)), y = Math.max(0, (c.y - 14) * k - 38);
       mrects.push([x - 8, y - 8, x + 46, y + 46]);
-      return `<button class="mark${left <= 0 ? ' hot' : left === 1 ? ' soon' : ''}${free ? '' : ' done'}" style="left:${x}px;top:${y}px" data-act="mark" data-id="${c.list.map(t => t.id).join(',')}" title="${esc(c.list[0].client)}">
+      return `<button class="mark${left <= 0 ? ' hot' : left === 1 ? ' soon' : ''}${free ? '' : ' done'}" style="left:${x}px;top:${y}px;--tx:${Math.max(12, Math.min(26, Math.round(c.x * k - x))) - 3}px" data-act="mark" data-id="${c.list.map(t => t.id).join(',')}" title="${esc(c.list[0].client)}">
         ${ic(devs.size > 1 ? 'ticket' : devIcon(c.list[0]))}${c.list.length > 1 ? `<em>${c.list.length}</em>` : ''}<u>${left <= 0 ? '!' : left + 1}</u>${free ? '' : '<s></s>'}</button>`;
     }).join('');
     const lrects = s.branch || s.branchTold ? [[(L.br.x - 8) * k, (L.br.y - 16) * k, (L.br.x + 8) * k, (L.br.y + 3) * k]] : [];   // подписи районов не ложатся и друг на друга
@@ -289,7 +289,7 @@
       <div class="scene" style="width:${L.W * k}px;height:${L.H * k}px"><canvas id="scene" width="${L.W}" height="${L.H}"></canvas>
         <span class="lake" style="top:${3 * k}px">озеро Эри</span>${zones}${rooms}
         <span class="sign" style="top:${L.mapH * k}px;height:${L.roof * k}px">${esc(G.OFFICES[s.office].name)}</span>${who}${marks}${leadMark}</div>
-      <p class="dim center">Метки — заявки: цифра — сколько дней осталось, зелёная точка — мастер назначен. Касайтесь меток, людей и комнат.</p>`;
+      <p class="dim center">Метки — заявки: цифра слева — сколько дней осталось. Красная — срок сегодня, жёлтая — завтра, зелёная — мастер назначен. Касайтесь меток, людей и комнат.</p>`;
   }
   const goalNum = g => g.money ? usd(g.n) + ' из ' + usd(g.need) : g.n + ' из ' + g.need;
   const chipText = p => p.text.length > 34 ? p.text.slice(0, 33) + '…' : p.text;
