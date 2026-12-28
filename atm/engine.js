@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.42';
+  const VERSION = '0.43';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -1872,6 +1872,9 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     const gv = goalView(s);
     if (gv.offer) out.push({ k: 'goal', ic: 'medal', text: 'Цель на месяц: выбрать одну из трёх', tab: 'goal' });
     else if (gv.goal) out.push({ k: 'goal', ic: 'medal', text: 'Цель месяца: ' + (gv.goal.money ? '$' + gv.goal.n + ' из $' + gv.goal.need : gv.goal.n + ' из ' + gv.goal.need) + ', осталось ' + gv.goal.left + ' дн.', tab: 'goal' });
+    // поздняя игра: по понедельникам и когда вершина близко — какая из трёх дорог ближе всего
+    if (s.stars) { const sv = starView(s), next = sv.list.filter(x => !x.day).sort((a, b) => b.pct - a.pct)[0];
+      if (next && (s.day % 5 === 1 || next.pct >= 80)) out.push({ k: 'star', ic: 'medal', tab: 'firm', text: (sv.got ? 'До легенды Огайо: вершина' : 'Ближе всех вершина') + ' «' + next.name + '» — ' + next.pct + '%' + (sv.repOk ? '' : '. Репутация ' + sv.rep + ', нужна ' + sv.repNeed) }); }
     const pv = projView(s);
     if (pv.offer) out.push({ k: 'proj', ic: 'wrench', text: 'Предлагают большой заказ на ' + pv.offer.hours + ' ч за $' + pv.offer.pay + ' — ответить за ' + pv.offer.wait + ' дн.', tab: 'proj' });
     else if (pv.project && pv.ok) out.push({ k: 'proj', ic: 'wrench', text: 'Большой заказ: осталось ' + pv.left + ' ч, ' + pv.daysLeft + ' дн. — успеваете', tab: 'proj' });

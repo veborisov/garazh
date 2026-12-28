@@ -872,7 +872,7 @@ ${chart}
     sheet = null;
     const done = () => {
       const R = s.report || {};
-      sndSet(s.over ? 'lose' : R.won || R.awards || R.star || R.starsOpen ? 'win' : s.event ? 'event' : R.pay ? 'week' : null);
+      sndSet(s.over ? 'lose' : R.star || R.starsOpen ? 'peak' : R.won || R.awards ? 'win' : s.event ? 'event' : R.pay ? 'week' : null);
       // Тихий день обходится без окна итога: он одной строкой стоит в утренней сводке.
       if (G.quietDay(s) && !s.tut) { tab = 'map'; open({ kind: 'morning' }); } else open({ kind: 'summary', modal: true });
       tutEvent('day'); save(); render();
@@ -958,7 +958,7 @@ ${chart}
     else if (name === 'mline') {
       const l = G.morning(s)[n];
       if (!l) sheet = null; else if (l.k === 'boss') open({ kind: 'boss' }); else if (l.k === 'goal') open({ kind: 'goal' }); else if (l.k === 'rival') open({ kind: 'rival' }); else if (l.k === 'lead') open({ kind: 'lead' }); else if (l.k === 'branch') open({ kind: 'branch' }); else if (l.k === 'perk') open({ kind: 'perk', id: l.tech }); else if (l.k === 'proj') open({ kind: 'proj' }); else if (l.k === 'wx') open({ kind: 'info', id: 'wx' }); else if (l.tab === 'vans') open({ kind: 'info', id: 'vans' }); else if (l.tab === 'cash') open({ kind: 'info', id: 'cash' });
-      else if (['fresh', 'parts', 'payday', 'due', 'nobody', 'part', 'hands'].includes(l.k)) { tab = l.tab; sheet = null; scrollTo(0, 0); }
+      else if (['fresh', 'parts', 'payday', 'due', 'nobody', 'part', 'hands', 'star'].includes(l.k)) { tab = l.tab; sheet = null; scrollTo(0, 0); }
       else open({ kind: 'prob', p: l });
     }
     else if (name === 'bossdo') { const err = G.bossDo(s, id); if (err) toast(err); else { toast('Решено: ' + s.boss.title.toLowerCase(), 'good'); sheet = null; } }
