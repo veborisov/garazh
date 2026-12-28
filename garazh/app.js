@@ -40,7 +40,12 @@ function status(rule, log, curKm, now) {
       parts.push(left > 0 ? 'через ' + nf(left) + ' км' : left === 0 ? 'пробег подошёл' : 'пробег превышен на ' + nf(-left) + ' км');
     }
   }
-  if (rule.months) {
+  if (rule.until) { // срок с точной датой окончания: полис, техосмотр
+    nextDate = rule.until;
+    const left = days(now, nextDate);
+    raise(left <= 0 ? 'bad' : left <= 30 ? 'soon' : 'ok');
+    parts.push((left < 0 ? 'срок прошёл ' : left === 0 ? 'срок сегодня, ' : 'действует до ') + ru(nextDate));
+  } else if (rule.months) {
     if (!last.date) need.push('дата прошлого раза');
     else {
       nextDate = addMonths(last.date, rule.months);
@@ -98,7 +103,7 @@ function kmCost(log, curKm, now) {
 }
 
 /* ---------- хранение ---------- */
-const empty = () => ({ car: { name: '', km: null }, rules: [], log: [], hood: { img: '', marks: [] }, backup: { date: '', dirty: false, snooze: '' } });
+const empty = () => ({ others: [], pos: 0, car: { name: '', km: null }, rules: [], log: [], hood: { img: '', marks: [] }, backup: { date: '', dirty: false, snooze: '' } });
 const dec = v => (v === '' || v === null || v === undefined || typeof v === 'boolean' || !Number.isFinite(+v) || +v <= 0) ? null : Math.round(+v * 100) / 100;
 const obj = a => (Array.isArray(a) ? a : []).filter(v => v && typeof v === 'object');
 const num = v => (v === '' || v === null || v === undefined || !Number.isFinite(+v) || +v < 0) ? null : Math.round(+v);
@@ -106,11 +111,14 @@ const date = v => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) 
 const str = (v, n = 200) => typeof v === 'string' ? v.slice(0, n) : '';
 const img = v => typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : '';
 /* копия из файла — чужие данные: берём только известные поля нужного вида */
-function clean(x) {
+function clean(x, nested) {
   if (!x || typeof x !== 'object' || !Array.isArray(x.rules) || !Array.isArray(x.log)) throw new Error('не та копия');
+  /* others — остальные машины, pos — место открытой в общем списке; сама открытая лежит сверху, как в старых копиях */
+  const others = nested ? [] : obj(x.others).filter(c => Array.isArray(c.rules) && Array.isArray(c.log)).map(c => pick(clean(c, true)));
   return {
+    others, pos: Math.min(others.length, num(x.pos) || 0),
     car: { name: str(x.car?.name, 60), km: num(x.car?.km) },
-    rules: obj(x.rules).map(r => ({ id: str(r.id, 30) || uid(), name: str(r.name, 80), km: num(r.km), months: num(r.months), lastKm: num(r.lastKm), lastDate: date(r.lastDate) })),
+    rules: obj(x.rules).map(r => ({ id: str(r.id, 30) || uid(), name: str(r.name, 80), km: num(r.km), months: num(r.months), lastKm: num(r.lastKm), lastDate: date(r.lastDate), until: date(r.until) })),
     log: obj(x.log).map(e => {
       const liters = dec(e.liters); // литры есть только у заправок; у записей старого формата их нет
       return { id: str(e.id, 30) || uid(), date: date(e.date) || today(), km: num(e.km), what: str(e.what, 120), cost: num(e.cost), note: str(e.note, 500), rule: str(e.rule, 30), photo: img(e.photo),
@@ -121,6 +129,9 @@ function clean(x) {
     backup: { date: date(x.backup?.date), dirty: x.backup?.dirty !== false, snooze: date(x.backup?.snooze) }
   };
 }
+const pick = c => ({ car: c.car, rules: c.rules, log: c.log, hood: c.hood });
+const garage = () => { const all = [...S.others]; all.splice(S.pos, 0, pick(S)); return all; };
+function openCar(all, i) { Object.assign(S, all[i], { pos: i, others: all.filter((_, k) => k !== i) }); filter = 'all'; }
 let db, S = empty();
 function open() {
   return new Promise((res, rej) => {
@@ -163,7 +174,15 @@ async function shrink(file, side) {
 
 /* ---------- экран ---------- */
 function render() {
+  const all = garage();
   $('carTitle').textContent = S.car.name || 'Моя машина';
+  $('cars').hidden = all.length < 2;
+  $('cars').innerHTML = all.map((c, i) => {
+    const due = c.rules.some(r => status(r, c.log, c.car.km, today()).level === 'bad');
+    return `<button data-car="${i}" aria-pressed="${i === S.pos}">${esc(c.car.name || 'Машина ' + (i + 1))}${due ? ' · пора' : ''}</button>`;
+  }).join('');
+  $('dropCar').hidden = all.length < 2;
+  $('logTitle').textContent = all.length > 1 ? 'Журнал: ' + (S.car.name || 'Машина ' + (S.pos + 1)) : 'Журнал';
   if (document.activeElement !== $('carName')) $('carName').value = S.car.name;
   if (document.activeElement !== $('carKm')) $('carKm').value = S.car.km ?? '';
 
@@ -172,7 +191,7 @@ function render() {
   const list = S.rules.map(r => ({ r, s: status(r, S.log, S.car.km, today()) })).sort((a, b) => rank[a.s.level] - rank[b.s.level]);
   $('rules').innerHTML = list.map(({ r, s }) => {
     const info = [...s.parts, ...(s.need.length ? ['впишите: ' + s.need.join(', ')] : [])];
-    if (!r.km && !r.months) info.push('впишите срок в км или месяцах');
+    if (!r.km && !r.months && !r.until) info.push('впишите срок: км, месяцы или дату');
     return `<div class="card ${s.level}"><div class="row"><div><b>${esc(r.name)}</b><span class="muted">${esc(info.join(' · '))}</span></div><span class="st ${s.level}">${label[s.level]}</span></div>
 <div class="actions"><button class="small" data-done="${esc(r.id)}">Сделано</button><button class="small" data-rule="${esc(r.id)}">Изменить</button></div></div>`;
   }).join('');
@@ -229,9 +248,10 @@ ${e.note ? `<p class="muted">${esc(e.note)}</p>` : ''}${e.photo ? `<img class="p
     $('hoodBox').append(b);
   });
   $('marks').innerHTML = S.hood.marks.map((m, i) => `<div class="card row"><button class="small" data-show="${i}">${i + 1}. ${esc(m.text)}</button><button class="small" data-edit-mark="${i}">Изменить</button></div>`).join('');
-  $('copyInfo').textContent = `Сейчас: пунктов ${S.rules.length}, записей ${S.log.length}, меток на фото ${S.hood.marks.length}.`;
+  const count = f => all.reduce((n, c) => n + f(c), 0);
+  $('copyInfo').textContent = `Сейчас: ${all.length > 1 ? 'машин ' + all.length + ', ' : ''}пунктов ${count(c => c.rules.length)}, записей ${count(c => c.log.length)}, меток на фото ${count(c => c.hood.marks.length)}.`;
 
-  const b = S.backup, items = S.rules.length + S.log.length + S.hood.marks.length;
+  const b = S.backup, items = all.reduce((n, c) => n + c.rules.length + c.log.length + c.hood.marks.length, 0);
   $('copyDate').textContent = !items ? '' : b.date ? `Последняя копия сохранена ${ru(b.date)}${b.dirty ? ', с тех пор записи менялись' : ', с тех пор записи не менялись'}.` : 'С этого устройства копия ещё не сохранялась.';
   const old = !b.date || days(b.date, today()) >= 30, quiet = b.snooze && days(b.snooze, today()) < 7;
   $('remind').hidden = !(b.dirty && items >= 3 && old && !quiet);
@@ -247,7 +267,7 @@ function renderReport() {
   const total = works.reduce((a, e) => a + (e.cost || 0), 0);
   const rules = S.rules.map(r => {
     const last = lastDone(r, S.log);
-    const every = [r.km ? 'каждые ' + nf(r.km) + ' км' : '', r.months ? 'каждые ' + r.months + ' мес.' : ''].filter(Boolean).join(' или ');
+    const every = [r.km ? 'каждые ' + nf(r.km) + ' км' : '', r.until ? 'действует до ' + ru(r.until) : r.months ? 'каждые ' + r.months + ' мес.' : ''].filter(Boolean).join(' или ');
     const was = [last.date ? ru(last.date) : '', last.km !== null ? nf(last.km) + ' км' : ''].filter(Boolean).join(', ');
     return `<div class="rep"><div>${esc(r.name)}</div><div>${every || 'срок не вписан'}<span class="muted">последний раз: ${was || 'нет записи'}</span></div></div>`;
   }).join('');
@@ -275,14 +295,15 @@ const NUM = 'type="number" inputmode="numeric" min="0" step="1"';
 const check = (label, name, on) => `<label class="check"><input type="checkbox" name="${name}"${on ? ' checked' : ''}>${label}</label>`;
 
 function editRule(rule, name = '') {
-  const r = rule || { id: uid(), name, km: null, months: null, lastKm: null, lastDate: '' };
+  const r = rule || { id: uid(), name, km: null, months: null, lastKm: null, lastDate: '', until: '' };
   dialog(rule ? 'Пункт' : 'Новый пункт',
     field('За чем следим', 'name', r.name, 'required maxlength="80"') +
-    '<p class="muted">Как часто, по вашей сервисной книжке. Можно заполнить одно из двух.</p><div class="two">' +
-    field('Каждые, км', 'km', r.km, NUM) + field('Каждые, месяцев', 'months', r.months, NUM) + '</div><p class="muted">Когда делали в последний раз</p><div class="two">' +
+    '<p class="muted">Как часто, по вашей сервисной книжке. Заполните то, что подходит.</p><div class="two">' +
+    field('Каждые, км', 'km', r.km, NUM) + field('Каждые, месяцев', 'months', r.months, NUM) + '</div>' +
+    field('Или действует до даты (полис, техосмотр)', 'until', r.until, 'type="date"') + '<p class="muted">Когда делали в последний раз</p><div class="two">' +
     field('Пробег, км', 'lastKm', r.lastKm, NUM) + field('Дата', 'lastDate', r.lastDate, `type="date" max="${today()}"`) + '</div>',
     f => {
-      Object.assign(r, { name: f.name.trim(), km: num(f.km) || null, months: num(f.months) || null, lastKm: num(f.lastKm), lastDate: date(f.lastDate) });
+      Object.assign(r, { name: f.name.trim(), km: num(f.km) || null, months: num(f.months) || null, lastKm: num(f.lastKm), lastDate: date(f.lastDate), until: date(f.until) });
       if (!rule) S.rules.push(r);
     },
     rule && (() => { S.rules = S.rules.filter(x => x !== rule); }));
@@ -294,6 +315,7 @@ function editLog(entry, ruleId = '') {
   const options = '<option value="">не из списка</option>' + S.rules.map(r => `<option value="${esc(r.id)}"${r.id === e.rule ? ' selected' : ''}>${esc(r.name)}</option>`).join('');
   dialog(entry ? 'Запись' : 'Новая запись',
     field('Что сделано или куплено', 'what', e.what, 'required maxlength="120"') +
+    (linked && linked.until && !entry ? field('Новый срок действует до', 'until', '', 'type="date"') : '') +
     `<label>Пункт из «Что пора»<select name="rule">${options}</select></label><div class="two">` +
     field('Дата', 'date', e.date, `type="date" required max="${today()}"`) + field('Пробег, км', 'km', e.km, NUM) + '</div>' +
     field('Сколько стоило, ₽', 'cost', e.cost, NUM) + field('Заметка: где делали, что брали', 'note', e.note, 'maxlength="500"') +
@@ -303,6 +325,7 @@ function editLog(entry, ruleId = '') {
       if (f.photo && f.photo.size) photo = await shrink(f.photo, 1200);
       Object.assign(e, { what: f.what.trim(), rule: f.rule, date: date(f.date) || today(), km: num(f.km), cost: num(f.cost), note: f.note.trim(), photo });
       if (!entry) S.log.push(e);
+      if (linked && date(f.until)) linked.until = date(f.until);
       if (e.km !== null && (S.car.km === null || e.km > S.car.km)) S.car.km = e.km;
     },
     entry && (() => { S.log = S.log.filter(x => x !== entry); }));
@@ -361,6 +384,7 @@ document.addEventListener('click', e => {
   else if (d.rule) editRule(S.rules.find(r => r.id === d.rule));
   else if (d.idea) editRule(null, d.idea);
   else if (d.log) { const x = S.log.find(x => x.id === d.log); (x.liters !== null ? editFuel : editLog)(x); }
+  else if (d.car) { openCar(garage(), +d.car); save(true); }
   else if (d.filter) { filter = d.filter; render(); }
   else if (d.editMark) editMark(+d.editMark);
   else if (d.show || d.mark) {
@@ -370,6 +394,17 @@ document.addEventListener('click', e => {
     else document.querySelector(`[data-show="${i}"]`).scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 });
+$('addCar').onclick = () => {
+  dialog('Ещё одна машина', field('Название', 'name', '', 'required maxlength="60" placeholder="как зовёте сами"'),
+    f => { const all = garage(); all.push({ ...pick(empty()), car: { name: f.name.trim(), km: null } }); openCar(all, all.length - 1); });
+};
+$('dropCar').onclick = () => {
+  if (!confirm(`Убрать «${S.car.name || 'эту машину'}» со всеми её записями и фото? Вернуть можно будет только из копии.`)) return;
+  const all = garage();
+  all.splice(S.pos, 1);
+  openCar(all, 0);
+  save();
+};
 $('addRule').onclick = () => editRule(null);
 $('addLog').onclick = () => editLog(null);
 $('addFuel').onclick = () => editFuel(null);
@@ -408,6 +443,16 @@ $('ics').onclick = () => {
       'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Гараж', 'TRIGGER:-P7D', 'END:VALARM', 'END:VEVENT'].join('\r\n');
   });
   download('garazh.ics', ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//moyto.ru//garazh//RU', ...events, 'END:VCALENDAR', ''].join('\r\n'), 'text/calendar');
+};
+/* json в «Поделиться» браузеры не пропускают, поэтому тот же текст уходит как .txt */
+const shareFile = text => new File([text], `garazh-${today()}.json.txt`, { type: 'text/plain' });
+$('share').hidden = !navigator.canShare?.({ files: [shareFile('{}')] });
+$('share').onclick = async () => {
+  const next = { date: today(), dirty: false, snooze: '' };
+  try { await navigator.share({ files: [shareFile(JSON.stringify({ ...S, backup: next }))] }); }
+  catch (e) { if (e.name !== 'AbortError') alert('Не получилось отправить. Нажмите «Сохранить копию».'); return; }
+  S.backup = next;
+  save(true);
 };
 $('save').onclick = $('remindSave').onclick = () => {
   S.backup = { date: today(), dirty: false, snooze: '' };
