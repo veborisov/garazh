@@ -132,7 +132,15 @@
   const faultIcon = t => (G.FAULTS.find(f => f.name === t.fault && f.dev === t.dev) || {}).ic || 'wrench';
   const art = (name, cls) => `<img class="art px ${cls || ''}" src="art/${name}.png" alt="" width="160" height="90">`;
   // «Рук не хватает»: та же строка, что в утренней сводке, картинкой наверху «Мастеров» и «Фирмы» (куда сводка и ведёт).
-  const handsCard = where => { const l = G.morning(s).find(x => x.k === 'hands'); return l && l.tab === where ? `<div class="card handscard">${art('hands', 'strip')}<div class="line bad">${ic('warn', 18)}<span class="grow">${esc(l.text)}.</span></div></div>` : ''; };
+  const handsCard = where => { const l = G.morning(s).find(x => x.k === 'hands'); return l && l.tab === where ? `<div class="card handscard">${art('hands', 'strip')}<div class="line bad">${ic('warn', 18)}<span class="grow">${esc(l.text)}.</span></div>${handsActs(where)}</div>` : ''; };
+  // Совет сразу с делом: лучший из кандидатов под нынешние заявки одной кнопкой; мест нет — к офисам.
+  const handsActs = where => {
+    if (where === 'firm') return `<div class="acts">${btn('go', 'Выбрать офис побольше', 'firm', 'sbase')}</div>`;
+    const open = s.tickets.filter(t => t.left == null), rate = p => open.reduce((a, t) => a + G.chance(p, t), 0), p = s.market.slice().sort((a, b) => rate(b) - rate(a))[0];
+    if (!p) return '<p class="dim small">Кандидатов сейчас нет, новые придут в пятницу.</p>';
+    const van = G.freeVans(s) <= 0, sum = 400 + (van ? G.VAN_PRICE : 0), fit = open.filter(t => G.chance(p, t) >= 0.6).length;
+    return `<p class="small handsbest">Лучше всех подходит <b>${esc(p.name)}</b>: уверенно починит ${fit} из ${open.length} нынешних заявок, ${usd(p.salary)} в неделю.</p><div class="acts col">${btn(van ? 'hirevan' : 'hire', (van ? 'Нанять с фургоном ' : 'Нанять ') + usd(sum), p.id, '', s.cash < sum, 'main')}${btn('go', 'Все кандидаты', 'staff', 'p' + s.market[0].id)}</div>${s.cash < sum ? `<p class="dim small">В кассе ${usd(s.cash)}.</p>` : ''}`;
+  };
   const clientKind = t => { const c = G.CLIENTS.find(x => x.name === t.client); return c ? c.kind : null; };
   const devIcon = t => ({ ATM: 'atm', PC: 'pc', QUEUE: 'queue' })[t.dev] || 'pos';
   const techOf = t => s.staff.find(p => p.id === t.tech);
@@ -515,7 +523,7 @@
       }).join('');
       const ups = Object.entries(G.UPGRADES).map(([k, u]) => `<div class="card"><div class="row top">${ic(uic[k], 36)}<div class="grow"><h3>${u.name}</h3><div class="dim">${u.desc}</div></div></div>
         <div class="acts">${s.upgrades[k] ? `<span class="good">${ic('check', 18)}Есть</span>` + (k === 'dispatcher' ? btn('room', 'Приказ: ' + G.ORDERS[G.orderView(s).order].name.toLowerCase(), 'disp') : '') : btn('upg', 'Купить ' + usd(u.cost), k, '', s.cash < u.cost)}</div></div>`).join('');
-      const T = G.TRUST, row = c => `<div class="cl"><div class="row"><span class="grow">${esc(c.name)}</span>${c.away ? `<span class="small bad nowrap">ушёл на ${c.away} дн.</span>` : c.probe ? `<span class="small acc nowrap">новый · испытание ${c.probe} дн.</span>` : c.loyal ? `<span class="small good">${ic('heart', 18)}постоянный</span>` : c.low ? '<span class="small bad">на грани</span>' : c.isNew ? '<span class="small dim">новый</span>' : ''}<b>${c.away ? '—' : c.t}</b></div>${bar(c.away ? 0 : c.t, c.loyal ? 'var(--good)' : c.low ? 'var(--bad)' : '')}${G.knowOf(s, c.name) ? `<div class="small dim">${G.knowOf(s, c.name)}</div>` : ''}</div>`,
+      const T = G.TRUST, row = c => `<div class="cl"><div class="row"><span class="grow">${esc(c.name)}${c.away ? `<br><span class="small bad">ушёл на ${c.away} дн.</span>` : c.probe ? `<br><span class="small acc">новый · испытание ${c.probe} дн.</span>` : ''}</span>${c.away || c.probe ? '' : c.loyal ? `<span class="small good">${ic('heart', 18)}постоянный</span>` : c.low ? '<span class="small bad">на грани</span>' : c.isNew ? '<span class="small dim">новый</span>' : ''}<b>${c.away ? '—' : c.t}</b></div>${bar(c.away ? 0 : c.t, c.loyal ? 'var(--good)' : c.low ? 'var(--bad)' : '')}${G.knowOf(s, c.name) ? `<div class="small dim">${G.knowOf(s, c.name)}</div>` : ''}</div>`,
         list0 = G.clientList(s), usual = list0.filter(c => !c.away && !c.probe && !c.loyal && !c.low && !c.isNew && !G.knowOf(s, c.name)), few = usual.length < 4,
         clients = list0.filter(c => few || !usual.includes(c)).map(row).join('') + (few ? '' : `<details class="hsec usual"><summary>${ic('person', 18)}<b>${usual.length === list0.length ? 'Все клиенты' : 'Остальные'}</b><span class="dim">${usual.length}, доверие ${[...new Set([Math.min(...usual.map(c => c.t)), Math.max(...usual.map(c => c.t))])].join('–')}</span></summary>${usual.map(row).join('')}</details>`);
       const lw = s.lastWeek, max = Math.max(1, ...s.history.map(Math.abs));
