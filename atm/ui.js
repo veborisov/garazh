@@ -340,7 +340,7 @@
   const roomView = key => { const r = X.layout(204).rooms[key]; return `<canvas class="art live" data-live="${key}" width="${r.w}" height="${r.h}"></canvas>`; };
   const branchScene = () => `<canvas class="art live" data-live="akron" width="${X.AKR.W}" height="${X.AKR.H}"></canvas>`;
   function drawLive() {
-    if (s) document.querySelectorAll('canvas[data-live]').forEach(c => { const k = c.dataset.live, x = c.getContext('2d'); if (k === 'akron') X.drawBranch(x, s, frame); else X.drawRoom(x, X.layout(204), s, frame, k); });
+    if (s) document.querySelectorAll('canvas[data-live]').forEach(c => { const k = c.dataset.live, x = c.getContext('2d'); if (k === 'van') X.drawVanBig(x, sheet && sheet.paint || G.liveryOf(s)); else if (k === 'akron') X.drawBranch(x, s, frame); else X.drawRoom(x, X.layout(204), s, frame, k); });
   }
   // Сцена оживает только когда её видно: вкладка активна, холст на экране, нет просьбы «меньше движения».
   function tick() {
@@ -410,7 +410,7 @@ ${chart}
           ${(() => { const v = G.branchView(s); return `<div class="card" id="branchcard"><div class="row top">${ic('firm', 36)}<div class="grow"><h3>${G.BRANCH.name}</h3><div class="dim">${v.open ? 'Мастеров там: ' + v.people.length + ' из ' + v.max + ' · заявок в Акроне: ' + v.tickets + ' · аренда ' + usd(v.rent) + ' в неделю' : v.block ? 'Вторая база. Пока рано: ' + v.block + '.' : 'Вторая база: по Акрону мастер ездит за минуты. Открыть — ' + usd(v.cost) + '.'}</div></div></div>
             <div class="acts">${btn('branch', v.open ? 'Кто в Акроне' : 'Подробнее', '', '', false, !v.open && !v.block ? 'main' : '')}</div></div>`; })()}
           <div class="card"><div class="row top">${ic('van', 36)}<div class="grow"><h3>Фургоны: ${s.vans}</h3><div class="dim">Каждому выездному мастеру нужен свой. Обслуживание ${usd(G.RULES.VAN_WEEKLY)} в неделю.</div></div></div>
-            <div class="acts">${btn('van', 'Купить ' + usd(G.VAN_PRICE))}${btn('info', 'Кому какой', 'vans')}</div></div>${ups}
+            <div class="acts">${btn('van', 'Купить ' + usd(G.VAN_PRICE))}${btn('info', 'Кому какой', 'vans')}${btn('livery', 'Цвета фирмы')}</div></div>${ups}
           ${(() => { const v = G.comfortView(s), n = v.filter(c => c.day).length; return `<div class="card" id="homecard"><div class="row top">${ic('sofa', 36)}<div class="grow"><h3>Обустройство базы: ${n} из ${v.length}</h3><div class="dim">Кофемашина, инструмент, подъёмник и даже кот. Разовые покупки: видны в комнатах и немного помогают.</div></div></div>
             <div class="acts">${btn('home', n === v.length ? 'Посмотреть' : 'Выбрать')}</div></div>`; })()}</div>
         ${(() => { const v = G.awardView(s); return `<h2>Награды</h2><div class="card" id="awardcard"><div class="row top">${ic('medal', 36)}<div class="grow"><h3>Получено ${v.got} из ${v.all}</h3><div class="dim">Таблички висят на стене в комнате отдыха. Денег не дают — показывают, чего фирма добилась.</div></div></div>
@@ -589,6 +589,17 @@ ${chart}
         <p class="dim small">Коснитесь клетки: выходной в этот день, второй раз: каждую неделю (↻), третий: снять.${N.open ? ' В строке «Ночь» касание меняет дежурного.' : ''}</p>
         <div class="acts">${from ? btn('planto', '← Ближайшие', 0) : btn('planto', 'Следующие пять →', 5)}${btn('planall', 'Всем по дню в неделю')}${v.planned ? btn('planno', 'Очистить') : ''}</div>
         <h3>Что впереди</h3>${v.days.map(d => d.marks.length ? `<div class="pday"><b>${d.today ? 'Сегодня' : WEEKDAYS[d.wd] + ', неделя ' + d.week}</b>${d.marks.map(m => `<button class="mline${m.kind === 'bad' ? ' bad' : ''}" data-act="plango" data-id="${m.go}">${ic(m.ic, 18)}<span class="grow ${m.kind}">${esc(m.text)}</span>${m.go ? '<span class="dim">›</span>' : ''}</button>`).join('')}</div>` : '').join('') || '<p class="dim">Пять спокойных дней.</p>'}`;
+    },
+    // Цвета фирмы: примерка на большом фургоне, потом покраска всех сразу.
+    livery(o) {
+      const l = o.paint = o.paint || G.liveryOf(s), was = G.liveryOf(s), V = G.LIVERY, same = ['b', 's', 'm'].every(k => l[k] === was[k]), c = G.liveryCost(s);
+      const sw = k => `<div class="sws">${Object.keys(V[k]).map(q => `<button class="sw${l[k] === q ? ' on' : ''}" data-act="paint" data-id="${k}" data-x="${q}" aria-pressed="${l[k] === q}" aria-label="${V[k][q]}" title="${V[k][q]}"><i style="background:${X.PAL[q]}"></i></button>`).join('')}</div>`;
+      const shut = Object.keys(V.m).filter(m => !G.markOpen(s, m));
+      return `<h2>${ic('van')} Цвета фирмы</h2><canvas class="art live" data-live="van" width="96" height="54"></canvas>
+        <h3>Кузов: ${V.b[l.b].toLowerCase()}</h3>${sw('b')}<h3>Полоса: ${V.s[l.s].toLowerCase()}</h3>${sw('s')}
+        <h3>Эмблема</h3><div class="marks">${Object.keys(V.m).filter(m => G.markOpen(s, m)).map(m => `<button class="${l.m === m ? 'on' : ''}" data-act="paint" data-id="m" data-x="${m}" aria-pressed="${l.m === m}">${V.m[m][0]}</button>`).join('')}</div>
+        ${shut.length ? `<p class="dim small">Ещё откроются: ${shut.map(m => V.m[m][0].toLowerCase() + ' (' + V.m[m][1] + ')').join(', ')}.</p>` : ''}
+        <div class="acts">${btn('paintgo', same ? 'Фургоны уже такие' : 'Покрасить все за ' + usd(c), '', '', same || s.cash < c, 'main')}</div><p class="dim small">Только для красоты: на работу цвет не влияет. Новые фургоны сразу приходят в ваших цветах.</p>`;
     },
     // Личная история мастера: глава и три ответа, потом что из этого вышло.
     tale(o) {
@@ -1283,6 +1294,9 @@ ${chart}
     else if (name === 'leadno') { G.leadDecline(s); sheet = null; toast('Отказали. Спросит снова позже'); }
     else if (name === 'plan') open({ kind: 'plan' });
     else if (name === 'night') open({ kind: 'night' });
+    else if (name === 'livery') open({ kind: 'livery' });
+    else if (name === 'paint') { if (sheet && sheet.kind === 'livery') sheet.paint = Object.assign({}, sheet.paint, { [id]: x }); }
+    else if (name === 'paintgo') { const err = G.setLivery(s, sheet && sheet.paint); toast(err || 'Фургоны блестят свежей краской', err ? '' : 'good'); }
     else if (name === 'tale') open({ kind: 'tale' });
     else if (name === 'talepick') { const r = G.talePick(s, n); if (r.err) toast(r.err); else { open({ kind: 'tale', res: r }); sndSet(r.end && r.end.good ? 'peak' : r.k ? 'good' : 'tap'); } }
     else if (name === 'dutynext') { const err = G.dutyNext(s, n); if (err) toast(err); }

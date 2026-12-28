@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.55';
+  const VERSION = '0.56';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -2137,6 +2137,29 @@
     s.evlog[id] = s.day; s.evlast = s.day;
   }
 
+  // ---------- Цвета фирмы: кузов, полоса и эмблема фургонов. Только вид, на работу не влияют. ----------
+  const LIVERY = { COST: 40,
+    b: { w: 'Белый', e: 'Песочный', y: 'Жёлтый', b: 'Голубой', B: 'Синий', N: 'Зелёный', R: 'Красный', P: 'Лиловый', d: 'Графит' },
+    s: { o: 'Оранжевая', y: 'Жёлтая', r: 'Красная', n: 'Зелёная', b: 'Голубая', p: 'Лиловая', w: 'Белая', k: 'Чёрная' },
+    m: { none: ['Без эмблемы'], bolt: ['Молния'], wrench: ['Ключ'], heart: ['Сердце'], star: ['Звезда'],
+      paw: ['Лапа', 'история «Пёс с заправки» с хорошим концом', s => (s.tales || []).some(x => x.good && x.id === 'dog')],
+      note: ['Нота', 'история «Короткое замыкание» с хорошим концом', s => (s.tales || []).some(x => x.good && x.id === 'band')],
+      house: ['Дом', 'история «Дом у озера» с хорошим концом', s => (s.tales || []).some(x => x.good && x.id === 'house')],
+      cup: ['Кубок', 'победа на чемпионате мастеров', s => !!s.stats.cup] } };
+  const liveryOf = s => Object.assign({ b: 'w', s: 'o', m: 'none' }, s && s.livery);
+  const markOpen = (s, m) => { const x = Object.prototype.hasOwnProperty.call(LIVERY.m, m) && LIVERY.m[m]; return !!x && (!x[2] || x[2](s)); };
+  const liveryCost = s => LIVERY.COST * Math.max(1, s.vans);
+  function setLivery(s, o) {
+    const own = (k, v) => Object.prototype.hasOwnProperty.call(LIVERY[k], v), c = liveryCost(s), was = liveryOf(s);
+    if (!o || !own('b', o.b) || !own('s', o.s) || !own('m', o.m)) return 'Такой краски нет';
+    if (!markOpen(s, o.m)) return 'Эта эмблема ещё закрыта';
+    if (o.b === was.b && o.s === was.s && o.m === was.m) return 'Фургоны уже такие';
+    if (s.cash < c) return 'Не хватает денег';
+    money(s, -c, 'buy'); s.livery = { b: o.b, s: o.s, m: o.m };
+    note(s, 'Фургоны перекрашены: теперь фирму узнают издалека.', 'good');
+    return null;
+  }
+
   // ---------- Личные истории мастеров: три главы, в каждой решение начальника. ----------
   // o — варианты [текст, участие 0–2, последствия]; набралось TALE.GOOD участия — хорошая развязка: мастер остаётся с фирмой насовсем (p.bond).
   // Последствия: cash, m и f — настрой и усталость мастера, all — настрой всей бригады, allf — усталость бригады, off — завтра выходной, rep, up — навыки, trust, cert.
@@ -3062,7 +3085,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, LEAD, clientOn, liveClients, leadView, leadTake, leadDecline, ZONES, COURSES, OFFICES, UPGRADES, COMFORT, comfortBuy, comfortView, courseCost, CONTRACTS, VAN_PRICE,
     newGame, nextDay, bookView, assign, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
-    TALE, TALES, talePick, taleView, taleOf, NIGHT, dutySet, dutyNext, dutySpread, dutyView, planOff, planSpread, planClear, planView, CUP, cupEnter, cupSkip, cupDrill, cupPlay, cupView, HOT, HOTS, hotTake, hotSkip, hotBuy, hotView, spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, vanInfo, bossOptions, bossDo, STARTS, SPRINT, sprintView, debtLimit, BENCH, benchLots, benchBlock, benchBuy, benchView, benchProbe, benchSwap, benchOut, DIAG, diagView, diagProbe, diagName, TALK, talkView, talkSay, talkEnd, knowOf, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, keepMissing, partsFix, partsFixDo, AWARDS, awardView, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, isLoyal, trustAdd, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, STAR, STARS, starView, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
+    LIVERY, liveryOf, liveryCost, markOpen, setLivery, TALE, TALES, talePick, taleView, taleOf, NIGHT, dutySet, dutyNext, dutySpread, dutyView, planOff, planSpread, planClear, planView, CUP, cupEnter, cupSkip, cupDrill, cupPlay, cupView, HOT, HOTS, hotTake, hotSkip, hotBuy, hotView, spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, vanInfo, bossOptions, bossDo, STARTS, SPRINT, sprintView, debtLimit, BENCH, benchLots, benchBlock, benchBuy, benchView, benchProbe, benchSwap, benchOut, DIAG, diagView, diagProbe, diagName, TALK, talkView, talkSay, talkEnd, knowOf, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, keepMissing, partsFix, partsFixDo, AWARDS, awardView, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, isLoyal, trustAdd, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, STAR, STARS, starView, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
   };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Game = api;

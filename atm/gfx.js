@@ -239,6 +239,34 @@
     ctx.drawImage(c, x - 1, y - 1);
   }
 
+  // ---------- Цвета фирмы ----------
+  const SHADE = { w: 'W', e: 'g', y: 'Y', b: 'B', B: 'd', N: 'M', R: 'T', P: 'd', d: 'D' };
+  const MARKS = {
+    bolt: ['...##..', '..##...', '.##....', '.#####.', '...##..', '..##...', '..#....'], wrench: ['.#...#.', '.##.##.', '..###..', '...#...', '...#...', '...#...', '..###..'],
+    heart: ['.##.##.', '#######', '#######', '#######', '.#####.', '..###..', '...#...'], star: ['...#...', '..###..', '#######', '.#####.', '..###..', '.##.##.', '.#...#.'],
+    paw: ['..#.#..', '#.#.#.#', '#.....#', '..###..', '.#####.', '.#####.', '..#.#..'], note: ['..#####', '..#...#', '..#...#', '..#...#', '.##..##', '###.###', '.#...#.'],
+    house: ['...#...', '..###..', '.#####.', '#######', '.##.##.', '.#...#.', '.#...#.'], cup: ['.#####.', '#######', '#.###.#', '.#####.', '..###..', '...#...', '.#####.'],
+  };
+  const paint = (str, l) => l.b === 'w' && l.s === 'o' ? str : str.split(' ').map(o => (o[0] === 'w' ? l.b : o[0] === 'W' ? SHADE[l.b] : o[0] === 'o' ? l.s : o[0]) + o.slice(1)).join(' ');
+  // Эмблема краской полосы; если слилась с кузовом — светлой или тёмной.
+  const markColor = l => l.s !== l.b ? l.s : l.b === 'w' || l.b === 'y' || l.b === 'b' ? 'k' : 'w';
+  function drawVan(ctx, x, y, l) {
+    put(ctx, paint(SPR.van, l), x, y);
+    if (l.m !== 'none') { ctx.fillStyle = PAL[markColor(l)]; ctx.fillRect(x + 6, y + 1, 1, 3); ctx.fillRect(x + 5, y + 2, 3, 1); }
+  }
+  // Большой фургон для листа «Цвета фирмы»: 96×54.
+  function drawVanBig(ctx, l) {
+    const R = (x, y, w, h, c) => { ctx.fillStyle = PAL[c] || c; ctx.fillRect(x, y, w, h); }, sh = SHADE[l.b], x = 14, y = 10;
+    R(0, 0, 96, 54, '#141b36'); for (let i = 0; i < 6; i++) R(i * 16, 0, 1, 42, '#1f2b52'); R(0, 42, 96, 12, '#3a4658'); R(0, 42, 96, 1, 'G'); R(24, 0, 20, 2, 'Y'); R(58, 0, 20, 2, 'Y');
+    R(x + 2, y + 33, 66, 2, '#0b0f1488');
+    R(x + 1, y, 48, 2, l.b); R(x, y + 2, 52, 26, l.b); for (let i = 0; i < 14; i++) R(x + 52 + i, y + 3 + i, 1, 25 - i, l.b);
+    R(x, y + 26, 66, 2, sh); R(x + 33, y + 3, 1, 23, sh); R(x + 49, y + 3, 1, 23, sh); R(x, y + 2, 1, 24, sh);
+    R(x + 39, y + 4, 8, 9, 'K'); R(x + 40, y + 5, 7, 8, 'c'); R(x + 51, y + 5, 3, 9, 'K'); for (let i = 0; i < 8; i++) R(x + 53 + i, y + 5 + i, 1, 9 - i, 'c');
+    R(x, y + 18, 66, 5, l.s); R(x + 35, y + 16, 3, 1, 'K'); R(x + 64, y + 18, 2, 3, 'y'); R(x, y + 19, 1, 3, 'r');
+    if (l.m !== 'none') { const m = MARKS[l.m], c = markColor(l); m.forEach((row, j) => [...row].forEach((q, i) => { if (q === '#') R(x + 8 + i * 2, y + 3 + j * 2, 2, 2, c); })); }
+    for (const q of [13, 54]) { R(x + q - 7, y + 24, 14, 5, 'K'); R(x + q - 5, y + 24, 10, 10, 'K'); R(x + q - 6, y + 25, 12, 8, 'K'); R(x + q - 2, y + 27, 4, 4, 'g'); }
+  }
+
   // ---------- Мелкие спрайты ----------
   const SPR = {
     shop: 'e05c9 r03c2 n05c2 w2522 w6522 wa522 t5a24 c1933 c8933',
@@ -751,7 +779,7 @@
           R(tx + 2, ty + 1, 1, 4, PAL.w); R(tx + 1, ty + 1, 3, 1, PAL.w); R(tx + 6, ty + 1, 1, 2, PAL.r); R(tx + 6, ty + 3, 1, 2, PAL.g); R(tx + 9, ty + 1, 1, 2, PAL.y); R(tx + 9, ty + 3, 1, 2, PAL.g); R(tx + 12, ty + 1, 3, 2, PAL.W); R(tx + 13, ty + 3, 1, 2, PAL.t); R(tx + 17, ty + 1, 1, 4, PAL.b);
         }
         const up = has.lift ? 4 : 0;
-        for (let i = 0; i < Math.min(home, fit); i++) put(ctx, SPR.van, r.x + 2 + i * 23, fy - 12 - (i ? 0 : up));
+        for (let i = 0; i < Math.min(home, fit); i++) drawVan(ctx, r.x + 2 + i * 23, fy - 12 - (i ? 0 : up), G.liveryOf(s));
         if (has.lift) {   // подъёмник: две стойки, лапы держат первый фургон
           for (const x of [r.x + 1, r.x + 24]) { R(x, fy - 15, 2, 15, '#d9a21b'); R(x, fy - 15, 1, 15, PAL.y); R(x - (x > r.x + 2 ? 0 : 1), fy - 1, 3, 1, PAL.K); }
           R(r.x + 3, fy - up, 21, 1, PAL.d); R(r.x + 3, fy - up - 1, 21, 1, PAL.g);
@@ -885,7 +913,7 @@
     for (let i = 0; i < 4; i++) {
       const x = 7 + (i & 1) * 28, y = i < 2 ? fy - 12 : fy + 4, p = vans[i];
       if (i < 2 && !(p && !away(p))) { for (let j = 0; j < 21; j += 4) R(x + j, fy - 1, 2, 1, PAL.y); }
-      if (p && !away(p)) { R(x + 1, y + 11, 20, 1, '#00000055'); put(ctx, SPR.van, x, y); R(x + 8, y - 1, 5, 1, look(p).shirt[0]); }
+      if (p && !away(p)) { R(x + 1, y + 11, 20, 1, '#00000055'); drawVan(ctx, x, y, G.liveryOf(s)); R(x + 8, y - 1, 5, 1, look(p).shirt[0]); }
     }
     // доска заявок
     R(106, 9, 26, 21, '#6b4a2b'); R(107, 10, 24, 19, '#c89a5e');
@@ -920,7 +948,7 @@
     return { vans, events, u: 0 };
   }
 
-  function drawAnim(ctx, L, anim) {
+  function drawAnim(ctx, L, anim, l) {
     for (const v of anim.vans) {
       const d = anim.u * v.total;
       let x = v.pts[0].x, y = v.pts[0].y, dir = 1, vert = 0;
@@ -943,8 +971,8 @@
       if (anim.u < 1) {
         // фургон повёрнут по ходу: вбок, от нас (вверх по карте) или к нам
         ctx.fillStyle = 'rgba(8,12,24,.3)';
-        if (vert) { const vx = Math.round(x) - 3, vy = Math.round(y) - 5; ctx.fillRect(vx + 1, vy + 8, 6, 1); putO(ctx, vert < 0 ? SPR.carU : SPR.carD, vx, vy); ctx.fillStyle = look(v.p).shirt[0]; ctx.fillRect(vx + 2, vy - 1, 3, 1); }
-        else { const vx = Math.round(x) - 5, vy = Math.round(y) - 5; ctx.fillRect(vx + 1, vy + 7, 10, 1); putO(ctx, SPR.car, vx, vy, dir < 0 ? 11 : 0); ctx.fillStyle = look(v.p).shirt[0]; ctx.fillRect(vx + (dir < 0 ? 5 : 2), vy - 1, 4, 1); }
+        if (vert) { const vx = Math.round(x) - 3, vy = Math.round(y) - 5; ctx.fillRect(vx + 1, vy + 8, 6, 1); putO(ctx, paint(vert < 0 ? SPR.carU : SPR.carD, l), vx, vy); ctx.fillStyle = look(v.p).shirt[0]; ctx.fillRect(vx + 2, vy - 1, 3, 1); }
+        else { const vx = Math.round(x) - 5, vy = Math.round(y) - 5; ctx.fillRect(vx + 1, vy + 7, 10, 1); putO(ctx, paint(SPR.car, l), vx, vy, dir < 0 ? 11 : 0); ctx.fillStyle = look(v.p).shirt[0]; ctx.fillRect(vx + (dir < 0 ? 5 : 2), vy - 1, 4, 1); }
       }
     }
   }
@@ -1086,7 +1114,7 @@
     const busy = anim ? anim.vans.map(v => v.p.id) : [];
     const ppl = place(L, s).filter(w => !busy.includes(w.p.id)), fig = w => drawFigure(ctx, w.p, w.x, w.y, { f: f + w.p.id, pose: w.pose });
     ppl.filter(w => w.where === 'map').forEach(fig);
-    if (anim) drawAnim(ctx, L, anim);
+    if (anim) drawAnim(ctx, L, anim, G.liveryOf(s));
     drawWeather(ctx, L, s, f);
     if (anim) drawLight(ctx, L, anim.u, s);
     drawBase(ctx, L, s, f, anim && anim.u < 1 ? anim.vans.length : 0);
@@ -1094,5 +1122,5 @@
     if (s.comfort && s.comfort.cat) { const r = L.rooms.crew; catIn(ctx, r, f, r.y + r.h - 5, s.comfort.sofa); }
   }
 
-  root.Gfx = { PAL, ICONS, SPR, ROOMS, icon, iconURL, installCSS, look, mood, portrait, portraitURL, drawFigure, layout, place, drawScene, drawRoom, drawBranch, AKR, makeAnim, put, text };
+  root.Gfx = { PAL, ICONS, SPR, ROOMS, icon, iconURL, installCSS, look, mood, portrait, portraitURL, drawFigure, layout, place, drawScene, drawRoom, drawBranch, drawVanBig, AKR, makeAnim, put, text };
 })(this);
