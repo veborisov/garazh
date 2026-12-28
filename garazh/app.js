@@ -163,7 +163,7 @@ function chartHTML(log, byYear, now) {
 }
 
 /* ---------- хранение ---------- */
-const FMT = 3; // номер формата записей: старый код не должен открывать и перезаписывать записи нового
+const FMT = 4; // номер формата записей: старый код не должен открывать и перезаписывать записи нового
 const empty = () => ({ fmt: FMT, others: [], pos: 0, car: { name: '', km: null, kmDate: '' }, rules: [], log: [], hood: { img: '', marks: [] }, parts: [], tires: [], lists: [], backup: { date: '', dirty: false, snooze: '' } });
 const dec = v => (v === '' || v === null || v === undefined || typeof v === 'boolean' || !Number.isFinite(+v) || +v <= 0) ? null : Math.round(+v * 100) / 100;
 const obj = a => (Array.isArray(a) ? a : []).filter(v => v && typeof v === 'object');
@@ -180,7 +180,7 @@ function clean(x, nested) {
   return {
     fmt: FMT, others, pos: Math.min(others.length, num(x.pos) || 0),
     parts: obj(x.parts).map(p => ({ id: str(p.id, 30) || uid(), name: str(p.name, 80), code: str(p.code, 80), note: str(p.note, 300) })),
-    tires: obj(x.tires).map(t => ({ id: str(t.id, 30) || uid(), name: str(t.name, 80), season: ['summer', 'winter', 'all'].includes(t.season) ? t.season : '', size: str(t.size, 80), place: str(t.place, 120), km: num(t.km) || 0, on: t.on === true, onKm: t.on === true ? num(t.onKm) : null, note: str(t.note, 300) })),
+    tires: obj(x.tires).map(t => ({ id: str(t.id, 30) || uid(), name: str(t.name, 80), season: ['summer', 'winter', 'all'].includes(t.season) ? t.season : '', size: str(t.size, 80), place: str(t.place, 120), km: num(t.km) || 0, on: t.on === true, onKm: t.on === true ? num(t.onKm) : null, note: str(t.note, 300), swap: t.on === true ? '' : date(t.swap) })), // swap — дата, к которой владелец сам наметил поставить комплект
     car: { name: str(x.car?.name, 60), km: num(x.car?.km), kmDate: date(x.car?.kmDate) },
     rules: obj(x.rules).map(r => ({ id: str(r.id, 30) || uid(), name: str(r.name, 80), km: num(r.km), months: num(r.months), lastKm: num(r.lastKm), lastDate: date(r.lastDate), until: date(r.until) })),
     log: obj(x.log).map(e => {
@@ -277,6 +277,11 @@ function render() {
   if (p && p.perDay > 0) hint.push(`Ваш темп: около ${nf(Math.round(p.perDay * 30.4 / 10) * 10)} км в месяц, по записям за ${p.span} дн.`);
   $('kmHint').textContent = hint.join(' ');
   $('kmHint').hidden = !hint.length;
+  $('tireDue').innerHTML = S.tires.filter(t => !t.on && t.swap && days(today(), t.swap) <= 30).map(t => {
+    const left = days(today(), t.swap), lv = left <= 0 ? 'bad' : 'soon';
+    return `<div class="card ${lv}"><div class="row"><div><b>Смена шин: ${esc(t.name)}</b><span class="muted">${left < 0 ? 'вы наметили на ' + ru(t.swap) + ', дата прошла' : left === 0 ? 'вы наметили на сегодня' : 'вы наметили на ' + ru(t.swap) + ', осталось ' + left + ' дн.'}</span></div><span class="st ${lv}">${label[lv]}</span></div>
+<div class="actions"><button class="small" data-puton="${esc(t.id)}">Поставили на машину</button><button class="small" data-tire="${esc(t.id)}">Изменить</button></div></div>`;
+  }).join('');
   $('rules').innerHTML = list.map(({ r, s }) => {
     const info = [...s.parts, ...(s.need.length ? ['впишите: ' + s.need.join(', ')] : [])];
     const fore = s.leftKm === null ? '' : forecast(s.leftKm, p, today());
@@ -337,7 +342,7 @@ ${e.note ? `<p class="muted">${esc(e.note)}</p>` : ''}${pics(e).map(ph => `<img 
 ${p.code ? `<div class="actions"><button class="small" data-copy="${esc(p.code)}">Скопировать артикул</button></div>` : ''}</div>`).join('');
   $('tires').innerHTML = S.tires.map(t => {
     const run = tireRun(t), bits = [SEASON[t.season], t.size].filter(Boolean);
-    const info = [run ? 'прошли ' + nf(run) + ' км' : '', t.on ? (t.onKm === null || S.car.km === null ? 'впишите пробег машины, чтобы считался пробег комплекта' : '') : t.place ? 'лежат: ' + t.place : ''].filter(Boolean);
+    const info = [run ? 'прошли ' + nf(run) + ' км' : '', t.on ? (t.onKm === null || S.car.km === null ? 'впишите пробег машины, чтобы считался пробег комплекта' : '') : t.place ? 'лежат: ' + t.place : '', !t.on && t.swap ? 'наметили поставить ' + ru(t.swap) : ''].filter(Boolean);
     return `<div class="card${t.on ? ' ok' : ''}"><div class="row"><div><b>${esc(t.name)}</b>${bits.length ? `<span>${esc(bits.join(' · '))}</span>` : ''}${info.length ? `<span class="muted">${esc(info.join(' · '))}</span>` : ''}${t.note ? `<span class="muted">${esc(t.note)}</span>` : ''}</div>${t.on ? '<span class="st ok">стоят сейчас</span>' : ''}</div>
 <div class="actions">${t.on ? '' : `<button class="small" data-puton="${esc(t.id)}">Поставили на машину</button>`}<button class="small" data-tire="${esc(t.id)}">Изменить</button></div></div>`;
   }).join('');
@@ -478,6 +483,7 @@ const tireRun = t => t.km + (t.on && t.onKm !== null && S.car.km !== null && S.c
 function putOn(t) {
   S.tires.forEach(o => { if (o.on && o !== t) { o.km = tireRun(o); o.on = false; o.onKm = null; } });
   if (!t.on) { t.on = true; t.onKm = S.car.km; }
+  t.swap = '';
 }
 function editPart(part) {
   const p = part || { id: uid(), name: '', code: '', note: '' };
@@ -490,7 +496,7 @@ function editPart(part) {
     part && (() => { S.parts = S.parts.filter(x => x !== part); }));
 }
 function editTire(tire) {
-  const t = tire || { id: uid(), name: '', season: '', size: '', place: '', km: 0, on: false, onKm: null, note: '' };
+  const t = tire || { id: uid(), name: '', season: '', size: '', place: '', km: 0, on: false, onKm: null, note: '', swap: '' };
   const opt = Object.entries({ '': 'не указан', summer: 'летние', winter: 'зимние', all: 'всесезонные' }).map(([v, l]) => `<option value="${v}"${v === t.season ? ' selected' : ''}>${l}</option>`).join('');
   dialog(tire ? 'Комплект шин' : 'Новый комплект шин',
     field('Название', 'name', t.name, 'required maxlength="80" placeholder="как зовёте сами"') +
@@ -498,9 +504,10 @@ function editTire(tire) {
     field('Модель и размер, как на боковине', 'size', t.size, 'maxlength="80"') +
     field('Где лежат, когда сняты', 'place', t.place, 'maxlength="120" placeholder="гараж, балкон, шинный склад"') +
     field(t.on ? 'Прошли до последней установки, км' : 'Уже прошли, км', 'km', t.km || '', NUM) +
-    check('Стоят на машине сейчас', 'on', t.on) + field('Заметка', 'note', t.note, 'maxlength="300"'),
+    check('Стоят на машине сейчас', 'on', t.on) + field('Напомнить поставить этот комплект, дата', 'swap', t.swap, 'type="date"') +
+    '<p class="muted">Дату выбираете сами. За 30 дней до неё напоминание появится в «Что пора».</p>' + field('Заметка', 'note', t.note, 'maxlength="300"'),
     f => {
-      Object.assign(t, { name: f.name.trim(), season: f.season, size: f.size.trim(), place: f.place.trim(), km: num(f.km) || 0, note: f.note.trim() });
+      Object.assign(t, { name: f.name.trim(), season: f.season, size: f.size.trim(), place: f.place.trim(), km: num(f.km) || 0, note: f.note.trim(), swap: date(f.swap) });
       if (!tire) S.tires.push(t);
       if (f.on) putOn(t); else if (t.on) { t.km = tireRun(t); t.on = false; t.onKm = null; }
     },
@@ -548,8 +555,10 @@ $('form').addEventListener('submit', async e => {
 });
 $('cancel').onclick = () => $('dlg').close();
 /* вместо вопроса «Удалить?» — кнопка «Вернуть»: держим снимок записей до удаления */
-function offerUndo(text, snap) {
+function offerUndo(text, snap, act) {
   undoSnap = snap;
+  $('toastAct').hidden = !act;
+  if (act) { $('toastAct').textContent = act.label; $('toastAct').onclick = () => { $('toast').hidden = true; act.fn(); }; }
   $('undo').hidden = !snap;
   $('toastText').textContent = text;
   $('toast').hidden = false;
@@ -587,7 +596,7 @@ document.addEventListener('click', e => {
   else if (d.again) { const x = S.log.find(x => x.id === d.again); $('dlg').close(); if (x) editLog(null, x.rule, x); }
   else if (d.part) editPart(S.parts.find(p => p.id === d.part));
   else if (d.tire) editTire(S.tires.find(t => t.id === d.tire));
-  else if (d.puton) { const t = S.tires.find(t => t.id === d.puton), snap = JSON.stringify(S); putOn(t); save(); offerUndo(`«${t.name}» теперь стоят на машине.`, snap); }
+  else if (d.puton) { const t = S.tires.find(t => t.id === d.puton), snap = JSON.stringify(S); putOn(t); save(); offerUndo(`«${t.name}» теперь стоят на машине.`, snap, { label: 'Записать в журнал', fn: () => editLog(null, '', { what: 'Смена шин: ' + t.name, cost: null, note: '' }) }); }
   else if (d.copy) navigator.clipboard?.writeText(d.copy).then(() => offerUndo('Артикул скопирован.', ''), () => {});
   else if (d.list) editList(S.lists.find(l => l.id === d.list));
   else if (d.listIdea) editList(null, d.listIdea);
@@ -633,7 +642,7 @@ function demoState() {
   d.log = [rec('l1', 320, 46200, 'Моторное масло', 5555, 'd1', 'Пример заметки: где делали и что брали'), rec('l2', 150, 49500, 'Салонный фильтр', 777, 'd2'), rec('l3', 120, 50100, 'Воздушный фильтр', 999, 'd3'),
     fuel('f1', 80, 51900, 41.1, 2333), fuel('f2', 60, 52500, 44.4, 2555), fuel('f3', 40, 53100, 43.3, 2444), fuel('f4', 20, 53700, 45.5, 2666), fuel('f5', 2, 54300, 42.2, 2477)];
   d.parts = [{ id: 'p1', name: 'Масляный фильтр', code: 'ПРИМЕР-0001', note: 'Пример: магазин у дома' }, { id: 'p2', name: 'Щётки стеклоочистителя', code: 'ПРИМЕР-0002', note: '' }];
-  d.tires = [{ id: 't1', name: 'Зимние (пример)', season: 'winter', size: '', place: '', km: 11111, on: true, onKm: 52500, note: '' }, { id: 't2', name: 'Летние (пример)', season: 'summer', size: '', place: 'в гараже, на верхней полке', km: 22222, on: false, onKm: null, note: '' }];
+  d.tires = [{ id: 't1', name: 'Зимние (пример)', season: 'winter', size: '', place: '', km: 11111, on: true, onKm: 52500, note: '', swap: '' }, { id: 't2', name: 'Летние (пример)', season: 'summer', size: '', place: 'в гараже, на верхней полке', km: 22222, on: false, onKm: null, note: '', swap: ago(-20) }];
   d.lists = [{ id: 'c1', name: 'Перед дальней дорогой (пример)', items: ['Пример пункта: документы с собой', 'Пример пункта: зарядка для телефона', 'Пример пункта: вода в дорогу'].map((text, i) => ({ id: 'i' + i, text, done: i === 0 })) }];
   d.backup = { date: '', dirty: false, snooze: today() };
   return d;
