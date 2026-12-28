@@ -181,7 +181,7 @@
     if (!list.length) return '';
     const F = G.forecast(s), late = list.filter(t => (F[t.id] || {}).late).length, sorted = list.every((t, i) => !i || list[i - 1].due <= t.due);
     return `<div class="pmbox qplan"><b>${ic('ticket', 18)}План: едет по порядку</b>${list.map((t, i) => { const f = F[t.id]; return `<div class="res"><span class="qn">${i + 1}</span><span class="grow">${esc(t.client)}<br><span class="${f && f.late ? 'bad' : 'dim'} small">${f && f.late ? 'не успеет, ' : 'сделает ' + whenText(f) + ' · '}${dueText(t)}</span></span>${i ? btn('qfirst', 'Первой', t.id) : ''}</div>`; }).join('').replace(/сделает ждёт деталь/g, 'ждёт деталь')}
-      ${late ? `<div class="small bad">${ic('warn', 18)}К сроку не успеть: ${late}. Поменяйте порядок, включите «Быстро» или отдайте заявку другому мастеру.</div>` : ''}${sorted ? '' : `<div class="acts">${btn('qdue', 'Сначала срочные', p.id, '', false, late ? 'main' : '')}</div>`}</div>`;
+      ${late ? `<div class="small bad">${ic('warn', 18)}К сроку не успеть: ${late}</div>` : ''}${sorted && !late ? '' : `<div class="acts">${late ? btn('latelist', 'Как успеть', '', '', false, 'main') : ''}${sorted ? '' : btn('qdue', 'Сначала срочные', p.id)}</div>`}</div>`;
   }
 
   // Очередь встала — зал ждёт: за ремонт в день звонка доплачивают.
@@ -233,11 +233,12 @@
   }
   // Список вкладки: без мастера, под угрозой, всё по плану. Короткий список показываем целиком.
   function ticketGroups(list) {
-    if (list.length <= 4) return list.map(ticketCard).join('');
-    const F = G.forecast(s), risky = t => { const f = F[t.id]; return !f || f.late || f.d == null || !!f.part || G.chance(techOf(t), t) < 0.6; };
+    const F = G.forecast(s), late = list.filter(t => t.tech && (F[t.id] || {}).late).length;
+    if (list.length <= 4) return (late ? `<div class="tkh bad">${ic('clock', 18)}<b class="grow">Не успеть к сроку: ${late}</b>${btn('latelist', 'Как успеть')}</div>` : '') + list.map(ticketCard).join('');
+    const risky = t => { const f = F[t.id]; return !f || f.late || f.d == null || !!f.part || G.chance(techOf(t), t) < 0.6; };
     const free = list.filter(t => !t.tech), risk = list.filter(t => t.tech && risky(t)), fine = list.filter(t => t.tech && !risky(t));
-    const head = (icon, name, l, cls) => l.length ? `<div class="tkh ${cls}">${ic(icon, 18)}<b>${name}: ${l.length}</b></div>` : '';
-    return head('person', 'Без мастера', free, 'acc') + free.map(ticketCard).join('') + head('warn', 'Стоит проверить', risk, 'bad') + risk.map(ticketCard).join('')
+    const head = (icon, name, l, cls, more) => l.length ? `<div class="tkh ${cls}">${ic(icon, 18)}<b class="grow">${name}: ${l.length}</b>${more || ''}</div>` : '';
+    return head('person', 'Без мастера', free, 'acc') + free.map(ticketCard).join('') + head('warn', 'Стоит проверить', risk, 'bad', late ? btn('latelist', 'Как успеть') : '') + risk.map(ticketCard).join('')
       + head('check', 'Идут по плану', fine, 'good') + fine.map(t => moreOpen['tk_' + t.id] ? ticketCard(t).replace(/<\/div>$/, `<div class="acts"><button data-act="pmore" data-id="tk_${t.id}" aria-expanded="true">Свернуть</button></div></div>`) : ticketRow(t, F[t.id])).join('');
   }
 
