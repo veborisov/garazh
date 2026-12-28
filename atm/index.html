@@ -242,6 +242,8 @@
   .bkc { display:block; width:100%; height:auto; background:#0b0f14; border:1px solid var(--line); border-radius:10px; } .bkc .ln { fill:none; stroke:var(--good); stroke-width:2; stroke-linejoin:round; } .bkc .ar { fill:var(--good); opacity:.14; } .bkc .ax { stroke:var(--line); } .bkc .sl { stroke:var(--acc); stroke-dasharray:3 3; } .bkc .pt { fill:var(--acc); } .bkc .g { fill:var(--good); } .bkc .b { fill:var(--bad, #e5696b); } .bkc text { fill:#8b9bab; font-size:10px; } .bkc rect { fill:transparent; cursor:pointer; }
   .bkw { display:flex; gap:8px; align-items:center; margin:8px 0; text-align:center; } .bkw button { width:44px; height:44px; padding:0; font-size:22px; flex:none; }
   .bktr { display:grid; grid-template-columns:1fr 1fr; gap:6px; } .bktr > div { display:flex; gap:6px; align-items:flex-start; background:#0b0f14; border-radius:8px; padding:8px; font-size:14px; line-height:1.3; min-width:0; } .bktr .ic { margin:0; flex:none; } .bkd { margin:8px 0; }
+  .art.strip[src*="award"] { aspect-ratio:160/64; object-position:50% 45%; } .pbuy:has([data-act=buy3]) { flex-wrap:wrap; }
+  .resall { width:100%; background:none; border:0; border-bottom:1px solid var(--line); border-radius:0; text-align:left; font-weight:400; min-height:48px; } .resall::after { content:'›'; flex:none; font-size:20px; opacity:.6; transition:transform .15s; } .resall.on::after { transform:rotate(90deg); } .reslist { padding-left:14px; }
   .res .ic.s18 { margin:0; } .res img.face { border-width:1px; }
   .totals { display:flex; gap:10px; margin-bottom:6px; } .totals div { flex:1; display:flex; gap:8px; align-items:center; justify-content:center; background:#0b0f14; border-radius:10px; padding:10px; font-size:20px; }
   #day { position:fixed; inset:0; background:#0b0f14f2; z-index:8; display:none; flex-direction:column; align-items:center; justify-content:center; gap:10px; cursor:pointer; }
@@ -277,9 +279,9 @@
   <button id="auto" title="Раздать свободные заявки">Раздать заявки</button>
   <button id="next">Рабочий день ▶</button>
 </div>
-<script src="engine.js?v=0.67"></script>
-<script src="gfx.js?v=0.67"></script>
-<script src="sfx.js?v=0.67"></script>
-<script src="ui.js?v=0.67"></script>
+<script src="engine.js?v=0.68"></script>
+<script src="gfx.js?v=0.68"></script>
+<script src="sfx.js?v=0.68"></script>
+<script src="ui.js?v=0.68"></script>
 </body>
 </html>

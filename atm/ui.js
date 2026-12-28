@@ -449,7 +449,7 @@
     store() { return `${art('store', 'strip')}<div class="team">${G.partKeys(s).map(k => { const need = s.tickets.filter(t => t.part === k && t.left == null).length, coming = s.orders.filter(o => o.part === k).length, lack = need > s.parts[k] + coming;
       return `<button class="tm pt${lack ? ' bad' : need > s.parts[k] ? ' idle' : ''}" data-act="go" data-id="store" data-x="pt_${k}" title="${G.PARTS[k].name}">${ic(k, 36)}<b>${s.parts[k]}${coming ? `<span class="dim">+${coming}</span>` : ''}</b><span>${lack ? 'нужно ' + need : need ? 'заявок ' + need : s.min[k] ? 'запас ' + s.min[k] : '&nbsp;'}</span></button>`; }).join('')}</div>
       ${(() => { const pf = G.partsFix(s); return pf.list.length && pf.n ? `<button class="mfix storefix" data-act="partsfix"${pf.can ? '' : ' disabled'}>${ic('box', 18)}<span class="grow">Дозаказать всё недостающее: ${pf.n} шт. за ${usd(pf.cost)}<br><span class="dim small">${pf.can ? 'приедут завтра' + (pf.keep ? '; дальше склад сам держит по штуке' : '') : 'не хватает денег'}</span></span></button>` : ''; })()}
-      <p class="dim">Запас — сколько штук склад держит сам: утром он дозаказывает недостающее по обычной цене, в долг не берёт. Деньги лежат в деталях, зато мастера не ездят впустую.</p><div class="grid">${G.partKeys(s).map(partCard).join('')}</div>`; },
+      <p class="dim small">Заказ приезжает завтра. Под «Ещё…» — курьер на сегодня и запас, который склад держит сам.</p><div class="grid">${G.partKeys(s).map(partCard).join('')}</div>`; },
     firm() {
       const next = G.OFFICES[s.office + 1];
       const cic = { gas: 'gas', super: 'cart', bank: 'bank', post: 'queue', med: 'med' }, uic = { dispatcher: 'dispatcher', lab: 'lab', gps: 'gps' };
@@ -526,13 +526,13 @@ ${chart}
   function partCard(k) {
     const p = G.PARTS[k];
     const coming = s.orders.filter(o => o.part === k).length;
-    const need = s.tickets.filter(t => t.part === k && t.left == null).length;
-    const uses = G.FAULTS.filter(f => f.part === k && (s.desk || !f.desk)).map(f => ({ ATM: 'банкомат', PC: 'ПК', QUEUE: 'очередь' }[f.dev] || 'POS') + ' — ' + f.name.toLowerCase());
+    const need = s.tickets.filter(t => t.part === k && t.left == null).length, lack = need > s.parts[k] + coming, all = !!moreOpen['pt_' + k];
+    const uses = G.FAULTS.filter(f => f.part === k && (s.desk || !f.desk)).map(f => ({ ATM: 'банкомат', PC: 'ПК', QUEUE: 'очередь' }[f.dev] || 'POS') + ' — ' + (/^.[А-ЯЁA-Z]/.test(f.name) ? f.name : f.name[0].toLowerCase() + f.name.slice(1)));
     return `<div class="card" id="pt_${k}"><div class="row top">${ic(k, 36)}<div class="grow"><h3>${p.name}</h3>
-      <div class="dim">едет ${coming} · нужно по заявкам <b class="${need > s.parts[k] + coming ? 'bad' : ''}">${need}</b></div></div><b class="pay">${s.parts[k]} шт.</b></div>
-      ${uses.length ? `<div class="dim small puse">Чинит: ${uses.join('; ')}</div>` : ''}
-      <div class="acts pbuy">${btn('buy', 'Заказать ' + usd(G.partPrice(s, k)), k)}${btn('buy3', '×3', k)}${btn('rush', 'Сегодня ' + usd(G.rushPrice(s, k)), k)}</div>
-      <div class="minrow"><span class="grow${s.min[k] ? '' : ' dim'}">${s.min[k] ? 'Склад сам держит не меньше' : 'Держать запас: нет'}</span>${btn('min', '−', k, -1, !s.min[k])}<b>${s.min[k] || 0}</b>${btn('min', '+', k, 1, (s.min[k] || 0) >= G.RULES_MIN_MAX)}</div></div>`;
+      <div class="dim small">${[need ? `нужно по заявкам <b class="${lack ? 'bad' : ''}">${need}</b>` : 'по заявкам не нужно', coming ? 'едет ' + coming : '', s.min[k] ? 'запас ' + s.min[k] : ''].filter(Boolean).join(' · ')}</div></div><b class="pay">${s.parts[k]} шт.</b></div>
+      ${all && uses.length ? `<div class="dim small puse">Чинит: ${uses.join('; ')}</div>` : ''}
+      <div class="acts pbuy">${btn('buy', 'Заказать ' + usd(G.partPrice(s, k)), k)}${all ? btn('buy3', '×3', k) : ''}${all || lack ? btn('rush', 'Сегодня ' + usd(G.rushPrice(s, k)), k) : ''}${all ? '' : `<button data-act="pmore" data-id="pt_${k}" aria-expanded="false">Ещё…</button>`}</div>
+      ${all ? `<div class="minrow"><span class="grow${s.min[k] ? '' : ' dim'}">${s.min[k] ? 'Склад сам держит не меньше' : 'Держать запас: нет'}</span>${btn('min', '−', k, -1, !s.min[k])}<b>${s.min[k] || 0}</b>${btn('min', '+', k, 1, (s.min[k] || 0) >= G.RULES_MIN_MAX)}</div><div class="dim small">Недостающее до запаса склад дозаказывает утром по обычной цене, в долг не берёт.</div><div class="acts"><button data-act="pmore" data-id="pt_${k}" aria-expanded="true">Свернуть</button></div>` : ''}</div>`;
   }
 
   // ---------- Нижняя карточка ----------
@@ -617,13 +617,17 @@ ${chart}
       else acts = btn('go', { tickets: 'К заявкам', staff: 'К мастеру', store: 'На склад' }[p.tab] || 'В раздел «Фирма»', p.tab, p.tech ? 'p' + p.tech : p.zone ? 'z' + p.zone : '');
       return `<h2 class="${p.bad ? 'bad' : 'acc'}">${ic(p.ic)} ${p.bad ? 'Проблема' : 'Стоит заметить'}</h2>${face}<p>${esc(p.text)}</p>${tip ? `<p class="dim">${tip}</p>` : ''}<div class="acts">${acts}</div>`;
     },
-    summary() {
+    summary(o) {
       const r = s.report, techName = id => { const p = s.staff.find(x => x.id === id); return p ? p : null; };
-      const rows = r.trips.map(t => {
+      const row = t => {
         const p = techName(t.tech), face = p ? X.portrait(p, 32) : `<span class="noface">${ic('person')}</span>`;
         const res = t.res === 'ok' ? `<b class="good">+${usd(t.pay)}</b>` : t.res === 'fail' ? `<b class="bad">не вышло</b>` : t.res === 'part' ? `<b class="bad">нет детали</b>` : '<span class="acc">закончит завтра</span>';
         return `<div class="res">${ic(t.res === 'ok' ? 'check' : t.res === 'go' ? 'clock' : 'cross', 18)}${face}<span class="grow">${t.pm ? '<span class="dim">осмотр:</span> ' : ''}${esc(t.client)}${t.mode && G.MODES[t.mode] ? ` <span class="dim small nowrap">· ${G.MODES[t.mode].name.toLowerCase()}</span>` : ''}${t.saved ? `<br><span class="good small">${ic('wrench', 18)}без новой детали</span>` : ''}${t.field ? `<br><span class="good small">${ic('wrench', 18)}полевой ремонт: без детали</span>` : ''}${t.remote ? `<br><span class="good small">${ic('net', 18)}по сети, без дороги</span>` : ''}${t.diag ? `<br><span class="${t.diag > 0 ? 'good' : 'dim'} small">${ic('wrench', 18)}${t.diag > 0 ? 'ваш диагноз был верный' : 'ваш диагноз был ошибочный'}</span>` : ''}${t.res === 'fail' && t.pct ? `<br><span class="dim small">шанс ${t.pct}%: ${t.pct < 60 ? 'мало навыка' : 'не повезло'} · вернулась в список</span>` : ''}</span>${res}</div>`;
-      }).join('');
+      };
+      // Сбои и ваши диагнозы — строками сверху; обычные удачные выезды, если их больше трёх, — одной строкой по касанию.
+      const plain = r.trips.filter(t => t.res === 'ok' && !t.diag), fold = plain.length > 3, main = fold ? r.trips.filter(t => !plain.includes(t)) : r.trips, all = !!(o && o.all);
+      const rank = { fail: 0, part: 0, go: 2, ok: 1 }, who = [...new Set(plain.map(t => t.tech))].map(techName).filter(Boolean);
+      const rows = [...main].sort((a, b) => rank[a.res] - rank[b.res]).map(row).join('') + (fold ? `<button class="res resall${all ? ' on' : ''}" data-act="sumall" aria-expanded="${all}">${ic('check', 18)}<span class="grow">${main.some(t => t.res === 'ok') ? 'Остальные заявки' : 'Сделано заявок'}: ${plain.length}<br><span class="dim small">${who.length > 3 ? 'мастеров: ' + who.length : who.map(p => esc(p.name.split(' ')[0])).join(', ')}</span></span><b class="good">+${usd(plain.reduce((a, t) => a + t.pay, 0))}</b></button>${all ? `<div class="reslist">${plain.map(row).join('')}</div>` : ''}` : '');
       const late = r.late.map(l => `<div class="res">${ic('fire', 18)}<span class="grow">Просрочено: ${esc(l.client)}</span><b class="bad">${l.fine ? '−' + usd(l.fine) : 'заказ отменён'}</b></div>`).join('');
       const W = r.pay && r.pay.week, wnet = W ? W.income - W.costs : 0, H = s.history.slice(-8), hmax = Math.max(1, ...H.map(Math.abs));
       const WB = [['pay', 'зарплата', 'person'], ['rent', 'аренда и взносы', 'firm'], ['parts', 'детали', 'box'], ['gas', 'бензин', 'van'], ['van', 'сервис фургонов', 'wrench'], ['fine', 'штрафы', 'fire'], ['buy', 'покупки, найм, учёба', 'money']];
@@ -660,7 +664,7 @@ ${chart}
         ${r.boss ? `<div class="res">${ic('rep', 18)}<span class="grow">Ваше личное дело: ${esc(r.boss.title.toLowerCase())}</span></div>` : ''}
         ${roads}${peaks}${awards}${week}
         ${rows || late || pay || r.proj ? '' : '<p class="dim">Никто никуда не выезжал. Назначьте мастеров на заявки: без выездов фирма только тратит.</p>'}
-        ${rows}${r.proj && !r.projEnd ? `<div class="res">${ic('wrench', 18)}<span class="grow">Большой заказ: за день сделано</span><b>${f1(r.proj)} ч</b></div>` : ''}${late}${pay}${notes}
+        ${late}${rows}${r.proj && !r.projEnd ? `<div class="res">${ic('wrench', 18)}<span class="grow">Большой заказ: за день сделано</span><b>${f1(r.proj)} ч</b></div>` : ''}${pay}${notes}
         ${r.night ? `<div class="res">${ic('moon', 18)}<span class="grow">Ночью ${{ calm: 'было тихо, дежурил мастер ' + esc(r.night.tech), off: 'никто не дежурил: ' + esc(r.night.tech) + ' ' + r.night.why, ok: 'выезжал мастер ' + esc(r.night.tech) + ': ' + esc(r.night.client || ''), fail: esc(r.night.tech) + ', ' + esc(r.night.client || '') + ': починить не вышло', part: 'звонили, но не было детали: ' + esc(r.night.client || '') }[r.night.res]}</span>${r.night.pay ? `<b class="good">+${usd(r.night.pay)}</b>` : ''}</div>` : ''}
         ${r.parts ? `<div class="res">${ic('box', 18)}<span class="grow">Приехали детали: ${r.parts}</span></div>` : ''}
         ${r.fresh > 0 ? `<div class="res">${ic('ticket', 18)}<span class="grow">Новых заявок: ${r.fresh}</span></div>` : ''}
@@ -1531,10 +1535,12 @@ ${chart}
     }
     else if (name === 'prob') open({ kind: 'prob', p: G.problems(s)[n] || { ic: 'check', text: 'Уже решено.', tab: 'map' } });
     else if (name === 'nozone') zoneFilter = null;
+    else if (name === 'sumall') { if (sheet) sheet.all = !sheet.all; }
     else if (name === 'pmore') moreOpen[id] = !moreOpen[id];
     else if (name === 'fsec') firmOpen[id] = !firmOpen[id];
     else if (name === 'go') {
       if (id === 'staff' && x && x[0] === 'p' && sheet) moreOpen[x.slice(1)] = true;
+      if (id === 'store' && x) moreOpen[x] = true;
       if (id === 'firm' && x && x[0] === 's') firmOpen[x.slice(1)] = true;
       tab = id; sheet = null; zoneFilter = x && x[0] === 'z' ? x.slice(1) : null;
       after = () => { const el = x && (x[0] === 'p' || id === 'firm') && document.getElementById(x); if (el) { el.scrollIntoView({ block: id === 'firm' ? 'start' : 'center' }); el.classList.add('flash'); } else scrollTo(0, 0); };
