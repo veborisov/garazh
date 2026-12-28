@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.58';
+  const VERSION = '0.59';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -813,6 +813,63 @@
     return null;
   }
 
+  // Прогноз: в какой день мастер закончит каждую заявку, если ехать по очереди и всё чинить с первого раза.
+  // Считает те же часы, что и work(): дорога «по пути» внутри дня, детали со склада и едущие, выходные по графику.
+  // add — примерить заявку к мастеру: { tech, ticket }, тогда считается только его очередь.
+  // Ответ по id заявки: { d: через сколько дней (0 — сегодня), late, part: ждёт деталь }.
+  function forecast(s, add) {
+    const out = {}, parts = Object.assign({}, s.parts), crew = [];
+    for (const p of s.staff) {
+      if (add && add.tech !== p.id) continue;
+      const q = p.queue.map(id => s.tickets.find(t => t.id === id)).filter(Boolean);
+      if (add && !p.queue.includes(add.ticket)) q.push(s.tickets.find(t => t.id === add.ticket));
+      if (q.length) crew.push({ p, q: q.map(t => ({ t, left: t.left })) });
+    }
+    for (let d = 0; d < 15 && crew.some(c => c.q.length); d++) {
+      const day = s.day + d;
+      if (d) for (const o of s.orders) if (d === 1 ? o.day <= day : o.day === day) parts[o.part]++;
+      for (const c of crew) {
+        const p = c.p;
+        if (d ? offOn(p, day) : p.rest || p.course || p.proj || p.with || !hasVan(s, p)) continue;
+        let hours = d ? DAY_HOURS : dayHours(s, p), fld = p.perk === 'field', rem = p.perk === 'remote';
+        const been = new Set();
+        for (const x of [...c.q]) {
+          if (hours <= 0.01) break;
+          const t = x.t;
+          if (x.left == null) {
+            const free = fld && !!t.part && parts[t.part] < 1;
+            if (free) fld = false; else if (t.part) { if (parts[t.part] < 1) { x.part = true; continue; } parts[t.part]--; }
+            x.far = rem && t.skill === 'net'; if (x.far) rem = false;
+            x.left = jobHours(s, p, t, been.has(t.zone), x.far) + (free ? t.hours * PERK.FIELD : 0);
+          }
+          if (!x.far && !t.remote) been.add(t.zone);
+          const spent = Math.min(hours, x.left);
+          x.left -= spent; hours -= spent;
+          if (x.left > 0.01) break;
+          out[t.id] = { d, late: false, part: !!x.part };
+          c.q = c.q.filter(y => y !== x);
+        }
+      }
+      // вечером просроченное уходит из очереди и освобождает мастера, как в nextDay
+      for (const c of crew) c.q = c.q.filter(x => { if (day < x.t.due) return true; out[x.t.id] = { d: null, late: true, part: !!x.part && x.left == null }; return false; });
+    }
+    for (const c of crew) for (const x of c.q) out[x.t.id] = { d: null, late: false, part: !!x.part };
+    return out;
+  }
+  // Очередь мастера: одну заявку вперёд или все по срокам. Начатую работу это не портит.
+  function queueFirst(s, ticketId) {
+    const p = s.staff.find(x => x.queue.includes(ticketId));
+    if (!p) return 'Заявка никому не отдана';
+    p.queue = [ticketId].concat(p.queue.filter(id => id !== ticketId));
+    return null;
+  }
+  function queueByDue(s, techId) {
+    const p = s.staff.find(x => x.id === techId), due = id => (s.tickets.find(t => t.id === id) || { due: 1e9 }).due;
+    if (!p) return 'Нет такого мастера';
+    p.queue = p.queue.slice().sort((a, b) => due(a) - due(b));
+    return null;
+  }
+
   // Режим заявки меняется, пока мастер к ней не приступил.
   function setMode(s, ticketId, mode) {
     const t = s.tickets.find(x => x.id === ticketId);
@@ -1223,6 +1280,29 @@
     if (s.cash < price) return 'Не хватает денег';
     money(s, -price, 'parts');
     if (rush) s.parts[key]++; else s.orders.push({ part: key, day: s.day + 1 });
+    return null;
+  }
+
+  // Чего и сколько не хватает на открытые заявки: заказать обычным (с учётом едущего) и привезти курьером сегодня.
+  function partNeed(s, key) {
+    const list = s.tickets.filter(t => t.part === key && t.left == null), have = s.parts[key], coming = s.orders.filter(o => o.part === key).length;
+    const today = Math.max(0, list.length - have), later = Math.max(0, today - coming);
+    return { list, have, coming, today, later, hot: list.filter(t => t.due <= s.day).length > have, costLater: later * partPrice(s, key), costToday: today * rushPrice(s, key) };
+  }
+  // Отмена только что сделанного заказа: деньги возвращаются целиком. list — [{ part, rush, price }], всё или ничего.
+  function unbuy(s, list, day) {
+    if (day !== s.day) return 'Поздно: заказ уже в пути';
+    const n = {};
+    for (const x of list) { const k = x.part + (x.rush ? '!' : ''); n[k] = (n[k] || 0) + 1; }
+    for (const x of list) {
+      const have = x.rush ? s.parts[x.part] : s.orders.filter(o => o.part === x.part && o.day === s.day + 1).length;
+      if (have < n[x.part + (x.rush ? '!' : '')]) return 'Детали уже нет на складе';
+    }
+    for (const x of list) {
+      if (x.rush) s.parts[x.part]--; else s.orders.splice(s.orders.map(o => o.part === x.part && o.day === s.day + 1).lastIndexOf(true), 1);
+      s.cash += x.price; s.week.costs -= x.price;
+      if (s.week.by && s.week.by.parts) s.week.by.parts -= x.price;
+    }
     return null;
   }
 
@@ -3083,8 +3163,8 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
 
   const api = {
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, LEAD, clientOn, liveClients, leadView, leadTake, leadDecline, ZONES, COURSES, OFFICES, UPGRADES, COMFORT, comfortBuy, comfortView, courseCost, CONTRACTS, VAN_PRICE,
-    newGame, nextDay, bookView, assign, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
-    buyPart, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
+    newGame, nextDay, bookView, assign, forecast, queueFirst, queueByDue, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
+    buyPart, partNeed, unbuy, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
     LIVERY, liveryOf, liveryCost, markOpen, setLivery, TALE, TALES, talePick, taleView, taleOf, NIGHT, dutySet, dutyNext, dutySpread, dutyView, planOff, planSpread, planClear, planView, CUP, cupEnter, cupSkip, cupDrill, cupPlay, cupView, HOT, HOTS, hotTake, hotSkip, hotBuy, hotView, spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, vanInfo, bossOptions, bossDo, STARTS, SPRINT, sprintView, debtLimit, BENCH, benchLots, benchBlock, benchBuy, benchView, benchProbe, benchSwap, benchOut, DIAG, diagView, diagProbe, diagName, TALK, talkView, talkSay, talkEnd, knowOf, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, keepMissing, partsFix, partsFixDo, AWARDS, awardView, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, isLoyal, trustAdd, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, STAR, STARS, starView, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
   };
   if (typeof module !== 'undefined') module.exports = api;
