@@ -73,9 +73,11 @@ function pace(log, car) {
   return { perDay: (car.km - start.km) / span, at, span };
 }
 const MONTHS = ['январе', 'феврале', 'марте', 'апреле', 'мае', 'июне', 'июле', 'августе', 'сентябре', 'октябре', 'ноябре', 'декабре'];
+const foreDate = (left, p) => !p || left === null || left <= 0 || !(p.perDay > 0) ? '' : iso(new Date(Date.parse(p.at + 'T12:00') + Math.round(left / p.perDay) * 864e5));
 function forecast(left, p, now) {
-  if (!p || left <= 0 || !(p.perDay > 0)) return '';
-  const d = new Date(Date.parse(p.at) + Math.round(left / p.perDay) * 864e5), when = iso(d);
+  const when = foreDate(left, p);
+  if (!when) return '';
+  const d = new Date(when + 'T12:00');
   const n = days(now, when);
   if (n <= 0) return 'при вашем темпе срок мог уже подойти: обновите пробег';
   if (n < 21) return 'при вашем темпе — примерно через ' + n + ' дн.';
@@ -261,8 +263,11 @@ function render() {
   const list = S.rules.map(r => ({ r, s: status(r, S.log, S.car.km, today()) })).sort((a, b) => rank[a.s.level] - rank[b.s.level]);
   const p = pace(S.log, S.car), cnt = l => list.filter(x => x.s.level === l).length;
   const sumBits = [cnt('bad') ? `<span class="bad">Пора: ${cnt('bad')}</span>` : '', cnt('soon') ? `<span class="soon">Скоро: ${cnt('soon')}</span>` : '', cnt('ok') ? `<span class="ok">В порядке: ${cnt('ok')}</span>` : '', cnt('none') ? `<span class="none">Нет данных: ${cnt('none')}</span>` : ''].filter(Boolean);
-  $('sum').innerHTML = sumBits.join(' · ');
-  $('sum').hidden = list.length < 2;
+  /* когда ничего не пора — говорим это прямо и называем ближайшее дело: по дате срока или по прогнозу из темпа */
+  const calm = !cnt('bad') && !cnt('soon') && cnt('ok') > 0;
+  const near = list.filter(x => x.s.level === 'ok').map(x => { const f = foreDate(x.s.leftKm, p); const byKm = f && (!x.s.nextDate || f < x.s.nextDate); return { name: x.r.name, d: byKm ? f : x.s.nextDate, t: byKm ? forecast(x.s.leftKm, p, today()).replace('при вашем темпе — ', '') : 'до ' + ru(x.s.nextDate) }; }).filter(x => x.d && x.d > today()).sort((a, b) => a.d.localeCompare(b.d))[0];
+  $('sum').innerHTML = calm ? `<span class="ok" style="white-space:normal">Сейчас ничего не пора.</span>${near ? ` Ближайшее: ${esc(near.name)}, ${near.t}.` : ''}${cnt('none') ? ` <span class="none">Нет данных: ${cnt('none')}</span>` : ''}` : sumBits.join(' · ');
+  $('sum').hidden = !calm && list.length < 2;
   const hint = [];
   const kmAge = S.car.kmDate ? days(S.car.kmDate, today()) : null;
   if (S.car.km === null && S.rules.some(r => r.km)) hint.push('Впишите пробег: по нему считаются сроки в километрах.');
