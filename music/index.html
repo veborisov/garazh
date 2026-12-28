@@ -2,7 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Что послушать дальше</title>
 <meta name="description" content="Подбор малоизвестных артистов по вашему плейлисту: вставьте список песен или ссылку Deezer, слушайте фрагменты и отмечайте, что зашло.">
-<meta name="theme-color" content="#0c0f14">
+<meta name="theme-color" content="#0c0f14"><link rel="icon" href="data:,">
 <style>
 :root{--bg:#0c0f14;--p:#151b24;--l:#263040;--t:#e8ecf3;--m:#8e9aad;--a:#ff6a3d}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
@@ -28,13 +28,76 @@ input[type=text],textarea,select{width:100%;background:#0b0e13;color:var(--t);bo
 #msg{position:fixed;left:0;right:0;bottom:0;background:#1b2330;border-top:1px solid var(--l);padding:10px 14px calc(10px + env(safe-area-inset-bottom));font-size:13px;display:none}
 </style></head><body><main>
 <p id="home" hidden><a href="/">← moyto.ru</a></p>
-<h1>Что послушать дальше <small>v1.1</small></h1>
+<h1>Что послушать дальше <small>v1.2</small></h1>
 <p id="lead"></p><p id="note" hidden></p>
 <nav id="nav"></nav><div id="view"></div></main><div id="msg" role="status"></div>
 <script>
 const D={"tracks":[],"cards":[],"ref":null};
+// <core> подбор без DOM и сети: тот же код гоняет test/eval.js
 const norm=s=>String(s).toLowerCase().replace(/^the /,'').replace(/ё/g,'е').replace(/&/g,'and').replace(/[^a-zа-я0-9]/g,'');
 const title=s=>norm(s.replace(/\(.*?\)|\[.*?\]| - .*/g,''));
+function mkBase(j){const map=new Map();j.a.forEach((r,i)=>{const k=norm(r[0]),o=map.get(k);if(k&&(o===undefined||j.a[o][1]<r[1]))map.set(k,i)});return{v:j.v,sh:j.sh,a:j.a,areas:j.areas,tags:j.tags,map}}
+const tagsOf=(B,i)=>i===undefined||!B?[]:B.a[i][5].map(t=>B.tags[t]);
+// слишком общие жанры ничего не говорят о вкусе
+const WIDE=new Set(['rock','pop','alternative','electronic','alternative rock','indie','indie rock','pop rock']);
+function tagProfile(B,names){const p=new Map();let max=0;
+  for(const [n,k] of names){const i=B&&B.map.get(norm(n));for(const t of tagsOf(B,i)){const v=(p.get(t)||0)+Math.sqrt(k)*(WIDE.has(t)?.3:1);p.set(t,v);if(v>max)max=v}}
+  if(max)for(const [t,v] of p)p.set(t,v/max);return p}
+const tagFit=(p,tags)=>tags.length?tags.reduce((s,t)=>s+(p.get(t)||0),0)/tags.length:0;
+// фанаты Deezer → примерные слушатели ListenBrainz (подогнано по артистам, известным обоим)
+const fansToL=f=>Math.round(FK*Math.pow(f+10,FP));
+const FK=1,FP=0.85;
+const TL={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ж:'zh',з:'z',и:'i',й:'i',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'i',ь:'',э:'e',ю:'yu',я:'ya'};
+const alias=key=>key.replace(/[а-я]/g,c=>TL[c]??c).replace(/qu/g,'kv').replace(/y/g,'i').replace(/(.)\1+/g,'$1');
+// seeds: [[имя, треков]]; dzRel: {имя: [{n,id,f}]}; sim: {имя: [номер, вес, …]}; lbRel: {имя: [{n,mb}]} — живой ListenBrainz для тех, кого нет в базе
+function candidates(B,seeds,known,dzRel,sim,lbRel){
+  const m=new Map(),get=(key,n)=>m.get(key)||m.set(key,{n,by:new Map(),src:0,dzId:0,fans:0}).get(key);
+  const add=(key,n,seed,w,bit)=>{if(!key||known.has(key))return null;const c=get(key,n);c.src|=bit;c.by.set(seed,(c.by.get(seed)||0)+w);return c};
+  for(const [a,k] of seeds){const w=Math.sqrt(k);
+    (dzRel[a]||[]).forEach((x,r)=>{const c=add(norm(x.n),x.n,a,w*(1-r/30),1);if(c){c.dzId=x.id;c.fans=x.f;c.n=x.n}});
+    const l=sim[a]||[];for(let r=0;r<l.length;r+=2){const [n,pl]=B.a[l[r]];add(norm(n),n,a,w*(.35*(1-r/l.length)+.65*l[r+1]/99)*Math.pow(2e4/(pl+2e4),ALPHA),2)}
+    ((lbRel||{})[a]||[]).slice(0,45).forEach((x,r)=>{const c=add(norm(x.n),x.n,a,w*(1-r/50),2);if(c){c.mb=x.mb;c.mbf=x.f}})}
+  const prof=tagProfile(B,seeds),out=[],seen=new Set(),ids=new Set();
+  for(const k of known)seen.add(alias(k));
+  for(const [a] of seeds){const i=B?B.map.get(norm(a)):undefined;if(i!==undefined&&B.a[i][6])ids.add(B.a[i][6])}
+  for(const [key,c] of m){const i=B?B.map.get(key):undefined,row=i===undefined?null:B.a[i];
+    const al=alias(key),d=c.dzId||(row&&row[6]);if(seen.has(al)||d&&ids.has(d))continue;seen.add(al);if(d)ids.add(d);
+    const by=[...c.by].sort((x,y)=>y[1]-x[1]),s=by.reduce((t,x)=>t+x[1],0);
+    const dz=c.dzId||(row&&row[6])||0;
+    const o={n:c.n,id:dz||c.mb||'b'+i,f:row&&row[1]?row[1]:c.dzId?c.fans:row?0:c.mbf||0,lb:row&&row[1]||!c.dzId?1:0,
+      s:Math.round(s*100)/100,by:by.slice(0,4).map(x=>x[0]),ns:by.length,src:c.src,tg:Math.round(tagFit(prof,tagsOf(B,i))*100)/100};
+    if(dz)o.dz=dz;if(c.mb)o.mb=c.mb;out.push(o)}
+  // в запас берём и самых похожих, и тех, кто похож меньше, но куда менее известен
+  const pick=new Set(out.slice().sort((a,b)=>b.s-a.s).slice(0,300));
+  for(const c of out.slice().sort((a,b)=>score(b,70)-score(a,70))){if(pick.size>=450)break;pick.add(c)}
+  return [...pick]}
+const listeners=c=>c.lb?c.f:fansToL(c.f);
+// близость, делённая на известность в степени, которую задаёт ползунок «известные — редкие»
+function score(c,rare){const L=listeners(c),two=c.src===3;
+  let v=BETA*Math.log(c.s+.15)-(rare/100*GAMMA-BIAS)*Math.log(L+L0);
+  if((c.ns||c.by.length)<2&&!two)v-=SOLO;
+  if(L<TINY)v-=(1-L/TINY)*.8; // почти никто не слушал: данных о похожести слишком мало, чтобы им верить
+  if(L>BIGL)v-=rare/100*BIGW*Math.log(L/BIGL); // звёзды и так все знают
+  return v+TAGW*(c.tg||0)+(two?TWO:0)}
+const BETA=2,GAMMA=1.6,BIAS=.1,L0=300,SOLO=.8,TINY=1000,TAGW=1.2,TWO=.15,DIV=.2,ALPHA=.3,BIGW=.8,BIGL=8e4,FALL=30;
+// marks: {имя: like|no|know}; extra(c) — добавка страницы (замер «тихо-громко»)
+function rankCards(B,cards,rare,marks,extra){
+  const by=k=>cards.filter(c=>marks[c.n]===k),liked=by('like'),no=by('no');
+  const more=cards.some(c=>c.src&1)?0:FALL; // без Deezer кандидаты только из базы, а она тянет к известным
+  const lset=new Set(liked.flatMap(c=>c.by)),nset=new Set(no.flatMap(c=>c.by));
+  const lp=tagProfile(B,Object.keys(marks).filter(n=>marks[n]==='like').map(n=>[n,1])),np=tagProfile(B,Object.keys(marks).filter(n=>marks[n]==='no').map(n=>[n,1]));
+  const pool=cards.filter(c=>marks[c.n]!=='no'&&marks[c.n]!=='know').map(c=>{const tags=tagsOf(B,B?B.map.get(norm(c.n)):undefined);
+    let v=score(c,rare+more)+(extra?extra(c):0);
+    v+=(c.by.some(a=>marks[a]==='like')?.5:0)-(c.by.some(a=>marks[a]==='no')?.5:0);
+    v+=Math.min(.3,c.by.filter(a=>lset.has(a)).length*.1)-Math.min(.2,c.by.filter(a=>nset.has(a)).length*.05);
+    v+=.4*tagFit(lp,tags)-.25*tagFit(np,tags);return {c,v}}).sort((a,b)=>b.v-a.v);
+  // разнообразие: чем чаще уже брали «похож на X», тем ниже следующий такой же
+  const used=new Map(),res=[];
+  while(pool.length&&res.length<150){let bi=0,bv=-1e9;
+    for(let i=0;i<pool.length&&pool[i].v>bv;i++){const x=pool[i],v=x.v-DIV*((used.get(x.c.by[0])||0)+.4*(used.get(x.c.by[1])||0));if(v>bv){bv=v;bi=i}}
+    const [x]=pool.splice(bi,1);res.push(x.c);for(const a of x.c.by.slice(0,2))used.set(a,(used.get(a)||0)+1)}
+  return res.concat(pool.map(x=>x.c))}
+// </core>
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const enc=encodeURIComponent;
 const $=id=>document.getElementById(id);
@@ -58,12 +121,25 @@ function jsonp(url,ms=9000){return new Promise((ok,no)=>{const cb='jp'+(++n),s=d
   s.onerror=()=>{end();no(NET)};
   s.src=url+(url.includes('?')?'&':'?')+'callback='+cb;document.head.appendChild(s)})}
 
+// Своя база связей: статические файлы рядом со страницей (открываются и там, где каталоги режутся).
+let B=null,baseP=null,linksP=null,LINKS={};const shardC={};
+const getJson=(u,o)=>fetch(u,o).then(r=>r.ok?r.json():Promise.reject(r.status));
+function loadBase(){return baseP||(baseP=getJson('base/a.json',{cache:'no-cache'}).catch(()=>getJson('base/a.json')).then(j=>B=mkBase(j)).catch(()=>{baseP=null;return null}))}
+function loadLinks(){return linksP||(linksP=loadBase().then(b=>b&&getJson('base/l.json?v='+b.v)).then(j=>{LINKS=j||{}}).catch(()=>{linksP=null}))}
+async function simOf(name){if(!B)return;const i=B.map.get(norm(name));if(i===undefined)return;const k=i%B.sh;
+  const sh=await(shardC[k]||(shardC[k]=getJson(`base/s/${k}.json?v=${B.v}`).catch(()=>{delete shardC[k];return {}})));return sh[i]}
+const baseRow=name=>{const i=B?B.map.get(norm(name)):undefined;return i===undefined?null:B.a[i]};
+// то же, что кэш ListenBrainz/MusicBrainz, но из базы: область, годы, жанры, группы с общими музыкантами
+function baseMeta(name){const i=B?B.map.get(norm(name)):undefined;if(i===undefined)return null;const [n,,ar,y,ye,,,grp]=B.a[i];
+  const links=(LINKS[i]||[]).map(([j,who])=>[B.a[j][0],who]);
+  return{ar:B.areas[ar],y:grp&&y?(ye?y+'–'+ye:'с '+y):'',g:tagsOf(B,i).slice(0,3),grp,b:links,full:!!(ar||y)}}
+
 // Deezer. dzOk: null — ещё проверяю, false — из этой сети недоступен (тогда работают ListenBrainz и iTunes).
 let dzOk=/[?&]nodeezer/.test(location.search)?false:null,down=0;
 const api=(path,ms)=>jsonp('https://api.deezer.com/'+path+(path.includes('?')?'&':'?')+'output=jsonp',ms).then(j=>{if(j.error)throw j.error;return j});
 const dzReady=dzOk===false?Promise.resolve():api('infos',7000).catch(()=>api('infos',7000)).then(()=>{dzOk=true},()=>dzOff());
 function dzOff(){dzOk=false;const el=$('note');el.hidden=false;
-  el.textContent='Deezer из вашей сети не отвечает, поэтому работаю в запасном режиме: похожих артистов беру из ListenBrainz (они чаще известные), песни из iTunes (грузятся медленнее), ссылки на плейлисты Deezer не читаю, состав групп может не показаться. С VPN подбор точнее.'}
+  el.textContent='Deezer из вашей сети не отвечает, поэтому работаю в запасном режиме: похожих беру только из своей базы (она чаще предлагает известных), песни из iTunes (грузятся медленнее), ссылки на плейлисты Deezer не читаю. С VPN подбор точнее.'}
 async function dz(p){if(dzOk===false)throw NET;
   for(let i=0;;i++){try{const j=await api(p);down=0;return j}catch(e){
     if(e&&e.code===4&&i<5){await sleep(1300);continue}
@@ -136,7 +212,7 @@ async function mbLinks(name){const i=mbc[norm(name)];if(!i||!i.id||i.b)return;
   i.b=b.slice(0,12);mbSave()}
 async function enrich(){if(mbRun)return;mbRun=true;
   const left=(c,k,max)=>(att[c.n+k]||0)<max,bump=(c,k)=>att[c.n+k]=(att[c.n+k]||0)+1;
-  for(;;){const todo=vis.filter(c=>!('cc' in c));
+  for(;;){const todo=vis.filter(c=>!('cc' in c)&&!(baseRow(c.n)||[])[2]);
     let c=todo.find(c=>!mbc[norm(c.n)]&&left(c,'',2)),ok;
     if(c){bump(c,'');ok=await(c.mb?lbById(c.n,c.mb):lbArtist(c.n,c.t&&c.t[0]&&c.t[0][0]));await sleep(300)}
     else if(!mbDead&&(c=todo.find(c=>{const i=mbc[norm(c.n)];return i&&i.id&&!i.b&&left(c,'/l',2)}))){bump(c,'/l');await mbLinks(c.n);ok=1}
@@ -150,15 +226,23 @@ const REG=(()=>{const m={England:'Англия',Scotland:'Шотландия',Wa
   return m})();
 const country=c=>{try{return c&&!/^X/.test(c)?new Intl.DisplayNames(['ru'],{type:'region'}).of(c):''}catch(e){return c}};
 // who=true: другие группы кнопками (вкладка «Вспомнить артиста»)
-function metaHtml(c,who){const i='cc' in c?c:mbc[norm(c.n)]||{},out=[];
+function metaHtml(c,who){const own='cc' in c?c:null,bm=baseMeta(c.n),lc=mbc[norm(c.n)];
+  const i=own||(bm&&(bm.full||!lc)?{...bm,b:bm.b.length?bm.b:(lc||{}).b}:lc?{...lc,b:lc.b||(bm||{}).b}:{}),out=[];
   const head=[i.cc?country(i.cc):REG[i.ar]||i.ar,i.y,(i.g||[]).join(', ')].filter(Boolean).join(' · ');if(head)out.push(esc(head));
   if(c.link&&c.link.length)out.push('<b>общие музыканты:</b> '+esc(c.link.join('; ')));
   if(i.b&&i.b.length){const f=([b,w])=>who?`<button data-who="${esc(b)}">${esc(b)}</button>`:esc(b+(w?' ('+w+')':''));
-    const mine=i.b.filter(x=>my.has(norm(x[0]))),other=i.b.filter(x=>!my.has(norm(x[0]))).slice(0,who?10:4);
+    const mine=i.b.filter(x=>my.has(norm(x[0]))),other=i.b.filter(x=>!my.has(norm(x[0]))).slice(0,who?10:3);
     if(mine.length)out.push('<b>общие музыканты с вашими:</b> '+mine.map(f).join(who?' ':'; '));
-    if(other.length)out.push((i.grp===false?'играл(а) в: ':'участники играли ещё в: ')+other.map(f).join(who?' ':'; '))}
+    if(other.length)out.push((i.grp===false||i.grp===0?'играл(а) в: ':'общие музыканты с: ')+other.map(f).join(who?' ':'; '))}
   return out}
-const sub=c=>metaHtml(c).concat('похож на: '+esc(c.by.join(', '))+' · '+(+c.f).toLocaleString('ru')+(c.lb?' слушателей в ListenBrainz':' фанатов в Deezer')).join('<br>');
+const fame=L=>L<1000?'почти неизвестные':L<10000?'андерграунд':L<80000?'известны в своих кругах':'очень известные';
+// «почему это вам»: на кого похож, сколько источников согласны, что общего по жанрам
+function sub(c){const out=metaHtml(c),more=(c.ns||0)-c.by.length;
+  out.push('похож на ваших: <b>'+esc(c.by.join(', '))+'</b>'+(more>0?' и ещё '+more:'')+(c.src===3?' · так считают и Deezer, и слушатели ListenBrainz':''));
+  const g=B?tagsOf(B,B.map.get(norm(c.n))).filter(t=>(prof.get(t)||0)>.25).slice(0,3):[];
+  if(g.length)out.push('жанры как у ваших: '+esc(g.join(', ')));
+  if(+c.f>0){const lb=c.lb;out.push((+c.f).toLocaleString('ru')+(lb?' слушателей в ListenBrainz':' фанатов в Deezer')+' · '+fame(listeners(c)))}
+  return out.join('<br>')}
 
 const audio=new Audio();let playing=null;
 const stop=()=>{audio.pause();if(playing)playing.textContent='▶';playing=null};
@@ -180,15 +264,9 @@ function trackRow(artist,t){const q=enc(artist+' '+t[0]);if(t[3])pv[t[1]]=t[3];
   return `<div class="tr"><button data-id="${esc(t[1])}" aria-label="Слушать фрагмент">▶</button><div><span>${esc(t[0])}</span><div class="lk"><small data-l="${esc(t[1])}">${loudTag(t[2])}</small><a target="_blank" rel="noopener" href="https://music.yandex.ru/search?text=${q}">Яндекс</a><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${q}">YouTube</a></div></div></div>`}
 function uniq(list,have=new Set()){return list.filter(t=>!have.has(title(t.title))&&have.add(title(t.title)))}
 
-const popOf=c=>Math.max(0,Math.min(1,(Math.log10(c.f+10)-3)/(c.lb?2.7:3)));
+let prof=new Map();
 function ranked(useDyn=true){
-  const max=Math.max(1,...cards.map(c=>c.s));
-  const liked=cards.filter(c=>marks[c.n]==='like').flatMap(c=>c.by);
-  return cards.filter(c=>!['no','know'].includes(marks[c.n])).map(c=>{
-    const d=Math.max(0,...(c.t||[]).map(t=>t[2]??0));
-    let v=(c.lb?Math.sqrt(c.s/max):c.s/max) - (rare-30)/70*popOf(c)*1.75 + (useDyn?dyn/100*Math.min(d,12)/12:0);
-    v+=c.by.filter(a=>liked.includes(a)).length*.04+(c.by.some(a=>marks[a]==='like')?.3:0)-(c.by.some(a=>marks[a]==='no')?.3:0);
-    return [v,c]}).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
+  return rankCards(B,cards,rare,marks,c=>{if(!useDyn||!dyn)return 0;const d=Math.max(0,...(c.t||[]).map(t=>t[2]??0));return dyn/100*2*Math.min(d,12)/12});
 }
 const cardEl=c=>[...document.querySelectorAll('.card[data-card]')].find(e=>e.dataset.card===String(c.id));
 const rows=c=>!c.t?'<div class="sub">Загружаю песни…</div>':c.t.length?c.t.map(t=>trackRow(c.n,t)).join(''):'<div class="sub">Песен с фрагментами не нашлось. Поищите по имени в Яндекс Музыке или на YouTube.</div>';
@@ -196,7 +274,8 @@ const cardHtml=c=>`<div class="card" data-card="${esc(c.id)}"><h3>${esc(c.n)}</h
 <div class="fb">${[['like','🔥 зашло'],['no','мимо'],['know','уже знаю']].map(([k,l])=>`<button data-m="${k}" class="${marks[c.n]===k?'on':''}">${l}</button>`).join('')}<button data-songs="1">ещё песни</button><button data-more="1">ещё похожих</button></div></div>`;
 // песни артиста: Deezer, а если его нет или он знает мало, iTunes
 async function topSongs(c,limit){let r=[];
-  if(!c.lb&&dzOk!==false)try{r=uniq((await dz('artist/'+c.id+'/top?limit='+limit)).data).map(t=>[t.title,t.id,null])}catch(e){}
+  if(dzOk!==false)try{if(!c.dz)c.dz=!c.lb&&!c.mb?c.id:((await dzArtist(c.n))||{}).id;
+    if(c.dz)r=uniq((await dz('artist/'+c.dz+'/top?limit='+limit)).data).map(t=>[t.title,t.id,null])}catch(e){}
   if(r.length<4)r=r.concat(uniq(await itSongs(c.n),new Set(r.map(t=>title(t[0])))).map(itRow));
   return r}
 async function fill(c){if(c.t||c.busy)return;c.busy=1;
@@ -247,7 +326,7 @@ const views={
   $('go').onclick=recall;$('who').onchange=recall},
  me(){const c=count(),L={like:'🔥 Зашло',no:'Мимо',know:'Уже знаю'};
   const g=k=>{const a=Object.keys(marks).filter(x=>marks[x]===k);return a.length?`<div class="card"><h3>${L[k]}: ${a.length}</h3><div class="sub">нажмите на имя, чтобы снять оценку</div><div class="fb">${a.map(x=>`<button data-un="${esc(x)}">${esc(x)} ✕</button>`).join('')}</div></div>`:''};
-  $('view').innerHTML=`<div class="card"><h3>${tracks.length} треков, ${c.length} артистов</h3><div class="fb"><button id="copy">Скопировать мои оценки</button></div></div>${g('like')}${g('no')}${g('know')}<div class="card">${c.slice(0,30).map(([a,k])=>`<div class="st"><span>${esc(a)}</span><div class="bar" style="width:${k/c[0][1]*100}%"></div><small>${k}</small></div>`).join('')}</div>`},
+  $('view').innerHTML=`<div class="card"><h3>${tracks.length} треков, ${c.length} артистов</h3><div class="fb">${Object.values(marks).includes('like')?'<button id="share">Поделиться понравившимися</button>':''}<button id="copy">Скопировать мои оценки</button></div></div>${g('like')}${g('no')}${g('know')}<div class="card">${c.slice(0,30).map(([a,k])=>`<div class="st"><span>${esc(a)}</span><div class="bar" style="width:${k/c[0][1]*100}%"></div><small>${k}</small></div>`).join('')}</div>`},
  own(){$('view').innerHTML=`${tracks.length?'':'<ol class="how"><li>Вставьте свои любимые песни или просто артистов.</li><li>Подберу тех, кто похож сразу на нескольких из них, и подниму малоизвестных.</li><li>Слушайте 30-секундные фрагменты и отмечайте, что зашло.</li></ol>'}
 <p>Список, по одной строке: «Исполнитель - Название» или только исполнитель. Хватит и десятка строк, но чем больше, тем точнее.</p><textarea id="txt" rows="5" placeholder="Radiohead - Creep&#10;Pixies - Where Is My Mind?&#10;Queens of the Stone Age"></textarea>
 <p>или ссылка на открытый плейлист Deezer:</p><input type="text" id="url" inputmode="url" placeholder="https://www.deezer.com/playlist/…">
@@ -271,6 +350,8 @@ async function recall(){
   const top=r.filter(t=>!have.has(title(t[0]))).slice(0,20);
   $('res').innerHTML=`<div class="card"><h3>${esc(shown)}</h3><div class="sub" id="rmeta">ищу страну, годы и состав…</div><div class="sub">${have.size?'уже в плейлисте: '+have.size+'. Ниже то, чего нет, начиная с самых известных':'главные песни, начиная с самых известных'}</div>${top.map(t=>trackRow(shown,t)).join('')||'<div class="sub">Других песен не нашлось.</div>'}</div>`;
   const c={n:name},done=()=>{const el=$('rmeta');if(el&&$('who').value.trim()===name)el.innerHTML=metaHtml(c,true).join('<br>')||'О стране и составе ничего не нашлось.'};
+  await loadLinks();
+  if((baseMeta(shown)||{}).full){c.n=shown;done();return}
   if(await lbArtist(name,r[0][0])){done();if(!mbDead)await mbLinks(name)}
   done();
 }
@@ -284,38 +365,31 @@ async function songs(c){
 async function more(c,auto){
   if(c.more){if(!auto)say('Похожих на '+c.n+' уже добавлял.');return}
   if(!auto)say('Ищу похожих на '+c.n+'…',0);
-  const have=new Set([...tracks.map(t=>norm(t[0])),...cards.map(x=>norm(x.n))]),max=Math.max(1,...cards.map(c=>c.s));
-  const pick=list=>list.map((x,i)=>[i/list.length+(rare-30)/70*popOf(x),x]).sort((a,b)=>a[0]-b[0]).slice(0,5).map((x,i)=>({...x[1],s:max*(.9-i*.03),by:[c.n]}));
-  let add=[];
-  if(!c.lb&&dzOk!==false)add=pick((await soft('artist/'+c.id+'/related?limit=25')).data.filter(x=>!have.has(norm(x.name))).map(x=>({n:x.name,id:x.id,f:x.nb_fan})));
-  else{const id=c.mb||((await lbArtist(c.n,c.t&&c.t[0]&&c.t[0][0]))||{}).id;
-    if(id){const sim=(await lbSimilar(id)).filter(x=>!have.has(norm(x.name))).slice(0,40),p=await lbPop(sim.map(x=>x.artist_mbid));
-      add=pick(sim.map(x=>({n:x.name,id:x.artist_mbid,mb:x.artist_mbid,lb:1,f:p[x.artist_mbid]||0})))}}
+  await loadBase();
+  const have=new Set([...tracks.map(t=>norm(t[0])),...cards.map(x=>norm(x.n))]),dzRel={},sim={},lbRel={};
+  const l=await simOf(c.n);if(l)sim[c.n]=l;
+  if(dzOk!==false)try{const id=c.dz||(!c.lb?c.id:((await dzArtist(c.n))||{}).id);
+    if(id)dzRel[c.n]=(await dz('artist/'+id+'/related?limit=20')).data.map(x=>({n:x.name,id:x.id,f:x.nb_fan}))}catch(e){}
+  if(!l&&!dzRel[c.n])lbRel[c.n]=await lbRelated(c.n,c.t&&c.t[0]&&c.t[0][0],c.mb);
+  const add=rankCards(B,candidates(B,[[c.n,1]],have,dzRel,sim,lbRel),rare,marks).slice(0,5).map((x,i)=>({...x,s:Math.round(Math.max(1,c.s)*(.9-i*.03)*100)/100,ns:2}));
   if(add.length)c.more=1;cards=cards.concat(add);keep();
   const el=cardEl(c);if(tab==='new'&&el&&add.length)addCards(add,el);
   if(add.length)say('Похожие на '+c.n+' добавлены ниже: '+add.map(c=>c.n).join(', '),7000);else if(!auto)say('Новых похожих не нашлось.');
 }
+// похожие из живого ListenBrainz — только для тех, кого нет в базе
+async function lbRelated(name,song,mbid){const id=mbid||((await lbArtist(name,song))||{}).id;if(!id)return [];
+  const sim=(await lbSimilar(id)).slice(0,45),p=await lbPop(sim.map(x=>x.artist_mbid));
+  return sim.map(x=>({n:x.name,mb:x.artist_mbid,f:p[x.artist_mbid]||0}))}
 // два-три запроса одновременно, чтобы не упираться в лимиты каталогов
 async function pool(items,k,fn){let i=0;await Promise.all(Array.from({length:k},async()=>{while(i<items.length)await fn(items[i++])}))}
-// подбор через Deezer; null — Deezer перестал отвечать
-async function buildDz(seeds,known,ids){const by={},info={};let i=0,found=0;const total=seeds.length;
-  await pool(seeds,2,async([a,k])=>{if(dzOk===false)return;
+// похожие из Deezer; null — Deezer перестал отвечать
+async function buildDz(seeds,ids){const dzRel={};let i=0;const total=seeds.length;
+  await pool(seeds,2,async([a])=>{if(dzOk===false)return;
     try{const id=ids[a]||((await dzArtist(a))||{}).id;
-      if(id){found++;(await dz('artist/'+id+'/related?limit=20')).data.forEach((x,r)=>{const key=norm(x.name);if(known.has(key))return;info[key]=x;(by[key]=by[key]||[]).push([a,(1-r/30)*Math.sqrt(k)])})}}
+      if(id)dzRel[a]=(await dz('artist/'+id+'/related?limit=20')).data.map(x=>({n:x.name,id:x.id,f:x.nb_fan}))}
     catch(e){}
     say(`Ищу похожих на ваших артистов: ${++i} из ${total}`,0)});
-  if(dzOk===false)return null;
-  return {found,by,card:key=>({n:info[key].name,id:info[key].id,f:info[key].nb_fan})}}
-// запасной подбор через ListenBrainz
-async function buildLb(seeds,known,song){const by={},info={};let i=0,found=0;const total=seeds.length;
-  await pool(seeds,3,async([a,k])=>{const m=await lbArtist(a,song[a]);
-    if(m&&m.id){const sim=await lbSimilar(m.id);if(sim.length)found++;
-      sim.forEach(x=>{const key=x.artist_mbid;if(known.has(norm(x.name)))return;info[key]=x;(by[key]=by[key]||[]).push([a,x.score/sim[0].score*Math.sqrt(k)])})}
-    say(`Ищу похожих на ваших артистов: ${++i} из ${total}`,0)});
-  const sum=v=>v.reduce((s,x)=>s+x[1],0),top=Object.keys(by).sort((a,b)=>sum(by[b])-sum(by[a])).slice(0,400);
-  for(const k of Object.keys(by))if(!top.includes(k))delete by[k];
-  const p=await lbPop(top);
-  return {found,by,card:key=>({n:info[key].name,id:key,mb:key,lb:1,f:p[key]||0})}}
+  return dzOk===false?null:dzRel}
 async function build(){
   let tr=$('txt').value.split('\n').map(l=>l.replace(/^\s*\d+[.)]\s*/,'').trim()).filter(l=>l&&l.length<200).map(l=>{const p=l.split(/\s+[-–—]\s+|\t+/);return [p[0].split(/,| feat\.? /i)[0].trim(),p.slice(1).join(' - ').trim()]}).filter(t=>t[0]);
   const link=$('url').value.trim(),ids={};
@@ -337,17 +411,24 @@ async function build(){
     const seeds=[...c].sort((a,b)=>b[1]-a[1]).slice(0,50),known=new Set();
     for(const [a] of tr)for(const x of [a,...a.split(/,| feat\.? | & /i)])known.add(norm(x));
     say('Ищу похожих на ваших артистов…',0);
-    let r=dzOk!==false?await buildDz(seeds,known,ids):null;
-    if(!r){say('Deezer не отвечает, подбираю запасным путём…',0);r=await buildLb(seeds.slice(0,40),known,song)}
-    const sum=v=>v.reduce((s,x)=>s+x[1],0);
-    const out=Object.keys(r.by).sort((a,b)=>sum(r.by[b])-sum(r.by[a])).slice(0,400).map(key=>({...r.card(key),s:Math.round(sum(r.by[key])*100)/100,by:r.by[key].sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0])}));
-    if(!out.length){say(r.found?'Похожих артистов не нашлось. Добавьте в список больше исполнителей.':'Не узнал ни одного артиста из списка или каталоги не отвечают. Проверьте формат: «Исполнитель - Название».',10000);return}
+    await loadBase();await loadLinks();
+    const sim={},lbRel={};
+    await Promise.all(seeds.map(async([a])=>{const l=await simOf(a);if(l)sim[a]=l}));
+    let dzRel=dzOk!==false?await buildDz(seeds,ids):null;
+    if(!dzRel){dzRel={};say('Deezer не отвечает, подбираю по своей базе…',0)}
+    // кого нет ни в базе, ни в Deezer — спрашиваем ListenBrainz напрямую, но не дольше 25 секунд
+    const miss=seeds.filter(([a])=>!sim[a]&&!(dzRel[a]||[]).length).slice(0,B?8:30);
+    if(miss.length){let k=0;say('Ищу редких артистов из вашего списка…',0);
+      await Promise.race([sleep(B?25000:120000),pool(miss,3,async([a])=>{const r=await lbRelated(a,song[a]);if(r.length)lbRel[a]=r;say(`Ищу редких артистов из вашего списка: ${++k} из ${miss.length}`,0)})])}
+    const out=candidates(B,seeds,known,dzRel,sim,{...lbRel});
+    const found=seeds.filter(([a])=>sim[a]||(dzRel[a]||[]).length||lbRel[a]).length;
+    if(!out.length){say(found?'Похожих артистов не нашлось. Добавьте в список больше исполнителей.':'Не узнал ни одного артиста из списка или каталоги не отвечают. Проверьте формат: «Исполнитель - Название».',10000);return}
     tracks=tr;cards=out;custom={tracks,cards};save('pl',custom);dyn=0;
-    say(`Готово: ${out.length} артистов-кандидатов. Сверху самые близкие и редкие.`,7000);show('new');
+    say(`Готово: ${out.length} артистов-кандидатов по ${found} из ${seeds.length} ваших. Сверху самые близкие и редкие.`,7000);show('new');
   }finally{if($('run'))$('run').disabled=false}
 }
 const tabs={new:'Открытия',old:'Вспомнить артиста',me:'Мой вкус',own:'Свой плейлист'};
-function show(k){stop();tab=k;my=new Set(tracks.map(t=>norm(t[0])));
+function show(k){stop();tab=k;my=new Set(tracks.map(t=>norm(t[0])));prof=tagProfile(B,count());
  $('nav').innerHTML=tracks.length?Object.entries(tabs).map(([i,l])=>`<button data-tab="${i}" class="${i===k?'on':''}">${l}</button>`).join(''):'';views[k]();
  $('lead').textContent=!tracks.length?'Подбор новой музыки по вашему плейлисту: малоизвестные артисты, похожие сразу на нескольких ваших любимых. Бесплатно и без регистрации.':
   'Артисты, похожие сразу на несколько ваших любимых, которых нет '+(custom||pub?'в вашем плейлисте':'ни в плейлисте, ни в прошлом списке')+'. Жмите ▶, чтобы услышать 30 секунд песни, и ставьте оценки: «зашло» добавит похожих.'}
@@ -362,11 +443,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(d.who){$('who').value=d.who;recall()}
   else if(d.un){delete marks[d.un];save('marks',marks);views.me()}
   else if(b.id==='next')next();
+  else if(b.id==='share'){const t='Нашлось новое послушать:\n'+Object.keys(marks).filter(a=>marks[a]==='like').map(a=>a+' — https://music.yandex.ru/search?text='+enc(a)).join('\n');
+    (navigator.share?navigator.share({text:t}):navigator.clipboard.writeText(t).then(()=>say('Список скопирован.'))).catch(e=>{if(e.name!=='AbortError')prompt('Скопируйте:',t)})}
   else if(b.id==='copy'){const L={like:'зашло',no:'мимо',know:'уже знаю'};const t=Object.entries(marks).map(([a,m])=>a+': '+L[m]).join('\n');
     if(!t){say('Пока нет оценок.');return}
     (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>say(pub?'Скопировано.':'Скопировано, пришлите этот текст.')).catch(()=>prompt('Скопируйте:',t))}
 });
 if(/^http/.test(location.protocol)&&/(^|\.)moyto\.ru$/.test(location.hostname))$('home').hidden=false;
 if(dzOk===false)dzOff();
-show(tracks.length?'new':'own');
+const start=()=>show(tracks.length?'new':'own');
+if(tracks.length){$('view').innerHTML='<p>Загружаю…</p>';Promise.race([loadBase().then(loadLinks),sleep(6000)]).then(start)}
+else{start();loadBase().then(loadLinks)}
 </script></body></html>
