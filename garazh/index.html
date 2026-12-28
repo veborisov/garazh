@@ -131,7 +131,7 @@ header,nav,footer,.noprint,dialog{display:none!important}
 </style>
 </head>
 <body>
-<div class="wrap"><header><a href="./" id="home">Гараж</a><button class="small" id="theme" type="button"></button><span class="ver">v2.4</span></header></div>
+<div class="wrap"><header><a href="./" id="home">Гараж</a><button class="small" id="theme" type="button"></button><span class="ver">v2.5</span></header></div>
 <nav aria-label="Разделы"><div class="wrap" role="tablist">
 <button role="tab" data-tab="due" aria-selected="true">Что пора</button>
 <button role="tab" data-tab="log" aria-selected="false">Журнал</button>
@@ -250,11 +250,11 @@ header,nav,footer,.noprint,dialog{display:none!important}
 </main>
 
 <div id="toast" class="noprint" role="status" hidden><span id="toastText"></span><button class="small" id="toastAct" type="button" hidden></button><button class="small" id="undo" type="button">Вернуть</button></div>
-<dialog id="dlg"><form id="form" method="dialog"><h2 id="dlgTitle"></h2><div id="fields"></div>
+<dialog id="dlg" aria-labelledby="dlgTitle"><form id="form" method="dialog"><h2 id="dlgTitle"></h2><div id="fields"></div>
 <div class="actions"><button class="main" value="ok">Сохранить</button><button type="button" id="cancel">Отмена</button><button type="button" id="del">Удалить</button></div></form></dialog>
 <dialog id="view" aria-label="Фото"><img id="viewImg" alt="">
 <div class="actions"><button id="viewPrev" aria-label="Предыдущее фото">‹</button><span id="viewN" role="status"></span><button id="viewNext" aria-label="Следующее фото">›</button><button class="main" id="viewClose">Закрыть</button></div></dialog>
 
-<script src="app.js?v=2.4"></script>
+<script src="app.js?v=2.5"></script>
 </body>
 </html>

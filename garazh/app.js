@@ -501,6 +501,10 @@ function dialog(title, html, ok, del) {
   onOk = ok; onDel = del;
   $('del').hidden = !del;
   $('dlg').showModal();
+  /* на телефоне клавиатура не должна выскакивать на уже заполненном поле: чаще всего остаётся нажать «Сохранить» */
+  const first = document.querySelector('#fields [data-first]');
+  if (first) first.focus();
+  else if (matchMedia('(pointer: coarse)').matches && document.querySelector('#fields input')?.value) document.querySelector('#form button.main').focus({ preventScroll: true });
 }
 const field = (label, name, value, attrs = '') => `<label>${label}<input name="${name}" value="${esc(value ?? '')}" ${attrs}></label>`;
 const NUM = 'type="number" inputmode="numeric" min="0" step="1" max="99999999"';
@@ -509,8 +513,8 @@ const put = (key, x) => { const i = S[key].findIndex(y => y.id === x.id); if (i 
 const drop = (key, x) => { S[key] = S[key].filter(y => y.id !== x.id); };
 /* пробег машины поднимается по записи; если потом в записи исправили опечатку, предлагаем исправить и пробег машины */
 function raiseKm(e, was) {
-  if (e.km === null) return;
-  if (S.car.km === null || e.km > S.car.km) { S.car.km = e.km; S.car.kmDate = e.date; return; }
+  if (e.km === null || (was === e.km && S.car.km !== null)) return; // пробег в записи не трогали — вписанный владельцем пробег машины не меняем
+  if (S.car.km === null || e.km > S.car.km) { S.car.km = e.km; S.car.kmDate = e.date; countTires(); return; }
   if (was === null || was !== S.car.km || e.km >= was) return;
   return () => offerUndo(`Пробег машины остался ${nf(was)} км.`, '', { label: `Исправить на ${nf(e.km)}`, fn: () => { S.car.km = e.km; S.car.kmDate = e.date; save(); } });
 }
@@ -568,7 +572,7 @@ function editLog(entry, ruleId = '', like = null) {
 function editFuel(entry) {
   const e = entry || { id: uid(), date: today(), km: null, what: 'Заправка', cost: null, note: '', rule: '', photo: '', photos: [], liters: null, full: false, missed: false };
   dialog(entry ? 'Заправка' : 'Новая заправка', '<div class="two">' +
-    field('Дата', 'date', e.date, `type="date" required min="1950-01-01" max="${today()}"`) + field('Пробег на заправке, км', 'km', e.km, NUM) +
+    field('Дата', 'date', e.date, `type="date" required min="1950-01-01" max="${today()}"`) + field('Пробег на заправке, км', 'km', e.km, NUM + (entry ? '' : ' data-first')) +
     field('Залито, л', 'liters', String(e.liters ?? '').replace('.', ','), 'inputmode="decimal" autocomplete="off" maxlength="9" required') + field('Сумма, ₽', 'cost', e.cost, NUM) + '</div>' +
     check('Залит полный бак', 'full', e.full) + check('Перед этой были незаписанные заправки', 'missed', e.missed) +
     '<p class="muted">Расход считается от одной заправки до полного до следующей такой же, и только если у обеих вписан пробег.</p>' +
@@ -587,6 +591,8 @@ function editFuel(entry) {
 /* ---------- расходники и шины: только то, что вписал владелец ---------- */
 const SEASON = { summer: 'летние', winter: 'зимние', all: 'всесезонные', '': '' };
 const tireRun = t => t.km + (t.on && t.onKm !== null && S.car.km !== null && S.car.km > t.onKm ? S.car.km - t.onKm : 0);
+/* комплект поставили раньше, чем вписали пробег машины: считаем с первого вписанного */
+const countTires = () => S.tires.forEach(t => { if (t.on && t.onKm === null) t.onKm = S.car.km; });
 function putOn(t) {
   S.tires.forEach(o => { if (o.on && o !== t) { o.km = tireRun(o); o.on = false; o.onKm = null; } });
   if (!t.on) { t.on = true; t.onKm = S.car.km; }
@@ -799,7 +805,7 @@ function demoState() {
   d.tires = [{ id: 't1', name: 'Зимние (пример)', season: 'winter', size: '', place: '', km: 11111, on: true, onKm: 52500, note: '', swap: '' }, { id: 't2', name: 'Летние (пример)', season: 'summer', size: '', place: 'в гараже, на верхней полке', km: 22222, on: false, onKm: null, note: '', swap: ago(-20) }];
   d.lists = [{ id: 'c1', name: 'Перед дальней дорогой (пример)', items: ['Пример пункта: документы с собой', 'Пример пункта: зарядка для телефона', 'Пример пункта: вода в дорогу'].map((text, i) => ({ id: 'i' + i, text, done: i === 0 })) }];
   d.backup = { date: '', dirty: false, snooze: today() };
-  return d;
+  return clean(d);
 }
 $('demoOn').onclick = $('demoOn2').onclick = () => { if (demo) return; dropUndo(); demo = S; S = demoState(); filter = 'all'; show('due'); render(); };
 $('demoOff').onclick = () => { dropUndo(); /* снимок примера не должен попасть в свои записи */ S = demo; demo = null; filter = 'all'; show('due'); render(); };
@@ -818,6 +824,7 @@ $('repCost').onchange = $('repPhoto').onchange = $('repParts').onchange = render
 $('remindLater').onclick = () => { S.backup.snooze = today(); save(true); };
 $('carName').oninput = e => { S.car.name = e.target.value; save(false, true); };
 $('carKm').oninput = e => { S.car.km = num(e.target.value); S.car.kmDate = S.car.km === null ? '' : today(); save(false, true); };
+$('carKm').onchange = () => { if (S.car.km !== null && S.tires.some(t => t.on && t.onKm === null)) { countTires(); save(); } };
 $('hoodImg').onclick = e => {
   const r = e.target.getBoundingClientRect();
   editMark(null, { x: (e.clientX - r.left) / r.width * 100, y: (e.clientY - r.top) / r.height * 100 });
