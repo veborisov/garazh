@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.25';
+  const VERSION = '0.26';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -279,21 +279,28 @@
 
   // ---------- Постоянные клиенты: у каждого заказчика своё доверие к фирме ----------
   // Сделали вовремя — растёт, переделка и просрочка — падает. Высокое: платит больше и звонит чаще. Кончилось — уходит на две недели.
-  const TRUST = { START: 50, OK: 5, FAIL: 5, LATE: 15, LOYAL: 75, LOW: 30, GONE: 15, AWAY: 10, BACK: 40, BONUS: 0.05, MORE: 1, VISIT: 15, VISIT_COST: 60 };
+  const TRUST = { START: 50, OK: 5, FAIL: 5, LATE: 15, LOYAL: 75, LOW: 30, GONE: 15, AWAY: 10, BACK: 40, KEEP: 6, BONUS: 0.05, MORE: 1, VISIT: 15, VISIT_COST: 60 };
   function clientOf(s, name) {
     if (!CLIENTS.some(c => c.name === name)) return null;
     if (!s.clients) s.clients = {};
     return s.clients[name] || (s.clients[name] = { t: TRUST.START, away: 0 });
   }
+  // Постоянным клиент становится с LOYAL, а перестаёт только на KEEP ниже: одна неудача звание не отнимает.
+  function isLoyal(x) {
+    if (!x) return false;
+    if (x.t >= TRUST.LOYAL) x.l = 1; else if (x.t < TRUST.LOYAL - TRUST.KEEP) delete x.l;
+    return !!x.l && !x.away;
+  }
   function trustAdd(s, name, d) {
     const c = clientOf(s, name);
     if (!c || c.away) return;
-    const was = c.t, R = s.report;
+    const was = isLoyal(c), R = s.report;
     c.t = clamp(c.t + d, 0, 100);
+    const now = isLoyal(c);
     const say = (ic, text, kind) => { note(s, text + '.', kind); if (R && R.notes) R.notes.push({ ic, text }); };
     if (c.t <= TRUST.GONE) { c.away = s.day + TRUST.AWAY; say('cross', name + ' больше не звонит: ушёл к другой фирме на две недели', 'bad'); }
-    else if (was < TRUST.LOYAL && c.t >= TRUST.LOYAL) say('heart', name + ' — теперь постоянный клиент: платит на ' + pc(TRUST.BONUS) + ' больше и ждёт на день дольше', 'good');
-    else if (was >= TRUST.LOYAL && c.t < TRUST.LOYAL) say('warn', name + ' больше не постоянный клиент', 'bad');
+    else if (!was && now) say('heart', name + ' — теперь постоянный клиент: платит на ' + pc(TRUST.BONUS) + ' больше и ждёт на день дольше', 'good');
+    else if (was && !now) say('warn', name + ' больше не постоянный клиент', 'bad');
   }
   function trustDaily(s) {
     for (const name in s.clients || {}) {
@@ -369,7 +376,7 @@
     return CLIENTS.map((c, i) => {
       if (!clientOn(s, c)) return null;
       const x = (s.clients || {})[c.name] || { t: TRUST.START, away: 0 };
-      return { i, isNew: !!c.late, probe: x.probe ? Math.max(1, x.probe - s.day) : 0, name: c.name, kind: c.kind, zone: c.zone, t: Math.round(x.t), away: x.away ? Math.max(1, x.away - s.day) : 0, loyal: !x.away && x.t >= TRUST.LOYAL, low: !x.away && x.t <= TRUST.LOW };
+      return { i, isNew: !!c.late, probe: x.probe ? Math.max(1, x.probe - s.day) : 0, name: c.name, kind: c.kind, zone: c.zone, t: Math.round(x.t), away: x.away ? Math.max(1, x.away - s.day) : 0, loyal: isLoyal(x), low: !x.away && x.t <= TRUST.LOW };
     }).filter(Boolean).sort((a, b) => (a.away ? 1 : 0) - (b.away ? 1 : 0) || b.t - a.t);
   }
   function pickClient(s) {
@@ -445,7 +452,7 @@
       : pickClient(s));
     if (!client) return;
     if (!contract && s.rival && !s.rival.def && client.zone === s.rival.zone && rnd(s) < RIVAL.STEAL) return;   // звонок ушёл конкуренту
-    const loyal = !contract && ((s.clients || {})[client.name] || {}).t >= TRUST.LOYAL;
+    const loyal = !contract && isLoyal((s.clients || {})[client.name]);
     // Новичку не несут сложное: трудность растёт вместе с репутацией.
     const top = maxDiff(s);
     const pool = FAULTS.filter(f => (client.dev === 'any' || f.dev === client.dev) && f.diff <= top);
@@ -962,6 +969,14 @@
     if (!PARTS[key]) return 'Нет такой детали';
     s.min[key] = clamp((s.min[key] || 0) + d, 0, RULES.MIN_MAX);
     return null;
+  }
+  // Из окна «нет детали»: одним касанием велеть складу держать по штуке того, чего не хватило.
+  function keepMissing(s) {
+    const w = partWarning(s);
+    if (!w) return [];
+    const got = w.parts.map(x => x.part).filter(k => !(s.min[k] > 0));
+    got.forEach(k => { s.min[k] = 1; });
+    return got.map(lowName);
   }
   function restock(s, R) {
     R.restock = []; R.restockShort = false;
@@ -1936,7 +1951,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, LEAD, clientOn, liveClients, leadView, leadTake, leadDecline, ZONES, COURSES, OFFICES, UPGRADES, CONTRACTS, VAN_PRICE,
     newGame, nextDay, assign, autoAssign, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
-    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
+    spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, vanInfo, bossOptions, bossDo, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, keepMissing, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, isLoyal, trustAdd, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
   };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Game = api;

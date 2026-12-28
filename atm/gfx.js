@@ -79,6 +79,8 @@
     cal: 'w12a9 r12a2 k3112 k8112 G362 G762 G382 G782',
     info: 'b316a b13a6 b2288 w532 w5524',
     plus: 'n5228 n2582',
+    sound: 'w1424 w3316 w4218 w511a y7414 y9218',
+    mute: 'g1424 g3316 g4218 g511a r74 r85 r96 ra7 ra4 r95 r86 r77',
     help: 'y316a y13a6 y2288 k434 k7412 k562 k582',
     list: 'w112 g417 w152 g457 w192 g497',
     star0: 'G502 G512 G424 G434 G04c G15a G268 G376 G288 G293 G793 G1a3 G8a3 G1b2 G9b2',
@@ -458,7 +460,7 @@
       const cum = [0];
       for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y) + (pts[i].stop ? 14 : 0));
       const total = cum[cum.length - 1];
-      pts.forEach((q, i) => { if (q.stop && q.stop.res === 'ok' && q.stop.pay) events.push({ at: (cum[i] - 14) / total, pay: q.stop.pay }); });
+      pts.forEach((q, i) => { if (q.stop && q.stop.res === 'ok' && q.stop.pay) events.push({ at: (cum[i] - 14) / total, pay: q.stop.pay }); else if (q.stop && q.stop.res === 'fail') events.push({ at: (cum[i] - 14) / total, pay: 0, bad: true }); });
       vans.push({ p, pts, cum, total });
     }
     return { vans, events, u: 0 };
@@ -556,7 +558,7 @@
     }
     for (const c of G.CLIENTS) {
       const x = (s.clients || {})[c.name];
-      if (!x || (!x.away && x.t < G.TRUST.LOYAL)) continue;
+      if (!x || (!x.away && !G.isLoyal(x))) continue;
       const q = cpos(L, c), hx = q.x + 4, hy = q.y - 19 - (x.away ? 0 : (f + c.miles) % 6 === 0 ? 1 : 0);
       ctx.fillStyle = PAL.K; ctx.fillRect(hx - 1, hy - 1, 7, 7);
       if (x.away) { ctx.fillStyle = PAL.w; for (let i = 0; i < 5; i++) { ctx.fillRect(hx + i, hy + i, 1, 1); ctx.fillRect(hx + 4 - i, hy + i, 1, 1); } }

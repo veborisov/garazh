@@ -24,7 +24,13 @@
   }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* приватный режим */ } };
 
+  // Звук: за одно касание звучит что-то одно — отклик кнопки или итог действия.
+  let snd = null;
+  const sfx = name => { if (window.Sfx) window.Sfx.play(name); };
+  const sndFlush = () => { if (snd) sfx(snd); snd = null; };
+  const sndSet = name => { snd = name; Promise.resolve().then(sndFlush); };
   function toast(text, kind) {
+    sndSet(kind === 'good' ? 'good' : 'bad');
     const el = $('#toast');
     el.textContent = text; el.className = kind || 'bad'; el.style.display = 'block';
     clearTimeout(toastTimer);
@@ -46,7 +52,7 @@
   function header() {
     const tabs = [['map', 'Карта', 'map'], ['tickets', 'Заявки', 'ticket'], ['staff', 'Мастера', 'person'], ['store', 'Склад', 'box'], ['firm', 'Фирма', 'firm'], ['log', 'Журнал', 'log']];
     const hot = s.tickets.filter(t => t.due <= s.day).length;
-    $('header').innerHTML = `<div class="row"><b class="name">${esc(s.company)}</b><span class="dim nowrap">v${G.VERSION} <button class="helpb" data-act="help" aria-label="Помощь">?</button></span></div>
+    $('header').innerHTML = `<div class="row"><b class="name">${esc(s.company)}</b><span class="dim nowrap">v${G.VERSION} <button class="helpb sndb" data-act="snd" aria-label="Звук" title="Звук">${ic(window.Sfx && window.Sfx.on ? 'sound' : 'mute', 18)}</button><button class="helpb" data-act="help" aria-label="Помощь">?</button></span></div>
       <div class="stats">
         <button class="stat" data-act="info" data-id="cash">${ic('cal', 18)}<b>${WEEKDAYS[(s.day - 1) % 5]}</b><span class="wk">, нед. </span><span class="wks">·</span>${Math.ceil(s.day / 5)}</button>
         <button class="stat" data-act="info" data-id="cash" id="st-cash">${ic('money', 18)}<b class="${s.cash < 0 ? 'bad' : 'good'}">${usd(s.cash)}</b></button>
@@ -521,7 +527,7 @@
         <p>Без детали мастер на эту заявку не выедет${w.tickets.some(t => t.hot) ? ', а срок у неё сегодня' : ''}. Обычный заказ приедет только завтра, курьер привезёт сейчас, но в ${String(G.RULES.RUSH).replace('.', ',')} раза дороже.</p>
         ${w.tickets.map(t => { const p = s.staff.find(x => x.id === t.tech); return `<div class="res">${ic(t.part, 18)}${p ? X.portrait(p, 32) : ''}<span class="grow"><b>${esc(t.client)}</b><br><span class="${t.hot ? 'bad' : 'dim'}">${G.PARTS[t.part].name}${t.hot ? ' · срок сегодня' : ''}</span></span></div>`; }).join('')}
         <div class="acts">${btn('rushrun', 'Курьер ' + usd(w.cost) + ' и начать', '', '', poor, 'main')}${btn('go', 'Вернуться к плану', 'tickets')}${btn('partgo', 'Начать всё равно')}</div>${poor ? '<p class="dim">На курьера не хватает денег.</p>' : ''}
-        <p class="dim small">Чтобы не повторялось, задайте на складе запас ходовых деталей — склад будет дозаказывать их сам. ${btn('go', 'На склад', 'store')}</p>`;
+        ${w.parts.some(x => !(s.min[x.part] > 0)) ? `<p class="dim small">Чтобы не повторялось: пусть склад сам держит по штуке таких деталей и дозаказывает их каждый вечер.</p><div class="acts">${btn('keepmiss', 'Держать запас')}${btn('go', 'На склад', 'store')}</div>` : `<p class="dim small">Склад держит запас этих деталей и дозакажет вечером. На сегодня — курьер или без детали. ${btn('go', 'На склад', 'store')}</p>`}`;
     },
     idle(o) {
       const w = o.w, ppl = w.techs.map(id => s.staff.find(p => p.id === id)).filter(Boolean);
@@ -768,6 +774,8 @@
     G.nextDay(s); save();
     sheet = null;
     const done = () => {
+      const R = s.report || {};
+      sndSet(s.over ? 'lose' : R.won ? 'win' : s.event ? 'event' : R.pay ? 'week' : null);
       // Тихий день обходится без окна итога: он одной строкой стоит в утренней сводке.
       if (G.quietDay(s) && !s.tut) { tab = 'map'; open({ kind: 'morning' }); } else open({ kind: 'summary', modal: true });
       tutEvent('day'); save(); render();
@@ -784,7 +792,8 @@
     el.style.display = 'flex';
     const ctx = el.querySelector('canvas').getContext('2d'), t0 = performance.now(), dur = 2400 + Math.min(1600, a.vans.length * 400);
     anim = { stop: () => { if (!anim) return; anim = null; el.style.display = 'none'; el.innerHTML = ''; done(); } };
-    const shown = { clk: '9:00', sum: 0 };
+    const shown = { clk: '9:00', sum: 0, n: 0 };
+    sfx('day');
     const step = now => {
       if (!anim) return;
       a.u = Math.min(1, (now - t0) / dur);
@@ -792,6 +801,8 @@
       const mins = Math.floor(a.u * 16) * 30, clk = (9 + Math.floor(mins / 60)) + ':' + (mins % 60 ? '30' : '00'), sum = a.events.reduce((n, e) => n + (a.u >= e.at ? e.pay : 0), 0);
       if (clk !== shown.clk) { shown.clk = clk; const e = $('#dclk'); if (e) e.textContent = clk; }
       if (sum !== shown.sum) { shown.sum = sum; const e = $('#dsum'); if (e) { e.textContent = '+' + usd(sum); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); } }
+      const passed = a.events.filter(e => a.u >= e.at);
+      if (passed.length !== shown.n) { shown.n = passed.length; sfx(passed.sort((x, y) => x.at - y.at)[passed.length - 1].bad ? 'miss' : 'coin'); }
       if (a.u >= 1) return setTimeout(() => anim && anim.stop(), 500);
       requestAnimationFrame(step);
     };
@@ -859,7 +870,9 @@
     else if (name === 'autopm') { s.autoPm = !s.autoPm; if (s.autoPm) { G.dispatch(s); const n = s.staff.filter(p => p.pm).length; toast(n ? 'На осмотр сегодня едут: ' + n : 'Сегодня свободных часов на осмотр нет', 'good'); } else toast('Осмотры назначаете сами'); }
     else if (name === 'mode') { const err = G.setMode(s, n, x); if (err) toast(err); }
     else if (name === 'rushrun' || name === 'partgo') { if (name === 'rushrun') { const err = G.rushMissing(s); if (err) { toast(err); return render(); } } sheet = null; save(); render(); return runDay('part'); }
+    else if (name === 'keepmiss') { const got = G.keepMissing(s); if (got.length) toast('Склад будет держать запас: ' + got.join(', '), 'good'); }
     else if (name === 'help') open({ kind: 'help' });
+    else if (name === 'snd') { if (window.Sfx) { toast(window.Sfx.toggle() ? 'Звук включён' : 'Звук выключен', 'good'); } }
     else if (name === 'tutstart') { s.tut = { i: 0 }; s.tutOffer = false; sheet = null; tab = 'map'; scrollTo(0, 0); }
     else if (name === 'tutskip') tutNext();
     else if (name === 'tutoff' || name === 'tutno') { const was = s.tut; s.tut = null; s.tutOffer = false; if (was) toast('Обучение можно пройти заново: кнопка «?» вверху', 'good'); }
@@ -890,7 +903,7 @@
   document.addEventListener('click', e => {
     if (anim) { anim.stop(); return; }
     const b = e.target.closest('button[data-act]');
-    if (b) return act(b.dataset.act, b.dataset.id, b.dataset.x);
+    if (b) { sndSet(b.dataset.act === 'tab' ? 'tab' : 'tap'); return act(b.dataset.act, b.dataset.id, b.dataset.x); }
     if (e.target.id === 'sheet' && sheet && !sheet.modal) act('close');
   });
   document.addEventListener('change', e => {
@@ -906,8 +919,9 @@
     if (err) toast(err);
     save(); render();
   });
-  $('#next').addEventListener('click', e => { e.stopPropagation(); runDay(); });
+  $('#next').addEventListener('click', e => { e.stopPropagation(); sndSet('tap'); runDay(); });
   $('#auto').addEventListener('click', () => {
+    sndSet('tap');
     if (canFF()) return runFF();
     const free = s.tickets.filter(t => !t.tech).length;
     G.autoAssign(s); save(); render();
