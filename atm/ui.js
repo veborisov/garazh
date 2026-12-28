@@ -319,9 +319,9 @@
   function mapView() {
     const { k, L } = sceneSize();
     const probs = G.problems(s);
-    const chips = probs.filter(p => p.k !== 'proj').length
-      ? probs.map((p, i) => p.k === 'proj' ? '' : `<button class="chip ${p.bad ? 'bad' : 'warn'}" data-act="prob" data-id="${i}">${ic(p.ic, 18)}${esc(chipText(p))}</button>`).join('')
-      : `<span class="chip ok">${ic('check', 18)}Всё спокойно</span>`;
+    const groups = probGroups(probs), pchip = g => g.list.length === 1 ? `<button class="chip ${g.bad ? 'bad' : 'warn'}" data-act="prob" data-id="${g.list[0].i}">${ic(g.list[0].p.ic, 18)}${esc(chipText(g.list[0].p))}</button>`
+      : `<button class="chip ${g.bad ? 'bad' : 'warn'}" data-act="probs" data-id="${g.k}">${ic(PROBS[g.k][1], 18)}${PROBS[g.k][0]}: ${g.n}</button>`;
+    const urgent = groups.filter(g => g.bad).map(pchip).join(''), chips = groups.length ? groups.filter(g => !g.bad).map(pchip).join('') : `<span class="chip ok">${ic('check', 18)}Всё спокойно</span>`;
     const mrects = [];
     const marks = clusters(L, k).map(c => {
       const left = Math.min(...c.list.map(t => t.due - s.day)), free = c.list.filter(t => !t.tech).length;
@@ -372,12 +372,21 @@
     const cv = G.cupView(s), cupChip = s.over || !cv.st || cv.st === 'done' || (cv.st !== 'offer' && !cv.tech) ? '' : `<button class="chip ${cv.st === 'prep' ? (cv.fatigue >= 50 ? 'warn' : 'ok') : 'boss'}" data-act="cup">${ic('medal', 18)}Чемпионат: ${cv.st === 'offer' ? 'кого отправим?' : cv.st === 'live' ? 'ваш выход' : cv.left === 1 ? 'завтра' : 'через ' + cv.left + ' дн.'}</button>`;
     const tv = !s.over && G.taleView(s), taleChip = tv ? `<button class="chip boss" data-act="tale">${ic('heart', 18)}${esc(tv.name)}: есть разговор</button>` : '';
     const FC = G.forecast(s), late = s.over ? [] : s.tickets.filter(t => (FC[t.id] || {}).late), lateChip = late.length ? `<button class="chip bad" data-act="latelist">${ic('clock', 18)}Не успеть к сроку: ${late.length}</button>` : '';
-    return `<div class="chips">${lateChip}${sprintChip}${taleChip}${cupChip}${hotChip}${rivalChip}${leadChip}${projChip}${perkChip}${wxChip}${bossChip}${goalChip}<button class="chip" data-act="morning">${ic('sun', 18)}Сводка</button>${chips}</div>
+    return `<div class="chips">${lateChip}${urgent}${sprintChip}${taleChip}${cupChip}${hotChip}${rivalChip}${leadChip}${projChip}${perkChip}${wxChip}${bossChip}${goalChip}<button class="chip" data-act="morning">${ic('sun', 18)}Сводка</button>${chips}</div>
       <div class="scene" style="width:${L.W * k}px;height:${L.H * k}px"><canvas id="scene" width="${L.W}" height="${L.H}"></canvas>
         <span class="lake" style="top:${3 * k}px">озеро Эри</span>${zones}${rooms}
         <span class="sign" style="top:${L.mapH * k}px;height:${L.roof * k}px">${esc(G.OFFICES[s.office].name)}</span>${who}${marks}${leadMark}</div>
-      <p class="dim center">Метки — заявки: цифра слева — сколько дней осталось. Красная — срок сегодня, жёлтая — завтра, зелёная — мастер назначен. Касайтесь меток, людей и комнат.</p>`;
+      ${s.day > 15 ? '' : `<p class="dim center">Метки — заявки: цифра слева — сколько дней осталось. Красная — срок сегодня, жёлтая — завтра, зелёная — мастер назначен. Касайтесь меток, людей и комнат.</p>`}`;
   }
+  // Одинаковые тревоги — одной плашкой с числом: раньше каждый район, деталь и мастер шли отдельной.
+  const PROBS = { due: ['Срок сегодня', 'fire'], nobody: ['Никто не едет, заявок', 'pin'], part: ['Не хватает деталей', 'box'], tired: ['Сильно устали', 'zz'], sad: ['Плохой настрой', 'heart'], novan: ['Без фургона', 'van'], wear: ['Изношены фургоны', 'van'], shop: ['Фургоны в сервисе', 'van'], idle: ['Без заявок', 'person'], cash: ['Деньги', 'money'] };
+  function probGroups(probs) {
+    const by = {}, out = [];
+    probs.forEach((p, i) => { if (p.k === 'proj') return; const k = p.k; if (!by[k]) out.push(by[k] = { k, list: [], bad: false }); by[k].list.push({ p, i }); if (p.bad) by[k].bad = true; });
+    out.forEach(g => { g.n = g.k === 'due' || g.k === 'nobody' ? probTickets(g).length : g.k === 'part' ? g.list.reduce((a, { p }) => { const N = G.partNeed(s, p.part); return a + Math.max(0, N.list.length - N.have); }, 0) : g.list.length; });
+    return out;
+  }
+  const probTickets = g => { const z = g.list.map(x => x.p.zone); return s.tickets.filter(t => z.includes(t.zone) && (g.k === 'nobody' || t.due <= s.day)).sort((a, b) => !!a.tech - !!b.tech || a.due - b.due); };
   const goalNum = g => g.money ? usd(g.n) + ' из ' + usd(g.need) : g.n + ' из ' + g.need;
   const chipText = p => p.text.length > 34 ? p.text.slice(0, 33) + '…' : p.text;
 
@@ -408,6 +417,8 @@
     if (need && !ticker) { ticker = setInterval(tick, ms); tickMs = ms; }
   }
 
+  // Разделы «Фирмы»: что раскрыто. Ссылка из другого места открывает нужный сама.
+  const firmOpen = {};
   const views = {
     map: mapView,
     tickets() {
@@ -428,11 +439,14 @@
     firm() {
       const next = G.OFFICES[s.office + 1];
       const cic = { gas: 'gas', super: 'cart', bank: 'bank', post: 'queue', med: 'med' }, uic = { dispatcher: 'dispatcher', lab: 'lab', gps: 'gps' };
+      const shut = []; let canSign = 0;
       const contracts = G.CONTRACTS.filter(c => !c.desk || s.desk).map(c => {
         const on = s.contracts.includes(c.id), why = G.contractBlock(s, c), ci = G.contractInfo(s, c), f1 = v => String(v).replace('.', ',');
+        if (!on && why) { shut.push(`<div class="res">${ic(cic[c.id], 18)}<span class="grow">${c.name}<br><span class="dim small">${usd(c.weekly)} в неделю</span></span><span class="acc small right">${why}</span></div>`); return ''; }
+        if (!on) canSign++;
         return `<div class="card"><div class="row top">${ic(cic[c.id], 36)}<div class="grow"><h3>${c.name}</h3><div class="dim">Около ${ci.calls} вызовов в неделю сверх обычных; за сам вызов платят ${ci.share}% цены. Просрочка: штраф ${usd(ci.fine)} и репутация −${f1(ci.rep)}.</div></div><b class="good pay">${usd(c.weekly)}<br><span class="dim">в неделю</span></b></div>
           ${!on && !why && ci.tight ? `<div class="line acc ctight">${ic('warn', 18)}С ним выйдет около ${f1(ci.perDay)} заявок в день, а ${ci.crew === 1 ? 'ваш один выездной мастер закрывает' : 'ваши выездные мастера (' + ci.crew + ') закрывают'} примерно ${ci.can}. Сначала наймите людей, иначе штрафы съедят доход.</div>` : ''}
-          <div class="acts">${on ? `<span class="good">${ic('check', 18)}Подписан</span>` : btn('sign', why ? 'Закрыто: ' + why : 'Подписать', c.id, '', !!why)}</div></div>`;
+          <div class="acts">${on ? `<span class="good">${ic('check', 18)}Подписан</span>` : btn('sign', 'Подписать', c.id)}</div></div>`;
       }).join('');
       const ups = Object.entries(G.UPGRADES).map(([k, u]) => `<div class="card"><div class="row top">${ic(uic[k], 36)}<div class="grow"><h3>${u.name}</h3><div class="dim">${u.desc}</div></div></div>
         <div class="acts">${s.upgrades[k] ? `<span class="good">${ic('check', 18)}Есть</span>` + (k === 'dispatcher' ? btn('room', 'Приказ: ' + G.ORDERS[G.orderView(s).order].name.toLowerCase(), 'disp') : '') : btn('upg', 'Купить ' + usd(u.cost), k)}</div></div>`).join('');
@@ -446,36 +460,43 @@
           <div class="line">${ic('rep', 18)}<span class="grow">Репутация</span><b class="${s.rep >= WR ? 'good' : ''}">${Math.round(s.rep)}</b><span class="dim">&nbsp;из ${WR}</span></div>${bar(Math.min(100, s.rep / WR * 100), s.rep >= WR ? '' : 'var(--acc)')}</div>
           ${s.won ? '' : `<div class="dim small">${back < 1 ? 'Темп станет виден после второй пятницы.' : weeks === 0 ? 'Денег хватает — дело за репутацией.' : weeks == null ? 'За последние недели денег не прибавилось: при таком темпе до цели не дойти.' : 'При темпе последних недель (' + signed(Math.round(pace)) + ' в неделю) денег хватит через ' + weeks + ' нед.'}</div>`}</div>`;
       const chart = s.history.length ? `<div class="dim small chartcap">Деньги по пятницам${s.history.length > 1 ? ': от ' + usd(Math.min(...s.history)) + ' до ' + usd(Math.max(...s.history)) : ''}</div><div class="chart">${s.history.map(v => `<div title="${usd(v)}" style="height:${Math.max(3, Math.abs(v) / max * 100)}%;background:var(--${v < 0 ? 'bad' : 'good'})"></div>`).join('')}</div>` : '';
-      return `${handsCard('firm')}${starsCard(s) || goalCard}<h2>Деньги</h2><div class="card">
+      // Разделы: в строке видно главное, подробности — по касанию. Что открыто, помнит firmOpen.
+      const sec = (id, icon, name, note, hot, body) => `<div class="fsec${firmOpen[id] ? ' on' : ''}" id="s${id}"><button class="fhead" data-act="fsec" data-id="${id}" aria-expanded="${!!firmOpen[id]}">${ic(icon)}<span class="grow"><b>${name}</b><br><span class="small ${hot || 'dim'}">${note}</span></span></button>${firmOpen[id] ? `<div class="fbody">${body}</div>` : ''}</div>`;
+      const soon = (id, icon, name, why, act) => `<button class="mline" id="${id}" data-act="${act}">${ic(icon, 18)}<span class="grow">${name}<br><span class="dim small">Пока рано: ${why}</span></span><span class="dim">›</span></button>`;
+      const CL = G.clientList(s), low = CL.filter(c => c.low && !c.away).length, gone = CL.filter(c => c.away).length, loyal = CL.filter(c => c.loyal && !c.away).length;
+      const dv = G.deskView(s), bv = G.branchView(s), av = G.awardView(s), kv = G.bookView(s), last = kv.events[kv.events.length - 1], full = s.staff.length >= G.seats(s);
+      const deskCard = (v => `<div class="card" id="deskcard"><div class="row top">${ic('pc', 36)}<div class="grow"><h3>${G.DESK.name}</h3><div class="dim">${v.open ? 'Заявок: ПК — ' + v.pc + ', очередь — ' + v.queue + (v.free ? ' · без мастера ' + v.free : '') + ' · программы ' + usd(v.week) + ' в неделю' : 'Компьютеры сотрудников и электронная очередь: банки, почта, поликлиники и больница. ' + (v.block ? 'Пока рано: ' + v.block + '.' : 'Открыть — ' + usd(v.cost) + '.')}</div></div></div>
+            <div class="acts">${btn('desk', 'Подробнее', '', '', false, !v.open && !v.block ? 'main' : '')}</div></div>`)(dv), branchCard = (v => `<div class="card" id="branchcard"><div class="row top">${ic('firm', 36)}<div class="grow"><h3>${G.BRANCH.name}</h3><div class="dim">${v.open ? 'Мастеров там: ' + v.people.length + ' из ' + v.max + ' · заявок в Акроне: ' + v.tickets + ' · аренда ' + usd(v.rent) + ' в неделю' : v.block ? 'Вторая база. Пока рано: ' + v.block + '.' : 'Вторая база: по Акрону мастер ездит за минуты. Открыть — ' + usd(v.cost) + '.'}</div></div></div>
+            <div class="acts">${btn('branch', v.open ? 'Кто в Акроне' : 'Подробнее', '', '', false, !v.open && !v.block ? 'main' : '')}</div></div>`)(bv);
+      const newOnes = [[dv, G.DESK.name], [bv, G.BRANCH.name]], ready = newOnes.filter(([v]) => !v.open && !v.block), works = newOnes.filter(([v]) => v.open);
+      const firstRep = Math.min(...G.CONTRACTS.filter(c => (!c.desk || s.desk) && !s.contracts.includes(c.id) && c.rep > s.rep).map(c => c.rep), 999) % 999;
+      const list = (n, word) => n ? ' · ' + word + ' ' + n : '';
+      return `${handsCard('firm')}${starsCard(s) || goalCard}
+        ${sec('money', 'money', 'Деньги', 'в пятницу уйдёт ' + usd(G.weeklyCosts(s)) + (s.loan ? ' · долг ' + usd(s.loan) : ''), s.cash < G.weeklyCosts(s) ? 'bad' : '', `<div class="card">
           <div class="line">${ic('money', 18)}${lw ? `Прошлая неделя: доход <b class="good">${usd(lw.income)}</b>, расход <b class="bad">${usd(lw.costs)}</b>` : '<span class="dim">Первая неделя ещё идёт.</span>'}</div>
           <div class="line dim">${ic('cal', 18)}В пятницу уйдёт ${usd(G.weeklyCosts(s))}: зарплаты, аренда, фургоны.</div>
           <div class="line dim">${ic('check', 18)}Выполнено ${s.stats.done} · переделок ${s.stats.failed} · просрочено ${s.stats.late}</div>
 ${chart}
-          <div class="acts">${btn('loan', 'Кредит +$10 000 (1% в неделю)')}${s.loan ? btn('repay', 'Вернуть $10 000') : ''}</div></div>
-        <h2>Контракты</h2><div class="grid">${contracts}</div>
-        <h2>Клиенты</h2><div class="card clients"><div class="dim">Сделали в срок — доверие растёт, переделка и просрочка его роняют. С ${T.LOYAL} клиент постоянный: платит на ${Math.round(T.BONUS * 100)}% больше и ждёт на день дольше. Упадёт до ${T.GONE} — уйдёт на две недели.</div>${clients}
-          <div class="acts">${btn('boss', 'Заехать к клиенту: доверие +' + T.VISIT)}</div></div>
-        <h2>Расширение</h2><div class="grid">
+          <div class="acts">${btn('loan', 'Кредит +$10 000 (1% в неделю)')}${s.loan ? btn('repay', 'Вернуть $10 000') : ''}</div></div>`)}
+        ${sec('deals', 'ticket', 'Контракты', 'подписано ' + s.contracts.length + (canSign ? ' · можно подписать ' + canSign : firstRep ? ' · следующий с репутации ' + firstRep : ''), canSign ? 'acc' : '', `<div class="grid">${contracts}</div>${shut.length ? `<div class="card"><b>Откроются позже</b>${shut.join('')}</div>` : ''}`)}
+        ${sec('clients', 'heart', 'Клиенты', 'всего ' + CL.length + list(loyal, 'постоянных') + list(low, 'на грани') + list(gone, 'ушли на время:'), low || gone ? 'bad' : '', `<div class="card clients"><div class="dim">Сделали в срок — доверие растёт, переделка и просрочка его роняют. С ${T.LOYAL} клиент постоянный: платит на ${Math.round(T.BONUS * 100)}% больше и ждёт на день дольше. Упадёт до ${T.GONE} — уйдёт на две недели.</div>${clients}
+          <div class="acts">${btn('boss', 'Заехать к клиенту: доверие +' + T.VISIT)}</div></div>`)}
+        ${sec('base', 'firm', 'База и улучшения', 'места ' + s.staff.length + ' из ' + G.seats(s) + ' · фургонов ' + s.vans, full ? 'acc' : '', `<div class="grid">
           <div class="card">${art('office' + s.office, 'strip')}<div class="row top">${ic('firm', 36)}<div class="grow"><h3>${G.OFFICES[s.office].name}</h3><div class="dim">Мест: ${G.OFFICES[s.office].staff} · аренда ${usd(G.OFFICES[s.office].rent)} в неделю</div></div></div>
             <div class="acts">${next ? btn('move', `Переехать: ${next.name} (${next.staff} мест) — ${usd(next.cost)}`) : '<span class="good">Самое большое помещение</span>'}</div></div>
-          ${(() => { const v = G.deskView(s); return `<div class="card" id="deskcard"><div class="row top">${ic('pc', 36)}<div class="grow"><h3>${G.DESK.name}</h3><div class="dim">${v.open ? 'Заявок: ПК — ' + v.pc + ', очередь — ' + v.queue + (v.free ? ' · без мастера ' + v.free : '') + ' · программы ' + usd(v.week) + ' в неделю' : 'Компьютеры сотрудников и электронная очередь: банки, почта, поликлиники и больница. ' + (v.block ? 'Пока рано: ' + v.block + '.' : 'Открыть — ' + usd(v.cost) + '.')}</div></div></div>
-            <div class="acts">${btn('desk', 'Подробнее', '', '', false, !v.open && !v.block ? 'main' : '')}</div></div>`; })()}
-          ${(() => { const v = G.branchView(s); return `<div class="card" id="branchcard"><div class="row top">${ic('firm', 36)}<div class="grow"><h3>${G.BRANCH.name}</h3><div class="dim">${v.open ? 'Мастеров там: ' + v.people.length + ' из ' + v.max + ' · заявок в Акроне: ' + v.tickets + ' · аренда ' + usd(v.rent) + ' в неделю' : v.block ? 'Вторая база. Пока рано: ' + v.block + '.' : 'Вторая база: по Акрону мастер ездит за минуты. Открыть — ' + usd(v.cost) + '.'}</div></div></div>
-            <div class="acts">${btn('branch', v.open ? 'Кто в Акроне' : 'Подробнее', '', '', false, !v.open && !v.block ? 'main' : '')}</div></div>`; })()}
           <div class="card"><div class="row top">${ic('van', 36)}<div class="grow"><h3>Фургоны: ${s.vans}</h3><div class="dim">Каждому выездному мастеру нужен свой. Обслуживание ${usd(G.RULES.VAN_WEEKLY)} в неделю.</div></div></div>
             <div class="acts">${btn('van', 'Купить ' + usd(G.VAN_PRICE))}${btn('info', 'Кому какой', 'vans')}${btn('livery', 'Цвета фирмы')}</div></div>${ups}
           ${(() => { const v = G.comfortView(s), n = v.filter(c => c.day).length; return `<div class="card" id="homecard"><div class="row top">${ic('sofa', 36)}<div class="grow"><h3>Обустройство базы: ${n} из ${v.length}</h3><div class="dim">Кофемашина, инструмент, подъёмник и даже кот. Разовые покупки: видны в комнатах и немного помогают.</div></div></div>
-            <div class="acts">${btn('home', n === v.length ? 'Посмотреть' : 'Выбрать')}</div></div>`; })()}</div>
-        ${(() => { const v = G.awardView(s); return `<h2>Награды</h2><div class="card" id="awardcard"><div class="row top">${ic('medal', 36)}<div class="grow"><h3>Получено ${v.got} из ${v.all}</h3><div class="dim">Таблички висят на стене в комнате отдыха. Денег не дают — показывают, чего фирма добилась.</div></div></div>
+            <div class="acts">${btn('home', n === v.length ? 'Посмотреть' : 'Выбрать')}</div></div>`; })()}</div>`)}
+        ${sec('grow', 'pc', 'Новые направления', ready.length ? 'можно открыть: ' + ready.map(x => x[1]).join(', ') : works.length ? 'работает: ' + works.map(x => x[1]).join(', ') : 'откроются, когда фирма подрастёт', ready.length ? 'acc' : '', `${dv.open || !dv.block ? deskCard : soon('deskcard', 'pc', G.DESK.name, dv.block, 'desk')}${bv.open || !bv.block ? branchCard : soon('branchcard', 'firm', G.BRANCH.name, bv.block, 'branch')}`)}
+        ${sec('past', 'medal', 'Награды и летопись', 'наград ' + av.got + ' из ' + av.all + ' · записей ' + kv.events.length, '', `${(v => `<div class="card" id="awardcard"><div class="row top">${ic('medal', 36)}<div class="grow"><h3>Получено ${v.got} из ${v.all}</h3><div class="dim">Таблички висят на стене в комнате отдыха. Денег не дают — показывают, чего фирма добилась.</div></div></div>
           <div class="awstrip">${v.list.map(a => `<span class="aw${a.day ? '' : ' off'}" title="${esc(a.name)}">${ic('medal', 18)}</span>`).join('')}</div>
-          <div class="acts">${btn('awards', 'Все награды')}</div></div>`; })()}
-        ${(() => { const v = G.bookView(s), e = v.events[v.events.length - 1]; return `<h2>Летопись</h2><div class="card" id="bookcard"><div class="row top">${ic('book', 36)}<div class="grow"><h3>Записано дел: ${v.events.length}</h3><div class="dim">${e ? 'Последнее — ' + esc(e.t) + ' (неделя ' + Math.ceil(e.d / 5) + ').' : 'Первые записи появятся вечером.'}</div></div></div>
-          <div class="acts">${btn('book', 'Графики, рекорды, важные дни')}</div></div>`; })()}
-        <h2>Партия</h2>
-        <div class="card weekc"><div class="row">${ic('medal', 36)}<div class="grow"><b>${slot === 'week' ? 'Идёт «Вызов недели»' : 'Вызов недели'}</b><div class="dim">${slot === 'week' ? 'Ваша фирма ждёт в отдельном сохранении.' : G.STARTS.week.text + ' Эта партия сохранится.'}</div></div></div>
+          <div class="acts">${btn('awards', 'Все награды')}</div></div>`)(av)}${((v, e) => `<div class="card" id="bookcard"><div class="row top">${ic('book', 36)}<div class="grow"><h3>Записано дел: ${v.events.length}</h3><div class="dim">${e ? 'Последнее — ' + esc(e.t) + ' (неделя ' + Math.ceil(e.d / 5) + ').' : 'Первые записи появятся вечером.'}</div></div></div>
+          <div class="acts">${btn('book', 'Графики, рекорды, важные дни')}</div></div>`)(kv, last)}`)}
+        ${sec('party', 'cal', 'Партия', slot === 'week' ? 'идёт «Вызов недели»' : 'вызов недели, обучение, новая игра', '', `<div class="card weekc"><div class="row">${ic('medal', 36)}<div class="grow"><b>${slot === 'week' ? 'Идёт «Вызов недели»' : 'Вызов недели'}</b><div class="dim">${slot === 'week' ? 'Ваша фирма ждёт в отдельном сохранении.' : G.STARTS.week.text + ' Эта партия сохранится.'}</div></div></div>
           <div class="acts">${slot === 'week' ? btn('sprint', 'Счёт') + btn('tomain', 'Вернуться к своей фирме') : btn('toweek', weekOn() ? 'Продолжить вызов' : 'Принять вызов')}</div></div>
         <p class="dim">Начало: ${(G.STARTS[s.start] || G.STARTS.normal).name}.</p>
-        <div class="acts">${btn('tutstart', 'Пройти обучение')}${btn('reset', 'Новая игра')}</div>`;
+        <div class="acts">${btn('tutstart', 'Пройти обучение')}${btn('reset', 'Новая игра')}</div>`)}`;
     },
     log() {
       // Журнал по дням: шапка дня с итогом (сделано, сбои, заработано), под ней записи без повторов даты.
@@ -546,6 +567,14 @@ ${chart}
       if (k === 'lab') return `<h2>${ic(uk)} ${s.upgrades.lab ? u.name : 'Верстак'}</h2>${pj}<p>${s.bench ? 'На верстаке ' + G.benchView(s).kind.name.toLowerCase() + ': ' + G.benchView(s).sign + '.' : 'На верстаке пусто. Сломанную технику можно купить, починить и продать.'}</p><div class="acts">${btn('bench', s.bench ? 'К верстаку' : 'Лоты недели', '', '', false, pj ? '' : 'main')}</div>
         <p class="dim">${s.upgrades.lab ? '' : 'Ремонтный стенд. '}${u.desc}</p><div class="acts">${s.upgrades.lab ? `<span class="good">${ic('check', 18)}Уже работает</span>` : btn('upg', 'Купить стенд ' + usd(u.cost), uk)}</div>`;
       return `<h2>${ic(uk)} ${u.name}</h2>${pj}<p>${u.desc}</p><div class="acts">${s.upgrades[uk] ? `<span class="good">${ic('check', 18)}Уже работает</span>` : btn('upg', 'Купить ' + usd(u.cost), uk)}</div>`;
+    },
+    // Несколько одинаковых тревог списком; строка ведёт к той же починке, что и отдельная плашка.
+    probs(o) {
+      const g = probGroups(G.problems(s)).find(q => q.k === o.k);
+      if (!g) return `<h2 class="good">${ic('check')} Решено</h2><div class="acts">${btn('close', 'Готово', '', '', false, 'main')}</div>`;
+      const pf = o.k === 'part' ? G.partsFix(s) : null;
+      return `<h2 class="${g.bad ? 'bad' : 'acc'}">${ic(PROBS[o.k][1])} ${PROBS[o.k][0]}: ${g.n}</h2>${pf && pf.list.length && pf.n ? `<button class="mfix storefix" data-act="partsfix"${pf.can ? '' : ' disabled'}>${ic('box', 18)}<span class="grow">Дозаказать всё: ${pf.n} шт. за ${usd(pf.cost)}<br><span class="dim small">${pf.can ? 'приедут завтра' + (pf.keep ? '; дальше склад сам держит по штуке' : '') : 'не хватает денег'}</span></span></button>` : ''}
+        ${g.list.map(({ p, i }) => `<button class="mline${p.bad ? ' bad' : ''}" data-act="prob" data-id="${i}">${ic(p.ic, 18)}<span class="grow">${esc(p.text.replace(/^Не хватает: /, ''))}</span><span class="dim">›</span></button>`).join('')}`;
     },
     // Окно проблемы: чинится прямо здесь, без похода в другой раздел.
     prob(o) {
@@ -1007,7 +1036,7 @@ ${chart}
           ${c.contracts ? row('ticket', 'Контракты платят', '+' + usd(c.contracts), 'good') : ''}
           ${row(c.enough ? 'check' : 'warn', c.enough ? 'После выплат останется' : 'Не хватает: после выплат будет', usd(c.after), c.enough ? 'good' : 'bad')}
           <p class="dim">Ещё деньги уходят на детали, бензин и штрафы по контрактам (${usd(c.fine)} за просрочку). Цель — ${usd(c.winCash)} без учёта долга, сейчас ${usd(c.worth)}.</p>
-          <div class="acts">${btn('loan', 'Кредит +$10 000')}${s.loan ? btn('repay', 'Вернуть $10 000') : ''}${btn('go', 'Раздел «Фирма»', 'firm')}</div>`;
+          <div class="acts">${btn('loan', 'Кредит +$10 000')}${s.loan ? btn('repay', 'Вернуть $10 000') : ''}${btn('go', 'Раздел «Фирма»', 'firm', 'smoney')}</div>`;
       }
       if (o.id === 'rep') {
         const r = G.repInfo(s), stars = n => DIFF2[n - 1], f = v => String(Math.round(v * 10) / 10).replace('.', ','), f2 = v => String(Math.round(v * 100) / 100).replace('.', ',');
@@ -1027,7 +1056,7 @@ ${chart}
           ${row('fire', 'Просрочка разовой заявки', '−' + f(r.late), 'bad')}
           ${row('fire', 'Просрочка по контракту (и штраф ' + usd(G.RULES.FINE) + ')', '−' + f(r.lateContract), 'bad')}
           <p class="dim">Для победы нужна репутация ${r.winRep} и ${usd(r.winCash)}.</p>
-          <div class="acts">${btn('go', 'К контрактам', 'firm')}</div>`;
+          <div class="acts">${btn('go', 'К контрактам', 'firm', 'sdeals')}</div>`;
       }
       if (o.id === 'wx') {
         const w = G.wxInfo(s), S = G.SEASONS, nx = S[(S.findIndex(x => x.id === w.season) + 1) % 4], nb = G.WEATHER[nx.bad];
@@ -1173,7 +1202,7 @@ ${chart}
       hl: 'nav [data-id=staff]', done: (e, id) => e === 'tab' && id === 'staff' },
     { text: () => 'Карта — ещё и схема фирмы: районы города, а внизу база с комнатами и людьми. Коснитесь любой комнаты или человечка.',
       tab: 'map', hl: '.scene .room, .scene .who', done: e => e === 'room' || e === 'who' },
-    { text: () => 'Плашки над картой — всё, что просит внимания: сроки, детали, уставшие люди. Касание ведёт туда, где это решается. Дальше сами — удачи!', last: true },
+    { text: () => 'Плашки над картой — всё, что просит внимания, срочное стоит первым. Касание ведёт туда, где это решается. Дальше сами — удачи!', last: true },
   ];
   function tutNext() {
     if (!s || !s.tut) return;
@@ -1434,7 +1463,7 @@ ${chart}
       const l = G.morning(s)[n];
       if (!l) sheet = null; else if (l.k === 'boss') open({ kind: 'boss' }); else if (l.k === 'lots') open({ kind: 'bench' }); else if (l.k === 'goal') open({ kind: 'goal' }); else if (l.k === 'rival') open({ kind: 'rival' }); else if (l.k === 'lead') open({ kind: 'lead' }); else if (l.k === 'hot') open({ kind: 'hot' }); else if (l.k === 'cup') open({ kind: 'cup' }); else if (l.k === 'tale') open({ kind: 'tale' }); else if (l.k === 'plan') open({ kind: 'plan' }); else if (l.k === 'night') open({ kind: 'night' }); else if (l.k === 'branch') open({ kind: 'branch' }); else if (l.k === 'desk') open({ kind: 'desk' }); else if (l.k === 'perk') open({ kind: 'perk', id: l.tech }); else if (l.k === 'proj') open({ kind: 'proj' }); else if (l.k === 'wx') open({ kind: 'info', id: 'wx' }); else if (l.tab === 'vans') open({ kind: 'info', id: 'vans' }); else if (l.tab === 'cash') open({ kind: 'info', id: 'cash' });
       else if (l.k === 'part' && G.problems(s).filter(p => p.k === 'part').length === 1) open({ kind: 'prob', p: G.problems(s).find(p => p.k === 'part') });
-      else if (['fresh', 'parts', 'payday', 'due', 'nobody', 'part', 'hands', 'star'].includes(l.k)) { tab = l.tab; sheet = null; scrollTo(0, 0); }
+      else if (['fresh', 'parts', 'payday', 'due', 'nobody', 'part', 'hands', 'star'].includes(l.k)) { if (l.k === 'hands' && l.tab === 'firm') firmOpen.base = true; tab = l.tab; sheet = null; scrollTo(0, 0); }
       else open({ kind: 'prob', p: l });
     }
     else if (name === 'bossdo') { const err = G.bossDo(s, id); if (err) toast(err); else { toast('Решено: ' + s.boss.title.toLowerCase(), 'good'); sheet = null; } }
@@ -1479,11 +1508,18 @@ ${chart}
       const p = G.problems(s)[n], list = s.tickets.filter(t => t.zone === p.zone && (p.k === 'nobody' || t.due <= s.day)).sort((a, b) => !!a.tech - !!b.tech || a.due - b.due);
       open({ kind: 'tickets', title: ic(p.ic) + ' ' + G.ZONES[p.zone].name + (p.k === 'due' ? ': срок сегодня' : ': никто не едет'), ids: list.map(t => t.id), auto: true });
     }
+    else if (name === 'probs') {
+      const g = probGroups(G.problems(s)).find(q => q.k === id);
+      if (g && (id === 'due' || id === 'nobody')) open({ kind: 'tickets', title: ic(PROBS[id][1]) + ' ' + (id === 'due' ? 'Срок сегодня' : 'Никто не едет'), ids: probTickets(g).map(t => t.id), auto: true });
+      else open({ kind: 'probs', k: id });
+    }
     else if (name === 'prob') open({ kind: 'prob', p: G.problems(s)[n] || { ic: 'check', text: 'Уже решено.', tab: 'map' } });
     else if (name === 'nozone') zoneFilter = null;
+    else if (name === 'fsec') firmOpen[id] = !firmOpen[id];
     else if (name === 'go') {
+      if (id === 'firm' && x && x[0] === 's') firmOpen[x.slice(1)] = true;
       tab = id; sheet = null; zoneFilter = x && x[0] === 'z' ? x.slice(1) : null;
-      after = () => { const el = x && x[0] === 'p' && document.getElementById(x); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('flash'); } else scrollTo(0, 0); };
+      after = () => { const el = x && (x[0] === 'p' || id === 'firm') && document.getElementById(x); if (el) { el.scrollIntoView({ block: id === 'firm' ? 'start' : 'center' }); el.classList.add('flash'); } else scrollTo(0, 0); };
     }
     else if (actions[name]) { const err = actions[name](); if (err) { toast(err); name = ''; } else { if (good[name]) toast(good[name], 'good'); if (name === 'office') sheet = null; if (name === 'upg' && id === 'dispatcher') open({ kind: 'room', id: 'disp' }); } }
     if (s && name) tutEvent(name === 'close' ? 'close' : name, id);

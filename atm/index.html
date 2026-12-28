@@ -249,6 +249,10 @@
   #day .dayclock b.pop { animation:dpop .35s ease-out; }
   @keyframes dpop { 0% { transform:scale(1.35); } 100% { transform:scale(1); } }
   @media (prefers-reduced-motion: reduce) { #day .dayclock b.pop { animation:none; } }
+  .fsec { border:1px solid var(--line); border-radius:12px; margin:8px 0; background:var(--card); overflow:clip; scroll-margin-top:150px; } .fsec.on { background:none; }
+  .fhead { display:flex; gap:10px; align-items:center; width:100%; min-height:56px; padding:8px 12px; text-align:left; background:none; border:0; border-radius:12px; font-weight:400; } .fhead .ic { flex:none; margin:0; } .fhead b { font-size:16px; }
+  .fhead::after { content:'›'; flex:none; font-size:22px; opacity:.6; transition:transform .15s; } .fsec.on .fhead::after { transform:rotate(90deg); }
+  .fbody { padding:0 8px 8px; } .fbody > .mline { background:var(--card); } .right { text-align:right; max-width:45%; }
   .hsec { border:1px solid var(--line, #2a3442); border-radius:10px; margin:8px 0; padding:0 10px; }
   .hsec summary { display:flex; gap:8px; align-items:center; min-height:46px; cursor:pointer; list-style:none; }
   .hsec summary::-webkit-details-marker { display:none; }
@@ -272,9 +276,9 @@
   <button id="auto" title="Раздать свободные заявки">Раздать заявки</button>
   <button id="next">Рабочий день ▶</button>
 </div>
-<script src="engine.js?v=0.62"></script>
-<script src="gfx.js?v=0.62"></script>
-<script src="sfx.js?v=0.62"></script>
-<script src="ui.js?v=0.62"></script>
+<script src="engine.js?v=0.63"></script>
+<script src="gfx.js?v=0.63"></script>
+<script src="sfx.js?v=0.63"></script>
+<script src="ui.js?v=0.63"></script>
 </body>
 </html>
