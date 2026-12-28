@@ -163,7 +163,7 @@ function chartHTML(log, byYear, now) {
 }
 
 /* ---------- хранение ---------- */
-const FMT = 2; // номер формата записей: старый код не должен открывать и перезаписывать записи нового
+const FMT = 3; // номер формата записей: старый код не должен открывать и перезаписывать записи нового
 const empty = () => ({ fmt: FMT, others: [], pos: 0, car: { name: '', km: null, kmDate: '' }, rules: [], log: [], hood: { img: '', marks: [] }, parts: [], tires: [], lists: [], backup: { date: '', dirty: false, snooze: '' } });
 const dec = v => (v === '' || v === null || v === undefined || typeof v === 'boolean' || !Number.isFinite(+v) || +v <= 0) ? null : Math.round(+v * 100) / 100;
 const obj = a => (Array.isArray(a) ? a : []).filter(v => v && typeof v === 'object');
@@ -185,7 +185,7 @@ function clean(x, nested) {
     rules: obj(x.rules).map(r => ({ id: str(r.id, 30) || uid(), name: str(r.name, 80), km: num(r.km), months: num(r.months), lastKm: num(r.lastKm), lastDate: date(r.lastDate), until: date(r.until) })),
     log: obj(x.log).map(e => {
       const liters = dec(e.liters); // литры есть только у заправок; у записей старого формата их нет
-      return { id: str(e.id, 30) || uid(), date: date(e.date) || today(), km: num(e.km), what: str(e.what, 120), cost: num(e.cost), note: str(e.note, 500), rule: str(e.rule, 30), photo: img(e.photo),
+      return { id: str(e.id, 30) || uid(), date: date(e.date) || today(), km: num(e.km), what: str(e.what, 120), cost: num(e.cost), note: str(e.note, 500), rule: str(e.rule, 30), photo: img(e.photo), photos: (Array.isArray(e.photos) ? e.photos : []).map(img).filter(Boolean).slice(0, MAXPH - 1), // photo — первое фото, как в прежних версиях; photos — остальные
         liters, full: liters !== null && e.full === true, missed: liters !== null && e.missed === true };
     }),
     /* списки проверок общие для всех машин, лежат рядом с отметкой о копии */
@@ -195,6 +195,8 @@ function clean(x, nested) {
     backup: { date: date(x.backup?.date), dirty: x.backup?.dirty !== false, snooze: date(x.backup?.snooze) }
   };
 }
+const MAXPH = 6;
+const pics = e => [e.photo, ...(e.photos || [])].filter(Boolean);
 const pick = c => ({ car: c.car, rules: c.rules, log: c.log, hood: c.hood, parts: c.parts || [], tires: c.tires || [] });
 const garage = () => { const all = [...S.others]; all.splice(S.pos, 0, pick(S)); return all; };
 function openCar(all, i) { Object.assign(S, all[i], { pos: i, others: all.filter((_, k) => k !== i) }); filter = 'all'; query = ''; $('q').value = ''; }
@@ -328,7 +330,7 @@ function render() {
       if (fs.per[e.id]) bits.push('расход ' + fx(fs.per[e.id], 1) + ' л/100 км');
     }
     return `<div class="card"><div class="row"><div><b>${esc(e.what)}${e.liters !== null ? ' · ' + fx(e.liters, 2).replace(/,?0+$/, '') + ' л' : ''}</b><span class="muted">${bits.join(' · ')}</span></div><button class="small" data-log="${esc(e.id)}">Изменить</button></div>
-${e.note ? `<p class="muted">${esc(e.note)}</p>` : ''}${e.photo ? `<img class="photo" src="${e.photo}" alt="Фото к записи">` : ''}</div>`;
+${e.note ? `<p class="muted">${esc(e.note)}</p>` : ''}${pics(e).map(ph => `<img class="photo" src="${ph}" alt="Фото к записи">`).join('')}</div>`;
   }).join('');
 
   $('parts').innerHTML = S.parts.map(p => `<div class="card"><div class="row"><div><b>${esc(p.name)}</b>${p.code ? `<span class="code">${esc(p.code)}</span>` : ''}${p.note ? `<span class="muted">${esc(p.note)}</span>` : ''}</div><button class="small" data-part="${esc(p.id)}">Изменить</button></div>
@@ -359,7 +361,7 @@ ${done ? `<div class="actions"><button class="small" data-reset="${esc(l.id)}">�
   });
   $('marks').innerHTML = S.hood.marks.map((m, i) => `<div class="card row"><button class="small" data-show="${i}">${i + 1}. ${esc(m.text)}</button><button class="small" data-edit-mark="${i}">Изменить</button></div>`).join('');
   const count = f => all.reduce((n, c) => n + f(c), 0);
-  const bytes = count(c => c.hood.img.length + c.log.reduce((n, e) => n + e.photo.length, 0));
+  const bytes = count(c => c.hood.img.length + c.log.reduce((n, e) => n + pics(e).reduce((m, ph) => m + ph.length, 0), 0));
   $('copyInfo').textContent = `Сейчас: ${all.length > 1 ? 'машин ' + all.length + ', ' : ''}пунктов ${count(c => c.rules.length)}, записей ${count(c => c.log.length)}, меток на фото ${count(c => c.hood.marks.length)}, расходников ${count(c => c.parts.length)}, комплектов шин ${count(c => c.tires.length)}, списков проверок ${S.lists.length}.${bytes > 3e5 ? ` Копия займёт около ${fx(bytes / 1e6, 1)} МБ: почти всё это фото.` : ''}`;
 
   const b = S.backup, items = all.reduce((n, c) => n + c.rules.length + c.log.length + c.hood.marks.length + c.parts.length + c.tires.length, 0) + S.lists.length;
@@ -389,7 +391,7 @@ function renderReport() {
   $('repBody').innerHTML = `<h2>Сервисная история: ${esc(S.car.name || 'автомобиль')}</h2>
 <p>Составлено ${ru(today())}.${S.car.km !== null ? ' Пробег со слов владельца: ' + nf(S.car.km) + ' км.' : ''} ${span}</p>
 <h3>Работы и расходы${works.length ? ': записей ' + works.length : ''}</h3>
-${works.length ? works.map(e => `<div class="rep"><div>${ru(e.date)}<span class="muted">${e.km !== null ? nf(e.km) + ' км' : 'пробег не записан'}</span></div><div><b>${esc(e.what)}</b>${cost && e.cost !== null ? `<span>${nf(e.cost)} ₽</span>` : ''}${e.note ? `<span class="muted">${esc(e.note)}</span>` : ''}${photos && e.photo ? `<img class="photo" src="${e.photo}" alt="Фото к записи">` : ''}</div></div>`).join('') : '<p class="muted">Записей о работах нет.</p>'}
+${works.length ? works.map(e => `<div class="rep"><div>${ru(e.date)}<span class="muted">${e.km !== null ? nf(e.km) + ' км' : 'пробег не записан'}</span></div><div><b>${esc(e.what)}</b>${cost && e.cost !== null ? `<span>${nf(e.cost)} ₽</span>` : ''}${e.note ? `<span class="muted">${esc(e.note)}</span>` : ''}${photos ? pics(e).map(ph => `<img class="photo" src="${ph}" alt="Фото к записи">`).join('') : ''}</div></div>`).join('') : '<p class="muted">Записей о работах нет.</p>'}
 ${cost && total ? `<p>Всего по этим записям: ${nf(total)} ₽.</p>` : ''}
 ${rules ? `<h3>Регулярное обслуживание</h3><p class="muted">Сроки вписаны владельцем.</p>${rules}` : ''}
 ${fs.avg !== null ? `<h3>Топливо</h3><p>Средний расход ${fx(fs.avg, 1)} л/100 км: посчитан по ${nf(fs.dist)} км между заправками до полного бака, заправок записано ${fs.n}.</p>` : ''}
@@ -427,7 +429,7 @@ function editRule(rule, name = '') {
 
 function editLog(entry, ruleId = '', like = null) {
   const linked = S.rules.find(r => r.id === ruleId);
-  const e = entry || { id: uid(), date: today(), km: S.car.km, what: like ? like.what : linked ? linked.name : '', cost: like ? like.cost : null, note: like ? like.note : '', rule: linked ? ruleId : '', photo: '', liters: null, full: false, missed: false };
+  const e = entry || { id: uid(), date: today(), km: S.car.km, what: like ? like.what : linked ? linked.name : '', cost: like ? like.cost : null, note: like ? like.note : '', rule: linked ? ruleId : '', photo: '', photos: [], liters: null, full: false, missed: false };
   const options = '<option value="">не из списка</option>' + S.rules.map(r => `<option value="${esc(r.id)}"${r.id === e.rule ? ' selected' : ''}>${esc(r.name)}</option>`).join('');
   dialog(entry ? 'Запись' : 'Новая запись',
     field('Что сделано или куплено', 'what', e.what, 'required maxlength="120"') +
@@ -435,12 +437,15 @@ function editLog(entry, ruleId = '', like = null) {
     `<label>Пункт из «Что пора»<select name="rule">${options}</select></label><div class="two">` +
     field('Дата', 'date', e.date, `type="date" required max="${today()}"`) + field('Пробег, км', 'km', e.km, NUM) + '</div>' +
     field('Сколько стоило, ₽', 'cost', e.cost, NUM) + field('Заметка: где делали, что брали', 'note', e.note, 'maxlength="500"') +
-    '<label>Фото чека<input name="photo" type="file" accept="image/*"></label>' + (e.photo ? check('убрать прежнее фото', 'drop') : '') +
+    `<label>Фото чека или детали, до ${MAXPH} на запись<input name="photo" type="file" accept="image/*" multiple></label>` +
+    pics(e).map((ph, i) => `<label class="check" style="margin-bottom:8px"><input type="checkbox" name="drop${i}"><img class="thumb" src="${ph}" alt="Фото ${i + 1}">убрать это фото</label>`).join('') +
     (entry ? `<p><button type="button" class="small" data-again="${esc(e.id)}">Записать такую же сегодня</button></p>` : ''),
     async f => {
-      let photo = f.drop ? '' : e.photo;
-      if (f.photo && f.photo.size) photo = await shrink(f.photo, 1200);
-      Object.assign(e, { what: f.what.trim(), rule: f.rule, date: date(f.date) || today(), km: num(f.km), cost: num(f.cost), note: f.note.trim(), photo });
+      const all = pics(e).filter((_, i) => !f['drop' + i]);
+      const files = [...document.querySelector('#dlg [name=photo]').files].filter(x => x.size);
+      if (all.length + files.length > MAXPH) throw new Error('много');
+      for (const file of files) all.push(await shrink(file, 1200));
+      Object.assign(e, { what: f.what.trim(), rule: f.rule, date: date(f.date) || today(), km: num(f.km), cost: num(f.cost), note: f.note.trim(), photo: all[0] || '', photos: all.slice(1) });
       if (!entry) S.log.push(e);
       if (linked && date(f.until)) linked.until = date(f.until);
       if (e.km !== null && (S.car.km === null || e.km > S.car.km)) { S.car.km = e.km; S.car.kmDate = e.date; }
@@ -450,7 +455,7 @@ function editLog(entry, ruleId = '', like = null) {
 
 /* пробег у новой заправки не подставляем: по чужой цифре расход вышел бы выдуманным */
 function editFuel(entry) {
-  const e = entry || { id: uid(), date: today(), km: null, what: 'Заправка', cost: null, note: '', rule: '', photo: '', liters: null, full: false, missed: false };
+  const e = entry || { id: uid(), date: today(), km: null, what: 'Заправка', cost: null, note: '', rule: '', photo: '', photos: [], liters: null, full: false, missed: false };
   dialog(entry ? 'Заправка' : 'Новая заправка', '<div class="two">' +
     field('Дата', 'date', e.date, `type="date" required max="${today()}"`) + field('Пробег на заправке, км', 'km', e.km, NUM) +
     field('Залито, л', 'liters', e.liters, 'type="number" inputmode="decimal" min="0.01" step="0.01" required') + field('Сумма, ₽', 'cost', e.cost, NUM) + '</div>' +
@@ -537,7 +542,7 @@ $('form').addEventListener('submit', async e => {
   if (busy) return; // второе нажатие, пока уменьшается фото, записало бы работу дважды
   busy = true;
   const data = Object.fromEntries(new FormData(e.target));
-  try { await onOk(data); } catch (err) { alert(err.message === 'литры' ? 'Впишите, сколько литров залито.' : 'Это фото не открылось. Попробуйте другое (JPG или PNG).'); return; } finally { busy = false; }
+  try { await onOk(data); } catch (err) { alert(err.message === 'литры' ? 'Впишите, сколько литров залито.' : err.message === 'много' ? `К одной записи можно приложить до ${MAXPH} фото. Уберите лишние.` : 'Это фото не открылось. Попробуйте другое (JPG или PNG).'); return; } finally { busy = false; }
   $('dlg').close();
   save();
 });
@@ -620,7 +625,7 @@ function demoState() {
   const ago = n => iso(new Date(Date.now() - n * 864e5));
   const d = empty();
   const rule = (id, name, km, months, lastKm, lastDate, until = '') => ({ id, name, km, months, lastKm, lastDate, until });
-  const rec = (id, n, km, what, cost, rule = '', note = '') => ({ id, date: ago(n), km, what, cost, note, rule, photo: '', liters: null, full: false, missed: false });
+  const rec = (id, n, km, what, cost, rule = '', note = '') => ({ id, date: ago(n), km, what, cost, note, rule, photo: '', photos: [], liters: null, full: false, missed: false });
   const fuel = (id, n, km, liters, cost) => ({ ...rec(id, n, km, 'Заправка', cost), liters, full: true });
   d.car = { name: 'Пример: выдуманная машина', km: 54321, kmDate: today() };
   d.rules = [rule('d1', 'Моторное масло', 7777, 11, 46200, ago(320)), rule('d2', 'Салонный фильтр', 5555, null, 49500, ago(150)), rule('d3', 'Воздушный фильтр', 9999, null, 50100, ago(120)),
