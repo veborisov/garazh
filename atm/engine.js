@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.78';
+  const VERSION = '0.79';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -3251,6 +3251,16 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
   }
 
   // Один рабочий день; суббота и воскресенье проскакиваются.
+  // Почему заявка просрочена: одна причина, которую можно исправить в следующий раз.
+  function lateWhy(s, t, p, R) {
+    const last = R.trips.filter(x => x.tid === t.id).pop(), none = t.part && t.left == null && s.parts[t.part] < 1;
+    if (last && last.res === 'go') last.lost = true;   // в итоге дня это не «закончит завтра»
+    if (last && last.res === 'fail') return 'ремонт не удался';
+    if (last && last.res === 'part' || !p && none) return 'не было детали';
+    if (!p) return 'мастер не был назначен';
+    if (p.course || R.rest.includes(p.id)) return p.name.split(' ')[0] + (p.course ? ': учёба' : ': выходной');
+    return last || t.left != null ? 'не хватило рабочего дня' : 'не дошла очередь';
+  }
   function nextDay(s) {
     if (s.over) return;
     if (s.event) choose(s);
@@ -3302,8 +3312,9 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
       s.stats.late++; goalCount(s, 'late', t);
       const drop = (t.contract ? RULES.REP_LATE_CONTRACT : RULES.REP_LATE) * softK(s);
       s.rep = clamp(s.rep - drop, 0, 100); R.why.late += drop;
-      R.late.push({ client: t.client, zone: t.zone, fine });
-      note(s, 'Просрочено: ' + t.client + (fine ? ', штраф $' + fine : ', заказ отменён') + '.', 'bad');
+      const why = lateWhy(s, t, owner, R);
+      R.late.push({ client: t.client, zone: t.zone, fine, why });
+      note(s, 'Просрочено: ' + t.client + (fine ? ', штраф $' + fine : ', заказ отменён') + ' — ' + why + '.', 'bad');
       trustAdd(s, t.client, -TRUST.LATE);
       if (!t.contract && ((s.clients || {})[t.client] || {}).probe) leadLost(s, t.client, R);
     }

@@ -180,12 +180,14 @@
     const list = p.queue.map(id => s.tickets.find(t => t.id === id)).filter(Boolean);
     if (!list.length) return '';
     const F = G.forecast(s), late = list.filter(t => (F[t.id] || {}).late).length, sorted = list.every((t, i) => !i || list[i - 1].due <= t.due);
-    return `<div class="pmbox qplan"><b>${ic('ticket', 18)}План: едет по порядку</b>${list.map((t, i) => { const f = F[t.id]; return `<div class="res"><span class="qn">${i + 1}</span><span class="grow">${esc(t.client)}<br><span class="${f && f.late ? 'bad' : 'dim'} small">${f && f.late ? 'не успеет, ' : 'сделает ' + whenText(f) + ' · '}${dueText(t)}</span></span>${i ? btn('qfirst', 'Первой', t.id) : ''}</div>`; }).join('').replace(/сделает ждёт деталь/g, 'ждёт деталь')}
+    return `<div class="pmbox qplan"><b>${ic('ticket', 18)}План: едет по порядку</b>${list.map((t, i) => { const f = F[t.id]; return `<div class="res"><span class="qn">${i + 1}</span><span class="grow">${esc(t.client)}<br><span class="${f && f.late ? 'bad' : 'dim'} small">${f && f.late ? 'не успеет, ' : 'сделает ' + whenText(f) + ' · '}${dueText(t).replace('ещё', 'до срока')}</span></span>${i ? btn('qfirst', 'Первой', t.id) : ''}</div>`; }).join('').replace(/сделает ждёт деталь/g, 'ждёт деталь')}
       ${late ? `<div class="small bad">${ic('warn', 18)}К сроку не успеть: ${late}</div>` : ''}${sorted && !late ? '' : `<div class="acts">${late ? btn('latelist', 'Как успеть', '', '', false, 'main') : ''}${sorted ? '' : btn('qdue', 'Сначала срочные', p.id)}</div>`}</div>`;
   }
 
   // Очередь встала — зал ждёт: за ремонт в день звонка доплачивают.
   const hallLine = (t, plan) => { const h = G.hallPay(s, t); return h ? `<div class="line acc">${ic('queue', 18)}<span class="grow">зал стоит: почините сегодня — ещё <b class="good">+${usd(h)}</b>${plan ? plan.d === 0 ? ', по плану успеваете' : ', но по плану сегодня не выйдет' : ''}</span></div>` : ''; };
+  // Коротко имя мастера; если тёзки — полностью.
+  const shortName = p => { const n = p.name.split(' ')[0]; return s.staff.some(q => q !== p && q.name.split(' ')[0] === n) ? p.name : n; };
   function ticketCard(t) {
     const tech = techOf(t);
     const plan = tech ? G.forecast(s)[t.id] : null;
@@ -196,7 +198,7 @@
       const fc = no ? null : t.tech === p.id ? plan : G.forecast(s, { tech: p.id, ticket: t.id })[t.id], when = whenText(fc), c = no ? 0 : G.chance(p, t);
       if (!tech && fc && !fc.late && fc.d != null && c >= 0.6 && !p.proj && !p.with && (!give || fc.d < give.d || fc.d === give.d && c > give.c)) give = { p, d: fc.d, c, when };
       const info = no || `${when} · ${Math.round(c * 100)}% · ${f1(G.jobHours(s, p, t, t.tech === p.id ? null : near))} ч${G.isRemote(s, p, t) ? ' · по сети' : near || (t.tech === p.id && G.isNear(s, p, t)) ? ' · по пути' : ''}`;
-      return `<option value="${p.id}"${t.tech === p.id ? ' selected' : ''}${no ? ' disabled' : ''}>${esc(p.name)}${p.at ? ' (Акрон)' : ''} — ${info}</option>`;
+      return `<option value="${p.id}"${t.tech === p.id ? ' selected' : ''}${no ? ' disabled' : ''}>${esc(shortName(p))}${p.at ? ' (Акрон)' : ''}: ${info}</option>`;
     }).join('');
     let part = '';
     if (t.part && t.left == null) {
@@ -221,7 +223,7 @@
       ${t.left != null && tech ? `<div class="line dim">${ic('wrench', 18)}в работе, осталось ${f1(t.left)} ч</div>` : ''}
       <div class="assign">${tech ? X.portrait(tech, 32) : `<span class="noface">${ic('person')}</span>`}<select data-ticket="${t.id}"><option value="0">— мастер не назначен —</option>${options}</select></div>
       ${give && !s.over ? `<button class="give" data-act="giveto" data-id="${t.id}" data-x="${give.p.id}">${X.portrait(give.p, 32)}<span class="grow">Отдать: <b>${esc(give.p.name.split(' ')[0])}</b><small>готово ${give.when} · шанс ${Math.round(give.c * 100)}%</small></span></button>` : ''}
-      ${showPlan ? `<div class="line plan ${plan.late ? 'bad' : plan.d == null || plan.part ? 'acc' : 'good'}">${ic(plan.late ? 'warn' : plan.d == null ? 'box' : 'check', 18)}<span class="grow">${plan.late ? (plan.part ? 'К сроку не успеть: нет детали' : 'К сроку не успеть: в очереди она ' + (tech.queue.indexOf(t.id) + 1) + '-я') : plan.d == null ? 'Ждёт деталь' : 'По плану готово ' + whenText(plan) + (plan.part ? ', когда приедет деталь' : '')}</span>${tech.queue.indexOf(t.id) > 0 ? btn('qfirst', 'Сделать первой', t.id) : ''}</div>` : ''}
+      ${showPlan ? `<div class="line plan ${plan.late ? 'bad' : plan.d == null || plan.part ? 'acc' : 'good'}">${ic(plan.late ? 'warn' : plan.d == null ? 'box' : 'check', 18)}<span class="grow">${plan.late ? (plan.part ? 'К сроку не успеть: нет детали' : tech.queue.indexOf(t.id) > 0 ? 'К сроку не успеть: в очереди она ' + (tech.queue.indexOf(t.id) + 1) + '-я' : 'К сроку не успеть, хоть она и первая') : plan.d == null ? 'Ждёт деталь' : 'По плану готово ' + whenText(plan) + (plan.part ? ', когда приедет деталь' : '')}</span>${tech.queue.indexOf(t.id) > 0 ? btn('qfirst', 'Сделать первой', t.id) : ''}</div>` : ''}
       ${modes}
     </div>`;
   }
@@ -662,14 +664,14 @@ ${chart}
       const r = s.report, techName = id => { const p = s.staff.find(x => x.id === id); return p ? p : null; };
       const row = t => {
         const p = techName(t.tech), face = p ? X.portrait(p, 32) : `<span class="noface">${ic('person')}</span>`;
-        const res = t.res === 'ok' ? `<b class="good">+${usd(t.pay)}</b>` : t.res === 'fail' ? `<b class="bad">не вышло</b>` : t.res === 'part' ? `<b class="bad">нет детали</b>` : '<span class="acc">закончит завтра</span>';
-        return `<div class="res">${ic(t.res === 'ok' ? 'check' : t.res === 'go' ? 'clock' : 'cross', 18)}${face}<span class="grow">${t.pm ? '<span class="dim">осмотр:</span> ' : ''}${esc(t.client)}${t.mode && G.MODES[t.mode] ? ` <span class="dim small nowrap">· ${G.MODES[t.mode].name.toLowerCase()}</span>` : ''}${t.saved ? `<br><span class="good small">${ic('wrench', 18)}без новой детали</span>` : ''}${t.field ? `<br><span class="good small">${ic('wrench', 18)}полевой ремонт: без детали</span>` : ''}${t.remote ? `<br><span class="good small">${ic('net', 18)}по сети, без дороги</span>` : ''}${t.diag ? `<br><span class="${t.diag > 0 ? 'good' : 'dim'} small">${ic('wrench', 18)}${t.diag > 0 ? 'ваш диагноз был верный' : 'ваш диагноз был ошибочный'}</span>` : ''}${t.res === 'fail' && t.pct ? `<br><span class="dim small">шанс ${t.pct}%: ${t.pct < 60 ? 'мало навыка' : 'не повезло'} · вернулась в список</span>` : ''}</span>${res}</div>`;
+        const res = t.res === 'ok' ? `<b class="good">+${usd(t.pay)}</b>` : t.res === 'fail' ? `<b class="bad">не вышло</b>` : t.res === 'part' ? `<b class="bad">нет детали</b>` : t.lost ? '<b class="bad">срок вышел</b>' : '<span class="acc">закончит завтра</span>';
+        return `<div class="res">${ic(t.res === 'ok' ? 'check' : t.res === 'go' && !t.lost ? 'clock' : 'cross', 18)}${face}<span class="grow">${t.pm ? '<span class="dim">осмотр:</span> ' : ''}${esc(t.client)}${t.mode && G.MODES[t.mode] ? ` <span class="dim small nowrap">· ${G.MODES[t.mode].name.toLowerCase()}</span>` : ''}${t.saved ? `<br><span class="good small">${ic('wrench', 18)}без новой детали</span>` : ''}${t.field ? `<br><span class="good small">${ic('wrench', 18)}полевой ремонт: без детали</span>` : ''}${t.remote ? `<br><span class="good small">${ic('net', 18)}по сети, без дороги</span>` : ''}${t.diag ? `<br><span class="${t.diag > 0 ? 'good' : 'dim'} small">${ic('wrench', 18)}${t.diag > 0 ? 'ваш диагноз был верный' : 'ваш диагноз был ошибочный'}</span>` : ''}${t.res === 'fail' && t.pct ? `<br><span class="dim small">шанс ${t.pct}%: ${t.pct < 60 ? 'мало навыка' : 'не повезло'} · вернулась в список</span>` : ''}</span>${res}</div>`;
       };
       // Сбои и ваши диагнозы — строками сверху; обычные удачные выезды, если их больше трёх, — одной строкой по касанию.
       const plain = r.trips.filter(t => t.res === 'ok' && !t.diag), fold = plain.length > 3, main = fold ? r.trips.filter(t => !plain.includes(t)) : r.trips, all = !!(o && o.all);
       const rank = { fail: 0, part: 0, go: 2, ok: 1 }, who = [...new Set(plain.map(t => t.tech))].map(techName).filter(Boolean);
       const rows = [...main].sort((a, b) => rank[a.res] - rank[b.res]).map(row).join('') + (fold ? `<button class="res resall${all ? ' on' : ''}" data-act="sumall" aria-expanded="${all}">${ic('check', 18)}<span class="grow">${main.some(t => t.res === 'ok') ? 'Остальные заявки' : 'Сделано заявок'}: ${plain.length}<br><span class="dim small">${who.length > 3 ? 'мастеров: ' + who.length : who.map(p => esc(p.name.split(' ')[0])).join(', ')}</span></span><b class="good">+${usd(plain.reduce((a, t) => a + t.pay, 0))}</b></button>${all ? `<div class="reslist">${plain.map(row).join('')}</div>` : ''}` : '');
-      const late = r.late.map(l => `<div class="res">${ic('fire', 18)}<span class="grow">Просрочено: ${esc(l.client)}</span><b class="bad">${l.fine ? '−' + usd(l.fine) : 'заказ отменён'}</b></div>`).join('');
+      const late = r.late.map(l => `<div class="res">${ic('fire', 18)}<span class="grow">Просрочено: ${esc(l.client)}${l.why ? `<br><span class="dim small">${esc(l.why)}</span>` : ''}</span><b class="bad">${l.fine ? '−' + usd(l.fine) : 'заказ отменён'}</b></div>`).join('');
       const W = r.pay && r.pay.week, wnet = W ? W.income - W.costs : 0, H = s.history.slice(-8), hmax = Math.max(1, ...H.map(Math.abs));
       const WB = [['pay', 'зарплата', 'person'], ['rent', 'аренда и взносы', 'firm'], ['parts', 'детали', 'box'], ['gas', 'бензин', 'van'], ['van', 'сервис фургонов', 'wrench'], ['fine', 'штрафы', 'fire'], ['buy', 'покупки, найм, учёба', 'money']];
       const wrows = W && W.by ? WB.map(([k, n, i]) => [n, i, Math.round(W.by[k] || 0)]).filter(x => x[2] > 0) : [];
