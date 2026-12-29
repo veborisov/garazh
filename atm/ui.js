@@ -105,12 +105,21 @@
   const sfx = name => { if (window.Sfx) window.Sfx.play(name); };
   const sndFlush = () => { if (snd) sfx(snd); snd = null; };
   const sndSet = name => { snd = name; Promise.resolve().then(sndFlush); };
+  // Плашка не ложится на окно обучения: оно внизу — встаёт над ним, оно вверху — под ним.
+  function placeToast() {
+    const el = $('#toast'), tut = $('#tut'), tb = tut.style.display === 'block' && tut.querySelector('.tb');
+    el.style.top = el.style.bottom = '';
+    if (!tb) return;
+    const r = tb.getBoundingClientRect();
+    if (tut.className === 'top') { el.style.top = Math.round(r.bottom + 8) + 'px'; el.style.bottom = 'auto'; } else { el.style.bottom = Math.round(innerHeight - r.top + 8) + 'px'; el.style.top = 'auto'; }
+  }
   function toast(text, kind, undo, go) {   // go — кнопка в плашке: { act, id, text }
     sndSet(kind === 'good' ? 'good' : 'bad');
     const el = $('#toast');
     el.textContent = text; el.className = kind || 'bad'; el.style.display = 'block';
     const b0 = undo ? { act: 'undo', text: 'Отменить' } : go;
     if (b0) { const x = document.createElement('span'), b = document.createElement('button'); x.textContent = text; b.dataset.act = b0.act; if (b0.id != null) b.dataset.id = b0.id; b.textContent = b0.text; el.replaceChildren(x, b); el.style.display = 'flex'; }
+    placeToast();
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { el.style.display = 'none'; }, b0 ? 6000 : 2600);
   }
@@ -211,7 +220,7 @@
       <nav>${tabs.map(([k, n, i]) => `<button data-act="tab" data-id="${k}" class="${tab === k ? 'on' : ''}">${ic(i)}<span>${n}</span>${k === 'tickets' ? `<em class="${hot ? 'hot' : ''}">${s.tickets.length}</em>` : ''}</button>`).join('')}</nav>`;
   }
 
-  const dueText = t => { const d = t.due - s.day; return d <= 0 ? 'срок сегодня' : d === 1 ? 'срок завтра' : 'ещё ' + (d + 1) + ' дн.'; };
+  const dueText = t => { const d = t.due - s.day; return d <= 0 ? 'срок сегодня' : d === 1 ? 'срок завтра' : 'ещё ' + d + ' дн.'; };   // то же число, что на метке карты
   const dueHTML = t => {
     const left = t.due - s.day;
     return left <= 0 ? `<span class="bad nowrap">${ic('fire', 18)}срок сегодня</span>` : `<span class="nowrap">${ic('clock', 18)}${dueText(t)}</span>`;
@@ -440,14 +449,14 @@
       const x = Math.max(0, Math.min(L.W * k - 38, c.x * k - 19)), y = Math.max(0, (c.y - 14) * k - 38);
       mrects.push([x - 8, y - 8, x + 46, y + 46]);
       return `<button class="mark${left <= 0 ? ' hot' : left === 1 ? ' soon' : ''}${c.list.some(t => t.hot) ? ' blz' : ''}${free ? '' : ' done'}" style="left:${x}px;top:${y}px;--tx:${Math.max(12, Math.min(26, Math.round(c.x * k - x))) - 3}px" data-act="mark" data-id="${c.list.map(t => t.id).join(',')}" title="${esc(c.list[0].client)}">
-        ${ic(devs.size > 1 ? 'ticket' : devIcon(c.list[0]))}${c.list.some(t => t.hot) ? `<b>${ic('fire', 18)}</b>` : ''}${c.list.length > 1 ? `<em>${c.list.length}</em>` : ''}<u>${left <= 0 ? '!' : left + 1}</u>${free ? '' : '<s></s>'}</button>`;
+        ${ic(devs.size > 1 ? 'ticket' : devIcon(c.list[0]))}${c.list.some(t => t.hot) ? `<b>${ic('fire', 18)}</b>` : ''}${c.list.length > 1 ? `<em>${c.list.length}</em>` : ''}<u>${left <= 0 ? '!' : left}</u>${free ? '' : '<s></s>'}</button>`;
     }).join('');
     const lrects = s.branch || s.branchTold ? [[(L.br.x - 8) * k, (L.br.y - 16) * k, (L.br.x + 8) * k, (L.br.y + 3) * k]] : [];   // подписи районов не ложатся и друг на друга
     const hotZ = !s.over && s.hot ? G.HOTS.find(h => h.id === s.hot.id).zone : null;
     const zones = Object.keys(G.ZONES).sort((a, b) => (b === 'akron') - (a === 'akron')).map(z => {   // Акрону теснее всех — его подпись ставим первой
       const n = s.tickets.filter(t => t.zone === z).length, q = L.zlabel(z);
       // Подпись района не должна прятаться под меткой заявки: ищем рядом свободное место.
-      const w = G.ZONES[z].name.length * 6.6 + (n ? 14 : 0) + (hotZ === z ? 18 : 0) + 14, x0 = Math.max(w / 2 + 2, Math.min(L.W * k - w / 2 - 2, q.x * k));
+      const w = G.ZONES[z].name.length * 6.6 * (innerWidth >= 1000 ? 1.2 : 1) + (n ? 14 : 0) + (hotZ === z ? 18 : 0) + 14, x0 = Math.max(w / 2 + 2, Math.min(L.W * k - w / 2 - 2, q.x * k));
       const hit = y => mrects.concat(lrects).some(r => x0 - w / 2 < r[2] && x0 + w / 2 > r[0] && y - 10 < r[3] && y + 10 > r[1]);
       const y0 = q.y * k, dy = [0, 26, -26, 40, -40, 54, -54].find(d => y0 + d > 12 && y0 + d < L.mapH * k - 12 && !hit(y0 + d)) || 0;
       lrects.push([x0 - w / 2, y0 + dy - 12, x0 + w / 2, y0 + dy + 12]);
@@ -487,7 +496,7 @@
       <div class="scene" style="width:${L.W * k}px;height:${L.H * k}px"><canvas id="scene" width="${L.W}" height="${L.H}"></canvas>
         <span class="lake" style="top:${3 * k}px">озеро Эри</span>${zones}${rooms}
         <span class="sign" style="top:${L.mapH * k}px;height:${L.roof * k}px">${esc(G.OFFICES[s.office].name)}</span>${who}${marks}${leadMark}</div>
-      ${s.day > 15 ? '' : `<p class="dim center">Метки — заявки: цифра слева — сколько дней осталось. Красная — срок сегодня, жёлтая — завтра, зелёная — мастер назначен. Касайтесь меток, людей и комнат.</p>`}`;
+      ${s.day > 15 ? '' : `<p class="dim center">Метки — заявки: цифра слева — через сколько дней срок. Красная с «!» — сегодня, жёлтая — завтра, зелёная — мастер назначен. Касайтесь меток, людей и комнат.</p>`}`;
   }
   // Одинаковые тревоги — одной плашкой с числом: раньше каждый район, деталь и мастер шли отдельной.
   const PROBS = { due: ['Срок сегодня', 'fire'], nobody: ['Никто не едет, заявок', 'pin'], part: ['Не хватает деталей', 'box'], tired: ['Сильно устали', 'zz'], sad: ['Плохой настрой', 'heart'], novan: ['Без фургона', 'van'], wear: ['Изношены фургоны', 'van'], shop: ['Фургоны в сервисе', 'van'], idle: ['Без заявок', 'person'], cash: ['Деньги', 'money'] };
@@ -1362,7 +1371,7 @@ ${chart}
   const TUT = [
     { text: () => `Цель — ${usd(G.RULES.WIN_CASH)} и репутация ${G.RULES.WIN_REP}. Коснитесь денег вверху: там видно, сколько уйдёт в пятницу.`,
       hl: '#st-cash', done: (e, id) => e === 'info' && id === 'cash' },
-    { text: () => 'Метки на карте — заявки. Цифра — сколько дней до срока, красная — срок сегодня. Коснитесь любой.',
+    { text: () => 'Метки на карте — заявки. Цифра — через сколько дней срок, красная с «!» — сегодня. Коснитесь любой.',
       tab: 'map', hl: '.mark', done: e => e === 'mark', skip: () => !s.tickets.length },
     { text: () => 'Отдайте заявку мастеру: кнопкой «Отдать» или в списке. Проценты — шанс починить с первого раза.',
       sheet: 'tickets', back: '.mark', hl: '#sheet select[data-ticket]', done: e => e === 'assign', skip: () => !s.tickets.length || !canGo() || s.tickets.some(t => t.tech) },
@@ -1394,7 +1403,7 @@ ${chart}
     const el = $('#tut');
     document.querySelectorAll('.tut-hl').forEach(x => x.classList.remove('tut-hl'));
     if (s && s.tut && TUT[s.tut.i] && TUT[s.tut.i].skip && TUT[s.tut.i].skip()) { tutNext(); save(); }
-    if (!s || !s.tut || anim) { el.style.display = 'none'; return; }
+    if (!s || !s.tut || anim) { el.style.display = 'none'; placeToast(); return; }
     const st = TUT[s.tut.i];
     // Куда показать: сначала убрать мешающую карточку, потом нужная вкладка, потом сама цель.
     let hl = st.hl, pre = '';
@@ -1412,7 +1421,7 @@ ${chart}
     el.innerHTML = `<div class="tb"><div class="row"><b class="acc">${ic('help', 18)}Обучение · ${s.tut.i + 1} из ${TUT.length}</b><button data-act="tutoff" class="lnk">Закрыть</button></div>
       <p>${pre}${st.text()}</p>
       <div class="row">${st.last ? btn('tutskip', 'Играть', '', '', false, 'main') : '<button data-act="tutskip" class="lnk">Пропустить шаг</button>'}</div></div>`;
-    el.style.display = 'block';
+    el.style.display = 'block'; placeToast();
   }
 
   let startAs = 'normal', startName = 'Lake Erie Terminal Service';

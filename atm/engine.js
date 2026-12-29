@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '1.0';
+  const VERSION = '1.1';
   const verNum = v => { const m = /^(\d{1,3})\.(\d{1,4})$/.exec(v); return m ? m[1] * 10000 + Number(m[2]) : 0; };   // «0.90» → 90, «1.0» → 10000
   const DAY_HOURS = 8;
 
@@ -1332,6 +1332,8 @@
     s.order = id;
     return null;
   }
+  // Сколько таких деталей ещё никем не занято: по одной держим на каждую розданную, но не начатую заявку.
+  const partFree = (s, k) => s.parts[k] - s.tickets.filter(t => t.part === k && t.left == null && t.tech && s.staff.some(p => p.id === t.tech && canGo(p))).length;
   function autoAssign(s, order) {
     const O = ORDERS[order] || {}, hot = t => t.due <= s.day ? 0 : 1;
     const open = s.tickets.filter(t => !t.tech).sort(order === 'money' ? (a, b) => hot(a) - hot(b) || b.pay - a.pay || a.due - b.due : (a, b) => a.due - b.due || b.pay - a.pay);
@@ -1341,7 +1343,7 @@
     const crew = { home: s.staff.some(p => able(p) && !inBranch(s, p)), away: s.staff.some(p => able(p) && inBranch(s, p)) };
     const detour = (p, t) => { const b = inBranch(s, p), other = b ? t.miles : t.zone === BRANCH.zone ? BRANCH.local : t.miles + BRANCH.far; return crew[b ? 'home' : 'away'] && milesFor(s, p, t) - other >= BRANCH.detour; };
     for (const t of open) {
-      if (t.part && s.parts[t.part] < 1) continue;
+      if (t.part && partFree(s, t.part) < 1) continue;
       let best = null, bestScore = -9;
       for (const p of s.staff) {
         if (p.course || p.rest || p.proj || p.with || !hasVan(s, p) || (t.cert && !p.cert)) continue;
@@ -1405,7 +1407,7 @@
       if (t.tech) continue;
       out.n++;
       const ok = go.filter(p => !t.cert || p.cert);
-      out[t.part && s.parts[t.part] < 1 ? 'part' : !crew.length ? 'crew' : !go.length ? 'van' : !ok.length ? 'cert' : !ok.some(p => chance(p, t) >= 0.45) ? 'skill' : 'hours']++;
+      out[t.part && partFree(s, t.part) < 1 ? 'part' : !crew.length ? 'crew' : !go.length ? 'van' : !ok.length ? 'cert' : !ok.some(p => chance(p, t) >= 0.45) ? 'skill' : 'hours']++;
     }
     return out;
   }
@@ -2977,7 +2979,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     const techs = [], tickets = new Set();
     for (const p of s.staff) {
       if (!canGo(p) || queuedHours(s, p) > DAY_HOURS / 2) continue;
-      const can = s.tickets.filter(t => !t.tech && !(t.part && s.parts[t.part] < 1) && !(t.cert && !p.cert) && chance(p, t) >= 0.45 && queuedHours(s, p) + jobHours(s, p, t) <= DAY_HOURS + 1);
+      const can = s.tickets.filter(t => !t.tech && !(t.part && partFree(s, t.part) < 1) && !(t.cert && !p.cert) && chance(p, t) >= 0.45 && queuedHours(s, p) + jobHours(s, p, t) <= DAY_HOURS + 1);
       if (can.length) { techs.push(p.id); can.forEach(t => tickets.add(t.id)); }
     }
     return techs.length ? { techs, tickets: [...tickets] } : null;
