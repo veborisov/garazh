@@ -159,6 +159,30 @@ h1{font-size:17px}h2{font-size:14px;margin:.6vh 0}h2 .grp{padding:0 7px;font-siz
 .ch:is([data-n="1"],[data-n="4"]) .big{grid-column:span 3}
 }
 :root:has(.ch[data-n="6"]){--d:max(4px,1.1vh - 4px)}
+/* 7–8 каналов: два ряда по четыре на широком экране, на узком — без картинок */
+@media (min-aspect-ratio:1/1){
+.ch:is([data-n="7"],[data-n="8"]){grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.ch:is([data-n="7"],[data-n="8"]) div{flex-direction:row;justify-content:flex-start;text-align:left;gap:8px;padding:3px 8px}
+.ch:is([data-n="7"],[data-n="8"]) :is(img,.ico){width:max(22px,4.4vh);height:max(22px,4.4vh);line-height:max(22px,4.4vh);font-size:2.4vh}
+.ch:is([data-n="7"],[data-n="8"]) p{display:flex;flex-wrap:wrap;align-items:center;column-gap:4px;row-gap:2px;min-width:0}
+.ch:is([data-n="7"],[data-n="8"]) b{width:100%;font-size:clamp(11px,1.7vh,17px)}
+.ch:is([data-n="7"],[data-n="8"]) :is(a,button){margin:0;padding:0 6px;font-size:clamp(10.5px,1.5vh,13px)}
+}
+@media (max-height:500px) and (min-aspect-ratio:1/1){
+.ch:is([data-n="7"],[data-n="8"]){gap:3px;grid-template-columns:repeat(5,minmax(0,1fr))}
+.ch:is([data-n="7"],[data-n="8"]) .big{grid-column:span 2}
+.ch:is([data-n="7"],[data-n="8"]) :is(b,a,button){font-size:10px}
+.ch:is([data-n="7"],[data-n="8"]) :is(a,button){padding:0 3px}
+.ch:is([data-n="7"],[data-n="8"]) :is(img,.ico){display:none}
+.ch:is([data-n="7"],[data-n="8"]) div{padding:0 4px}
+.ch:is([data-n="7"],[data-n="8"]) p{flex-wrap:nowrap;overflow:hidden}
+.ch:is([data-n="7"],[data-n="8"]) b{width:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:3em}
+}
+@media (max-aspect-ratio:1/1){
+.ch:is([data-n="7"],[data-n="8"]) :is(img,.ico){display:none}
+.ch:is([data-n="7"],[data-n="8"]) div{padding:2px;gap:0;justify-content:center}
+.ch:is([data-n="7"],[data-n="8"]) :is(a,button){margin:2px 1px 0;padding:0 5px}
+}
 /* по 7–8 плиток на маленьком телефоне: картинка с полосочку, кнопки и номер налезали бы на имя */
 @media (max-aspect-ratio:1/1) and (max-height:700px){.proj:is([data-n="7"],[data-n="8"]) :is(.v,.lnk){display:none}}
 @media (max-height:500px) and (min-aspect-ratio:1/1){.proj:is([data-n="7"],[data-n="8"]) .on{display:none}}
@@ -290,11 +314,14 @@ html[data-theme=luna] body::before{background-position:right 3vw top 1vh,0 0;bac
 </section>
 </div>
 <h2>Наши видеоканалы <button class="grp" popovertarget="groups">Наши группы</button></h2>
-<div class="ch" data-n="5" style="--cc:1.75fr 1.05fr 1fr .9fr .75fr">
+<div class="ch" data-n="8" style="--cc:1.75fr 1.05fr 1.02fr 0.88fr 1fr 1fr 1.02fr 0.75fr">
 <div class="big"><img src="/proj/ch/timosha.jpg" width="80" height="80" alt=""><p><b>Колыбельные и сказки Тимоши</b><a href="https://vkvideo.ru/@skazki_timosha">VK Видео</a><a href="https://rutube.ru/channel/25569206/">Рутуб</a><a href="https://www.youtube.com/@kolybelnye_timosha">YouTube</a><a href="/go/timosha/">Дзен</a></p></div>
 <div><img src="/proj/ch/luna.jpg" width="80" height="80" alt=""><p><b>Колыбельные Луны</b><a href="https://vkvideo.ru/@club244161546">VK Видео</a></p></div>
 <div><img src="/proj/ch/story.jpg" width="80" height="80" alt=""><p><b>Истории для сна</b><a href="https://vkvideo.ru/@istorii_dlya_sna">VK Видео</a></p></div>
 <div><img src="/proj/ch/risov.jpg" width="80" height="80" alt=""><p><b>Рисовалка</b><a href="https://vkvideo.ru/@club244641221">VK Видео</a></p></div>
+<div><img src="/proj/ch/work.jpg" width="80" height="80" alt=""><p><b>Шум для работы</b><a href="https://vkvideo.ru/@shum_dlya_raboty">VK Видео</a></p></div>
+<div><img src="/proj/ch/nature.jpg" width="80" height="80" alt=""><p><b>Природа России</b><a href="https://vkvideo.ru/@zvuki_prirody_rossii">VK Видео</a></p></div>
+<div><img src="/proj/ch/rain.jpg" width="80" height="80" alt=""><p><b>Дождь в городах</b><a href="https://vkvideo.ru/@shum_dozhdya_goroda">VK Видео</a></p></div>
 <div><span class="ico" aria-hidden="true">🗄️</span><p><b>Архив</b><button popovertarget="arch">Открыть</button></p></div>
 </div>
 <div id="groups" class="pop" popover>
