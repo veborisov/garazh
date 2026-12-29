@@ -1198,16 +1198,20 @@ ${chart}
         const take = p.van || v.free || !holders.length ? '' : `<div class="vantake">${d && !G.vanIdle(p) ? takeVan(p, d) : ''}<select data-van="${p.id}" aria-label="Забрать фургон"><option value="">${d && !G.vanIdle(p) ? 'У кого-то другого…' : 'Забрать фургон у…'}</option>${holders.map(h => `<option value="${h.id}">${esc(h.name)}${G.vanIdle(h) ? ' · стоит' : ' · заявок ' + h.queue.length}</option>`).join('')}</select></div>`;
         return `<div class="res vanrow">${X.portrait(p, 32)}<span class="grow"><b>${esc(p.name)}</b><br><span class="dim">${st === 'course' ? 'на учёбе' : st === 'rest' ? 'выходной' : st === 'proj' ? 'на большом заказе' : st === 'pm' ? 'едет на осмотр' : st === 'mate' ? 'ездит напарником' : p.queue.length ? 'заявок: ' + p.queue.length : 'без заявок'}</span></span>${ctl}${take}</div>`;
       };
-      return `<h2>${ic('van')} Фургоны: ${v.vans}</h2>${art('van_buy', 'strip')}
-        <p>Фургон — это выезд. Один фургон возит одного мастера; кто без фургона, тот сидит на базе и заявок не берёт. Каждый фургон стоит ${usd(v.weekly)} в неделю.</p>
-        ${v.without.length ? `<p class="bad">${ic('warn', 18)}Без фургона: ${v.without.length}. Купите ещё один или пересадите людей.</p>` : v.free ? `<p class="dim">Свободных фургонов: ${v.free} — пригодятся новым мастерам и как запасные на день сервиса.</p>` : '<p class="good">У каждого мастера свой фургон.</p>'}
-        ${s.staff.map(line).join('')}
-        <h3>${ic('wrench', 18)}Износ и сервис</h3>
-        <p class="dim">На выездах фургон изнашивается. После ${v.warnAt}% он может встать на линии: буксир и ремонт ${usd(v.tow)}, мастер теряет ${v.towHours} ч. Сервис — ${usd(v.service)} и ${v.hours} ч утром; мастер на учёбе, выходном или большом заказе часов не теряет, а при запасном фургоне пересядет на него.</p>
-        ${v.fleet.map(f => `<div class="res vanrow fleetrow"><span class="grow"><b>${ic('van', 18)}№${f.n} · ${f.name ? esc(f.name) : 'запасной'}</b>
+      const worn = v.fleet.filter(f => f.warn && !f.shop), can = Math.min(worn.length, Math.floor(Math.max(0, s.cash) / v.service)), bulk = can > 1;
+      const fleetRow = f => `<div class="res vanrow fleetrow"><span class="grow"><b>${ic('van', 18)}№${f.n} · ${f.name ? esc(f.name) : 'запасной'}</b>
           ${bar(f.wear, f.wear >= v.warnAt ? 'var(--bad)' : f.wear >= 40 ? 'var(--acc)' : 'var(--good)')}
           <span class="${f.shop ? 'good' : f.warn ? 'bad' : 'dim'}">${f.shop ? 'в сервисе: вечером износ 0%' + (f.idle ? '' : ', на заявки ' + (G.DAY_HOURS - v.hours) + ' ч') : 'износ ' + f.wear + '%' + (f.warn ? ' · риск встать ' + Math.max(1, f.risk) + '% в день' : '')}</span></span>
-          ${f.shop ? btn('vserv', 'Отменить', f.id) : btn('vserv', 'В сервис ' + usd(v.service), f.id, '', !f.can, f.warn ? 'main' : '')}</div>`).join('')}
+          ${f.shop ? btn('vserv', 'Отменить', f.id) : btn('vserv', 'В сервис ' + usd(v.service), f.id, '', !f.can, f.warn && !bulk ? 'main' : '')}</div>`;
+      return `<h2>${ic('van')} Фургоны: ${v.vans}</h2>${art('van_buy', 'strip')}
+        <p>Один фургон возит одного мастера: без фургона заявок не взять. Каждый стоит ${usd(v.weekly)} в неделю.</p>
+        ${v.without.length ? `<p class="bad">${ic('warn', 18)}Без фургона: ${v.without.length}. Купите ещё один или пересадите людей.</p>` : v.free ? `<p class="dim">Свободных фургонов: ${v.free} — пригодятся новым мастерам и как запасные на день сервиса.</p>` : '<p class="good">У каждого мастера свой фургон.</p>'}
+        ${v.without.length ? s.staff.map(line).join('') : ''}
+        <h3>${ic('wrench', 18)}Износ и сервис</h3>
+        ${bulk ? `<p class="dim">Пора в сервис: ${worn.length}. Кто поедет на таком фургоне, выедет после обеда: ${G.DAY_HOURS - v.hours} ч вместо ${G.DAY_HOURS}.</p><div class="acts">${btn('vservall', 'В сервис ' + (can < worn.length ? can + ' самых изношенных: ' : 'сразу ' + can + ': ') + usd(can * v.service), '', '', false, 'main')}</div>` : ''}
+        ${[...v.fleet].sort((a, b) => b.wear - a.wear).map(fleetRow).join('')}
+        <details class="hsec vanwhy"><summary>${ic('info', 18)}<b>Зачем нужен сервис</b></summary><p class="dim">На выездах фургон изнашивается. После ${v.warnAt}% он может встать на линии: буксир и ремонт ${usd(v.tow)}, мастер теряет ${v.towHours} ч. Сервис — ${usd(v.service)} и ${v.hours} ч утром; мастер на учёбе, выходном или большом заказе часов не теряет, а при запасном фургоне пересядет на него.</p></details>
+        ${v.without.length ? '' : `<details class="hsec vanwho"><summary>${ic('person', 18)}<b>Чем заняты мастера</b></summary>${s.staff.map(line).join('')}</details>`}
         <div class="acts">${btn('van', 'Купить фургон ' + usd(v.price))}</div>`;
     },
     desk() {
@@ -1495,6 +1499,7 @@ ${chart}
       givevan: () => G.giveVan(s, n),
       takevan: () => G.giveVan(s, ...String(id).split(':').map(Number)),
       giveto: () => { const e = G.assign(s, n, Number(x)); if (!e) tutEvent('assign'); return e; },
+      vservall: () => { const l = G.vanInfo(s).fleet.filter(f => f.warn && !f.shop).sort((a, b) => b.wear - a.wear); let k = 0; for (const f of l) if (!G.vanService(s, f.id)) k++; if (k) toast('Фургонов в сервисе: ' + k + '. Вечером будут как новые', 'good'); return k ? null : 'Не хватает денег'; },
       vserv: () => { const was = (s.fleet.find(v => v.id === n) || {}).shop; const e = G.vanService(s, n); if (!e) toast(was ? 'Запись в сервис отменена, деньги вернули' : 'Фургон в сервисе: вечером будет как новый', 'good'); return e; },
     };
     const good = { hire: 'Принят на работу', sign: 'Контракт подписан', upg: 'Куплено', comfort: 'Уже на базе', office: 'Переехали!', van: 'Фургон куплен', givevan: 'Фургон выдан', takevan: 'Фургон пересел к другому мастеру', raise: 'Зарплата поднята, настрой лучше', loan: 'Кредит получен', repay: 'Часть долга возвращена' };
