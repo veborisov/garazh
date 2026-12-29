@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.84';
+  const VERSION = '0.85';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -571,8 +571,14 @@
   // ---------- Направление «Рабочие места и очередь»: компьютеры сотрудников, периферия и электронная очередь в банках и на почте. ----------
   // Открывает игрок. Приходят две почты и городская приёмная, а банки, которые уже с нами, зовут ещё и к своим компьютерам.
   const DESK = { name: 'Рабочие места и очередь', cost: 3000, week: 250, from: 10, rep: 35, staff: 2, calls: 0.7, HALL: 0.25, KINDS: ['bank', 'post', 'office', 'clinic', 'hospital'], MED_IN: 5, MED_CALLS: 0.1, MED_HALL: 0.4 };
+  // Когда откроется то, что ждёт дня from: на этой неделе — день, иначе неделя (четверг и пятница — её конец).
+  function whenOpen(from, day) {
+    const w = Math.ceil(from / 5), wd = (from - 1) % 5;
+    if (day && w === Math.ceil(day / 5)) return from - day === 1 ? 'завтра' : ['в понедельник', 'во вторник', 'в среду', 'в четверг', 'в пятницу'][wd];
+    return (wd > 2 ? 'в конце ' : 'с ') + w + '-й недели';
+  }
   function deskBlock(s) {
-    if (s.day < DESK.from) return 'откроется с ' + Math.ceil(DESK.from / 5 + 0.1) + '-й недели';
+    if (s.day < DESK.from) return 'откроется ' + whenOpen(DESK.from, s.day);
     if (s.rep < DESK.rep) return 'нужна репутация ' + DESK.rep;
     if (s.staff.length < DESK.staff) return 'нужно мастеров: ' + DESK.staff;
     return null;
@@ -636,7 +642,7 @@
   const milesFor = (s, tech, t) => !inBranch(s, tech) ? t.miles : t.zone === BRANCH.zone ? BRANCH.local : t.miles + BRANCH.far;
   const seats = s => OFFICES[s.office].staff + (s.branch ? BRANCH.seats : 0);
   function branchBlock(s) {
-    if (s.day < BRANCH.from) return 'откроется с ' + Math.ceil(BRANCH.from / 5) + '-й недели';
+    if (s.day < BRANCH.from) return 'откроется ' + whenOpen(BRANCH.from, s.day);
     if (s.rep < BRANCH.rep) return 'нужна репутация ' + BRANCH.rep;
     if (s.staff.length < BRANCH.staff) return 'нужно мастеров: ' + BRANCH.staff;
     return null;
@@ -1609,7 +1615,7 @@
   const dutyOpen = s => s.day >= NIGHT.FROM || !!s.duty;
   const dutyMan = (s, wd) => (s.duty && s.staff.find(p => p.id === s.duty[wd])) || null;
   function dutySet(s, wd, id) {
-    if (!dutyOpen(s)) return 'Ночные вызовы начнутся с ' + Math.ceil(NIGHT.FROM / 5) + '-й недели';
+    if (!dutyOpen(s)) return 'Ночные вызовы начнутся ' + whenOpen(NIGHT.FROM, s.day);
     if (!(wd >= 0 && wd < 5)) return 'Нет такого дня';
     if (id && !s.staff.some(p => p.id === id)) return 'Нет такого мастера';
     const d = s.duty || [0, 0, 0, 0, 0];
@@ -2696,6 +2702,11 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
       winCash: RULES.WIN_CASH, worth: s.cash - s.loan,
     };
   }
+  // У кого взять стоящий фургон: дольше всех не понадобится, не в сервисе, меньше изношен.
+  function vanSpare(s) {
+    const away = p => p.course ? 10 + p.course.left : p.proj ? 5 : p.with ? 0 : 1;
+    return s.staff.filter(p => p.van && vanIdle(p) && !(vanOf(s, p) || {}).shop).sort((a, b) => away(b) - away(a) || ((vanOf(s, a) || {}).wear || 0) - ((vanOf(s, b) || {}).wear || 0));
+  }
   function vanInfo(s) {
     fleetSync(s);
     const fleet = s.fleet.map((v, i) => {
@@ -3434,7 +3445,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, LEAD, clientOn, liveClients, leadView, leadTake, leadDecline, ZONES, COURSES, OFFICES, UPGRADES, COMFORT, comfortBuy, comfortView, courseCost, CONTRACTS, VAN_PRICE,
     newGame, nextDay, bookView, assign, forecast, queueFirst, queueByDue, autoAssign, whyLeft, rescue, rescueBack, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partNeed, unbuy, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
-    LIVERY, liveryOf, liveryCost, markOpen, setLivery, TALE, TALES, talePick, taleView, taleOf, NIGHT, dutySet, dutyNext, dutySpread, dutyView, planOff, planSpread, planClear, planView, CUP, cupEnter, cupSkip, cupDrill, cupPlay, cupView, HOT, HOTS, hotTake, hotSkip, hotBuy, hotView, spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, vanInfo, bossOptions, bossDo, STARTS, SPRINT, sprintView, debtLimit, BENCH, benchLots, benchBlock, benchBuy, benchView, benchProbe, benchSwap, benchOut, DIAG, diagView, diagProbe, diagName, TALK, talkView, talkSay, talkEnd, knowOf, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, keepMissing, partsFix, partsFixDo, AWARDS, awardView, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, isLoyal, trustAdd, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, STAR, STARS, starView, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
+    LIVERY, liveryOf, liveryCost, markOpen, setLivery, TALE, TALES, talePick, taleView, taleOf, NIGHT, dutySet, dutyNext, dutySpread, dutyView, planOff, planSpread, planClear, planView, CUP, cupEnter, cupSkip, cupDrill, cupPlay, cupView, HOT, HOTS, hotTake, hotSkip, hotBuy, hotView, spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, vanInfo, vanSpare, vanIdle, whenOpen, bossOptions, bossDo, STARTS, SPRINT, sprintView, debtLimit, BENCH, benchLots, benchBlock, benchBuy, benchView, benchProbe, benchSwap, benchOut, DIAG, diagView, diagProbe, diagName, TALK, talkView, talkSay, talkEnd, knowOf, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, keepMissing, partsFix, partsFixDo, AWARDS, awardView, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, isLoyal, trustAdd, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, STAR, STARS, starView, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
   };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Game = api;
