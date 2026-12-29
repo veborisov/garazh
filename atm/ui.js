@@ -676,15 +676,18 @@ ${chart}
           <div class="acts">${ok || fine ? btn('close', 'Готово', '', '', false, 'main') : ''}${btn('go', 'Весь склад', 'store', '', false, 'lnk')}</div>`;
       }
       if (!now) return `<h2 class="good">${ic('check')} Решено</h2>${face}<p>${esc(o.p.text)}</p><div class="acts">${btn('close', 'Готово', '', '', false, 'main')}</div>`;
-      let acts = '', tip = '';
+      let acts = '', tip = '', info = '';
       if (p.k === 'tired' && m) { if (m.course) tip = 'Сейчас мастер на учёбе и не ездит.'; else { tip = m.rest ? 'Сегодня у мастера выходной, к завтра станет легче.' : 'Уставший мастер чаще ошибается. Его заявки на сегодня вернутся в общий список.'; acts = btn('rest', m.rest ? 'Вернуть на смену' : 'Дать выходной сегодня', m.id, '', false, m.rest ? '' : 'main'); } acts += more('staff', 'К мастеру'); }
       else if (p.k === 'sad' && m) { tip = 'С плохим настроем мастер может уйти. Прибавка сразу поднимает настрой.'; acts = btn('raise', 'Прибавить: ' + usd(Math.round(m.salary * 1.1 / 10) * 10) + ' в неделю вместо ' + usd(m.salary), m.id, '', false, 'main') + more('staff', 'К мастеру'); }
       else if (p.k === 'novan' && m) { acts = vanFix(m) + (s.staff.length > 1 ? btn('who', 'Сделать напарником', m.id) : ''); }
       else if (p.k === 'wear' || p.k === 'shop') { const shop = p.k === 'shop'; tip = shop ? '' : 'До обеда фургон в сервисе, вечером он как новый.'; acts = btn('vserv', shop ? 'Отменить сервис' : 'В сервис ' + usd(G.VAN.SERVICE), p.van, '', !shop && s.cash < G.VAN.SERVICE, shop ? '' : 'main') + btn('info', 'Все фургоны', 'vans', '', false, 'lnk'); }
       else if (p.k === 'idle' && m) acts = btn('probauto', 'Раздать заявки', '', '', false, 'main') + btn('who', 'Отправить на осмотр', m.id);
-      else if (p.k === 'cash') { const can = s.loan < 30000; tip = can ? 'Кредит $10 000 стоит $100 в неделю. Другой путь: успеть до пятницы больше оплаченных заявок.' : 'Банк больше не даёт. Выручат оплаченные заявки до пятницы.'; acts = btn('info', 'Куда уходят деньги', 'cash', '', false, 'main') + (can ? btn('loan', 'Взять $10 000') : ''); }
+      else if (p.k === 'cash') { const can = s.loan < 30000, a = G.payAhead(s), r = (i, t, v, c) => `<div class="res">${ic(i, 18)}<span class="grow">${t}</span><b class="${c || ''}">${v}</b></div>`;
+        info = `<div class="payahead">${r('cal', a.days ? 'Уйдёт в пятницу' : 'Уйдёт сегодня вечером', '−' + usd(a.costs), 'bad')}${r('money', 'В кассе', usd(a.have), a.have < 0 ? 'bad' : '')}${a.contracts ? r('ticket', 'Контракты', '+' + usd(a.contracts), 'good') : ''}${r('check', a.n ? 'По плану, заявок: ' + a.n : 'По плану пока ничего', a.n ? 'около +' + usd(a.plan) : '$0', a.n ? 'good' : 'dim')}${r(a.left < 0 ? 'warn' : 'check', a.left < 0 ? 'Не хватит' : 'Останется около', usd(Math.abs(a.left)), a.left < 0 ? 'bad' : 'good')}</div>`;
+        tip = (a.free ? 'Без мастера заявок: ' + a.free + ', за них дают ' + usd(a.freePay) + '. ' : '') + (a.left >= 0 ? 'Кредит не нужен, если всё пойдёт по плану.' : can ? 'Кредит $10 000 стоит $100 в неделю.' : 'Банк больше не даёт, выручат только оплаченные заявки.');
+        acts = (a.free ? btn('probauto', 'Раздать заявки', '', '', false, 'main') : '') + (can && a.left < 0 ? btn('loan', 'Взять $10 000', '', '', false, a.free ? '' : 'main') : '') + btn('info', 'Все расходы', 'cash'); }
       else acts = btn('go', { tickets: 'К заявкам', staff: 'К мастеру', store: 'На склад' }[p.tab] || 'В раздел «Фирма»', p.tab, p.tech ? 'p' + p.tech : p.zone ? 'z' + p.zone : '');
-      return `<h2 class="${p.bad ? 'bad' : 'acc'}">${ic(p.ic)} ${p.bad ? 'Проблема' : 'Стоит заметить'}</h2>${face}<p>${esc(p.text)}</p>${tip ? `<p class="dim">${tip}</p>` : ''}<div class="acts">${acts}</div>`;
+      return `<h2 class="${p.bad ? 'bad' : 'acc'}">${ic(p.ic)} ${p.bad ? 'Проблема' : 'Стоит заметить'}</h2>${face}<p>${esc(p.text)}</p>${info}${tip ? `<p class="dim">${tip}</p>` : ''}<div class="acts">${acts}</div>`;
     },
     summary(o) {
       const r = s.report, techName = id => { const p = s.staff.find(x => x.id === id); return p ? p : null; };
@@ -1127,6 +1130,7 @@ ${chart}
           ${c.upgrades ? row('lab', 'Улучшения', '−' + usd(c.upgrades)) : ''}${c.interest ? row('loan', 'Проценты по кредиту ' + usd(c.loan), '−' + usd(c.interest)) : ''}
           ${c.contracts ? row('ticket', 'Контракты платят', '+' + usd(c.contracts), 'good') : ''}
           ${row(c.enough ? 'check' : 'warn', c.enough ? 'После выплат останется' : 'Не хватает: после выплат будет', usd(c.after), c.enough ? 'good' : 'bad')}
+          ${(a => a.n ? row('clock', 'До пятницы по плану успеют заявок: ' + a.n, 'около +' + usd(a.plan), 'good') : '')(G.payAhead(s))}
           <p class="dim">Ещё деньги уходят на детали, бензин и штрафы по контрактам (${usd(c.fine)} за просрочку). Цель — ${usd(c.winCash)} без учёта долга, сейчас ${usd(c.worth)}.</p>
           <div class="acts">${btn('loan', 'Кредит +$10 000', '', '', s.loan >= 30000)}${s.loan ? btn('repay', 'Вернуть $10 000', '', '', s.cash < 10000) : ''}${btn('go', 'Раздел «Фирма»', 'firm', 'smoney')}</div>`;
       }

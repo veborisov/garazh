@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.86';
+  const VERSION = '0.87';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -2647,8 +2647,10 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
   function problems(s) {
     const out = [];
     const add = (k, ic, text, tab, bad, extra) => out.push(Object.assign({ k, ic, text, tab, bad }, extra));
-    const costs = weeklyCosts(s);
-    if (s.cash < costs) add('cash', 'money', 'Денег меньше, чем уйдёт в пятницу ($' + costs + ')', 'firm', true);
+    if (cashInfo(s).after < 0) {
+      const a = payAhead(s);
+      add('cash', 'money', a.left < 0 ? 'К пятнице не хватит $' + sp(Math.round(-a.left)) : 'К пятнице хватит, если успеть по плану', 'firm', a.left < 0);
+    }
     for (const z in ZONES) {
       const list = s.tickets.filter(t => t.zone === z);
       if (!list.length) continue;
@@ -2701,6 +2703,17 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
       contracts: income, after: s.cash + income - costs, enough: s.cash + income >= costs, loan: s.loan, fine: RULES.FINE,
       winCash: RULES.WIN_CASH, worth: s.cash - s.loan,
     };
+  }
+  // Хватит ли к пятнице: выплаты против кассы, контрактов и заявок, которые по плану успеют (с поправкой на шанс).
+  function payAhead(s) {
+    const c = cashInfo(s), F = forecast(s), out = { days: c.daysToPay, costs: c.costs, have: s.cash, contracts: c.contracts, lack: Math.max(0, -c.after), n: 0, plan: 0, free: 0, freePay: 0 };
+    let sum = 0;
+    for (const t of s.tickets) {
+      const p = s.staff.find(x => x.queue.includes(t.id)), f = F[t.id];
+      if (!p) { out.free++; out.freePay += t.pay; } else if (f && !f.late && f.d != null && f.d <= c.daysToPay) { out.n++; sum += t.pay * chance(p, t); }
+    }
+    out.plan = Math.round(sum / 10) * 10; out.left = c.after + out.plan;
+    return out;
   }
   // У кого взять стоящий фургон: дольше всех не понадобится, не в сервисе, меньше изношен.
   function vanSpare(s) {
@@ -3445,7 +3458,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, LEAD, clientOn, liveClients, leadView, leadTake, leadDecline, ZONES, COURSES, OFFICES, UPGRADES, COMFORT, comfortBuy, comfortView, courseCost, CONTRACTS, VAN_PRICE,
     newGame, nextDay, bookView, assign, forecast, queueFirst, queueByDue, autoAssign, whyLeft, rescue, rescueBack, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partNeed, unbuy, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
-    LIVERY, liveryOf, liveryCost, markOpen, setLivery, TALE, TALES, talePick, taleView, taleOf, NIGHT, dutySet, dutyNext, dutySpread, dutyView, planOff, planSpread, planClear, planView, CUP, cupEnter, cupSkip, cupDrill, cupPlay, cupView, HOT, HOTS, hotTake, hotSkip, hotBuy, hotView, spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, vanInfo, vanSpare, vanIdle, whenOpen, bossOptions, bossDo, STARTS, SPRINT, sprintView, debtLimit, BENCH, benchLots, benchBlock, benchBuy, benchView, benchProbe, benchSwap, benchOut, DIAG, diagView, diagProbe, diagName, TALK, talkView, talkSay, talkEnd, knowOf, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, keepMissing, partsFix, partsFixDo, AWARDS, awardView, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, isLoyal, trustAdd, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, STAR, STARS, starView, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
+    LIVERY, liveryOf, liveryCost, markOpen, setLivery, TALE, TALES, talePick, taleView, taleOf, NIGHT, dutySet, dutyNext, dutySpread, dutyView, planOff, planSpread, planClear, planView, CUP, cupEnter, cupSkip, cupDrill, cupPlay, cupView, HOT, HOTS, hotTake, hotSkip, hotBuy, hotView, spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, payAhead, vanInfo, vanSpare, vanIdle, whenOpen, bossOptions, bossDo, STARTS, SPRINT, sprintView, debtLimit, BENCH, benchLots, benchBlock, benchBuy, benchView, benchProbe, benchSwap, benchOut, DIAG, diagView, diagProbe, diagName, TALK, talkView, talkSay, talkEnd, knowOf, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, keepMissing, partsFix, partsFixDo, AWARDS, awardView, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, isLoyal, trustAdd, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, STAR, STARS, starView, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
   };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Game = api;
