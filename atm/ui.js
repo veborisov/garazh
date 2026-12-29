@@ -279,6 +279,9 @@
   const f1 = v => String(Math.round(v * 10) / 10).replace('.', ',');
   // Загрузка: часы на всю очередь переводим в дни, чтобы «20 ч» не читалось как один день.
   const loadText = p => { const h = G.queuedHours(s, p); return h <= G.DAY_HOURS ? 'сегодня работы на ' + f1(h) + ' ч из ' + G.DAY_HOURS : 'работы на ' + f1(h / G.DAY_HOURS) + ' дня'; };
+  // Мастеру нужен фургон: взять стоящий, выдать свободный или купить.
+  const vanFix = m => { const free = G.freeVans(s) > 0, d = !free && !G.vanIdle(m) && G.vanSpare(s)[0]; return (d ? takeVan(m, d) : '') + (free ? btn('givevan', 'Выдать свободный фургон', m.id, '', false, 'main') : d && s.cash < G.VAN_PRICE ? '' : btn('van', 'Купить фургон ' + usd(G.VAN_PRICE), '', '', s.cash < G.VAN_PRICE, d ? '' : 'main')); };
+  const noVan = p => G.techState(s, p).st === 'novan';
   function stateLine(p) {
     const st = G.techState(s, p);
     if (st.st === 'course') { const c = G.COURSES.find(x => x.id === p.course.id); return `${ic('course', 18)}учится: ${c.name}, ещё ${p.course.left} дн.`; }
@@ -366,6 +369,7 @@
     // На виду — навыки, план и выходной; остальное под кнопкой. Включённое (осмотр, пара) и больной фургон не прячем.
     const van = G.vanOf(s, p), wear = van ? Math.round(van.wear) : 0, vanBad = !p.van && !p.with || van && wear >= G.VAN.WARN && !van.shop, all = !!moreOpen[p.id], pair = p.with || s.staff.some(x => x.with === p.id);
     const vanBtn = btn('info', ic('van', 18) + (!p.van ? 'Без фургона' : van && van.shop ? 'Фургон в сервисе' : van ? 'Фургон: износ ' + wear + '%' : 'Фургон есть'), 'vans', '', false, vanBad ? 'badb' : '');
+    if (noVan(p)) body += `<div class="acts vanfix">${vanFix(p)}</div>`;
     body += `${all || p.pm ? pmHTML(p) : ''}${all || pair ? mateHTML(p) : ''}<div class="acts">${btn('rest', p.rest ? 'Отменить выходной' : 'Дать выходной', p.id, '', !!p.course)}${vanBad && !all ? vanBtn : ''}<button data-act="pmore" data-id="${p.id}" aria-expanded="${all}">${all ? 'Свернуть' : 'Ещё…'}</button></div>
       ${all ? `<div class="acts"><select data-train="${p.id}"${p.course ? ' disabled' : ''}><option value="">Отправить на курс…</option>${G.COURSES.filter(c => !(c.cert && p.cert)).map(c => `<option value="${c.id}">${c.name} — ${usd(G.courseCost(s, c))}, ${c.days} дн.</option>`).join('')}</select></div><div class="acts">${vanBtn}${btn('raise', 'Зарплата +10%', p.id)}${s.branch ? btn('bmove', p.at ? 'Вернуть в Кливленд' : 'Перевести в Акрон', p.id) : ''}${btn('fire', 'Уволить', p.id)}</div>` : ''}</div>`;
     return body;
@@ -617,7 +621,7 @@ ${chart}
     who(o) {
       const p = s.staff.find(x => x.id === o.id);
       if (!p) return '<p class="dim">Этот человек у вас больше не работает.</p>';
-      return `<div class="row top">${X.portrait(p, 64)}<div class="grow"><h2>${esc(p.name)}</h2><div class="line">${stateLine(p)}</div>${p.late && !p.rest ? `<div class="line acc">${ic('moon', 18)}после ночного вызова выйдет на ${p.late} ч позже</div>` : ''}</div></div>${traitLine(p)}${knowLine(p)}${perkLine(p)}${medalLine(p)}${taleLine(p)}${s.tale && s.tale.pid === p.id ? `<div class="acts">${btn('tale', 'Поговорить', '', '', false, 'main')}</div>` : ''}
+      return `<div class="row top">${X.portrait(p, 64)}<div class="grow"><h2>${esc(p.name)}</h2><div class="line">${stateLine(p)}</div>${p.late && !p.rest ? `<div class="line acc">${ic('moon', 18)}после ночного вызова выйдет на ${p.late} ч позже</div>` : ''}</div></div>${traitLine(p)}${knowLine(p)}${perkLine(p)}${medalLine(p)}${taleLine(p)}${s.tale && s.tale.pid === p.id ? `<div class="acts">${btn('tale', 'Поговорить', '', '', false, 'main')}</div>` : ''}${noVan(p) ? `<div class="acts vanfix">${vanFix(p)}</div>` : ''}
         ${Object.entries(G.SKILLS).map(([k, n]) => `<div class="skill">${ic(k, 18)}<span>${n}</span>${bar(p[k])}<b>${Math.round(p[k])}</b></div>`).join('')}
         <div class="skill">${ic('heart', 18)}<span>Настрой</span>${bar(p.morale, p.morale < 40 ? 'var(--bad)' : 'var(--good)')}<b>${Math.round(p.morale)}</b></div>
         <div class="skill">${ic('zz', 18)}<span>Усталость</span>${bar(p.fatigue, p.fatigue >= 70 ? 'var(--bad)' : 'var(--acc)')}<b>${Math.round(p.fatigue)}</b></div>
@@ -675,7 +679,7 @@ ${chart}
       let acts = '', tip = '';
       if (p.k === 'tired' && m) { if (m.course) tip = 'Сейчас мастер на учёбе и не ездит.'; else { tip = m.rest ? 'Сегодня у мастера выходной, к завтра станет легче.' : 'Уставший мастер чаще ошибается. Его заявки на сегодня вернутся в общий список.'; acts = btn('rest', m.rest ? 'Вернуть на смену' : 'Дать выходной сегодня', m.id, '', false, m.rest ? '' : 'main'); } acts += more('staff', 'К мастеру'); }
       else if (p.k === 'sad' && m) { tip = 'С плохим настроем мастер может уйти. Прибавка сразу поднимает настрой.'; acts = btn('raise', 'Прибавить: ' + usd(Math.round(m.salary * 1.1 / 10) * 10) + ' в неделю вместо ' + usd(m.salary), m.id, '', false, 'main') + more('staff', 'К мастеру'); }
-      else if (p.k === 'novan' && m) { const free = G.freeVans(s) > 0, d = !free && !G.vanIdle(m) && G.vanSpare(s)[0]; acts = (d ? takeVan(m, d) : '') + (free ? btn('givevan', 'Выдать свободный фургон', m.id, '', false, 'main') : btn('van', 'Купить фургон ' + usd(G.VAN_PRICE), '', '', s.cash < G.VAN_PRICE, d ? '' : 'main')) + (s.staff.length > 1 ? btn('who', 'Сделать напарником', m.id) : ''); }
+      else if (p.k === 'novan' && m) { acts = vanFix(m) + (s.staff.length > 1 ? btn('who', 'Сделать напарником', m.id) : ''); }
       else if (p.k === 'wear' || p.k === 'shop') { const shop = p.k === 'shop'; tip = shop ? '' : 'До обеда фургон в сервисе, вечером он как новый.'; acts = btn('vserv', shop ? 'Отменить сервис' : 'В сервис ' + usd(G.VAN.SERVICE), p.van, '', !shop && s.cash < G.VAN.SERVICE, shop ? '' : 'main') + btn('info', 'Все фургоны', 'vans', '', false, 'lnk'); }
       else if (p.k === 'idle' && m) acts = btn('probauto', 'Раздать заявки', '', '', false, 'main') + btn('who', 'Отправить на осмотр', m.id);
       else if (p.k === 'cash') { const can = s.loan < 30000; tip = can ? 'Кредит $10 000 стоит $100 в неделю. Другой путь: успеть до пятницы больше оплаченных заявок.' : 'Банк больше не даёт. Выручат оплаченные заявки до пятницы.'; acts = btn('info', 'Куда уходят деньги', 'cash', '', false, 'main') + (can ? btn('loan', 'Взять $10 000') : ''); }
