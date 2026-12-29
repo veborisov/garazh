@@ -524,7 +524,7 @@
         const on = s.contracts.includes(c.id), why = G.contractBlock(s, c), ci = G.contractInfo(s, c), f1 = v => String(v).replace('.', ',');
         if (!on && why) { shut.push(`<div class="res">${ic(cic[c.id], 18)}<span class="grow">${c.name}<br><span class="dim small">${usd(c.weekly)} в неделю</span></span><span class="acc small right">${why}</span></div>`); return ''; }
         if (!on) canSign++;
-        return `<div class="card"><div class="row top">${ic(cic[c.id], 36)}<div class="grow"><h3>${c.name}</h3><div class="dim">Около ${ci.calls} вызовов в неделю сверх обычных; за сам вызов платят ${ci.share}% цены. Просрочка: штраф ${usd(ci.fine)} и репутация −${f1(ci.rep)}.</div></div><b class="good pay">${usd(c.weekly)}<br><span class="dim">в неделю</span></b></div>
+        return `<div class="card"><div class="row top">${ic(cic[c.id], 36)}<div class="grow"><h3>${c.name}</h3></div><b class="good pay">${usd(c.weekly)}<br><span class="dim">в неделю</span></b></div><p class="dim cterms">Около ${ci.calls} вызовов в неделю сверх обычных; за сам вызов платят ${ci.share}% цены. Просрочка: штраф ${usd(ci.fine)} и репутация −${f1(ci.rep)}.</p>
           ${!on && !why && ci.tight ? `<div class="line acc ctight">${ic('warn', 18)}С ним выйдет около ${f1(ci.perDay)} заявок в день, а ${ci.crew === 1 ? 'ваш один выездной мастер закрывает' : 'ваши выездные мастера (' + ci.crew + ') закрывают'} примерно ${ci.can}. Сначала наймите людей, иначе штрафы съедят доход.</div>` : ''}
           <div class="acts">${on ? `<span class="good">${ic('check', 18)}Подписан</span>` : btn('sign', 'Подписать', c.id)}</div></div>`;
       }).join('');
@@ -537,10 +537,25 @@
       // Цель игры: две шкалы и срок при нынешнем темпе (среднее за последние недели, не больше четырёх).
       const worth = Math.round(s.cash - s.loan), WC = G.RULES.WIN_CASH, WR = G.RULES.WIN_REP, H = s.history, back = Math.min(4, H.length - 1);
       const pace = back > 0 ? (H[H.length - 1] - H[H.length - 1 - back]) / back : 0, weeks = worth >= WC ? 0 : pace > 50 ? Math.ceil((WC - worth) / pace) : null;
+      // Что ускорит: не больше трёх дел, каждое ведёт туда, где его делают. Только когда темпа не хватает.
+      const steps = [];
+      if (!s.won && back >= 1 && weeks !== 0 && (weeks == null || weeks > 12)) {
+        const hands = G.morning(s).find(x => x.k === 'hands'), W = lw || {}, [lk, ln] = Object.entries(W.lw || {}).sort((a, b) => b[1] - a[1])[0] || [];
+        const deal = G.CONTRACTS.filter(c => !s.contracts.includes(c.id) && !G.contractBlock(s, c) && !G.contractInfo(s, c).tight).sort((a, b) => b.weekly - a.weekly)[0];
+        if (hands) steps.push(['person', hands.tab === 'firm' ? 'Мест в офисе нет, а людей не хватает: нужен офис побольше' : 'Наймите мастера: заявки срываются, потому что ехать некому', hands.tab, hands.tab === 'firm' ? 'sbase' : '']);
+        if (deal) steps.push(['ticket', 'Подпишите контракт «' + deal.name + '»: ' + usd(deal.weekly) + ' каждую неделю', 'firm', 'sdeals']);
+        if (ln > 1 && LATE_TIP[lk] && !(hands && (lk === 'none' || lk === 'time'))) steps.push(['fire', 'Просрочки за неделю: ' + ln + ', ' + LATE_TIP[lk][0] + '. ' + LATE_TIP[lk][1], lk === 'part' ? 'store' : lk === 'off' ? 'staff' : 'tickets', '']);
+        if (!s.desk && !G.deskView(s).block && s.cash >= G.DESK.cost) steps.push(['pc', 'Откройте «' + G.DESK.name + '»: новые заявки от тех же клиентов', 'firm', 'sgrow']);
+        if (W.by && W.by.buy > W.costs / 2) steps.push(['info', 'Больше половины расходов недели — покупки и найм. Они разовые, дальше пойдёт быстрее', '', '']);
+        const nx = G.repInfo(s).nextContract;
+        if (!steps.length && nx && nx.need) steps.push(['rep', 'Поднимите репутацию до ' + nx.rep + ': откроется контракт «' + nx.name + '», ' + usd(nx.weekly) + ' в неделю', 'tickets', '']);
+        if (!steps.length) steps.push(['ticket', 'Берите больше заявок в день: раздавайте всё утром и ставьте рядом те, что по пути', 'tickets', '']);
+      }
+      const stepsHTML = steps.length ? `<div class="goalsteps"><b class="small">Что ускорит</b>${steps.slice(0, 3).map(([i, t, tb, x]) => tb ? `<button class="mline" data-act="go" data-id="${tb}" data-x="${x}">${ic(i, 18)}<span class="grow">${esc(t)}</span><span class="dim">›</span></button>` : `<div class="res">${ic(i, 18)}<span class="grow dim">${esc(t)}</span></div>`).join('')}</div>` : '';
       const goalCard = `<div class="card wincard"><div class="row">${ic('medal', 36)}<div class="grow"><b>Цель игры: главная фирма Огайо</b><div class="dim">${s.won ? '<span class="good">Достигнута. Играть можно дальше.</span>' : 'Накопить ' + usd(WC) + ' без учёта долга и держать репутацию от ' + WR + '.'}</div></div></div>
           <div class="grow2"><div class="line">${ic('money', 18)}<span class="grow">Деньги</span><b class="${worth >= WC ? 'good' : worth < 0 ? 'bad' : ''}">${usd(worth)}</b><span class="dim">&nbsp;из ${usd(WC)}</span></div>${bar(Math.max(0, Math.min(100, worth / WC * 100)), worth >= WC ? '' : 'var(--acc)')}
           <div class="line">${ic('rep', 18)}<span class="grow">Репутация</span><b class="${s.rep >= WR ? 'good' : ''}">${Math.round(s.rep)}</b><span class="dim">&nbsp;из ${WR}</span></div>${bar(Math.min(100, s.rep / WR * 100), s.rep >= WR ? '' : 'var(--acc)')}</div>
-          ${s.won ? '' : `<div class="dim small">${back < 1 ? 'Темп станет виден после второй пятницы.' : weeks === 0 ? 'Денег хватает — дело за репутацией.' : weeks == null ? 'За последние недели денег не прибавилось: при таком темпе до цели не дойти.' : 'При темпе последних недель (' + signed(Math.round(pace)) + ' в неделю) денег хватит через ' + weeks + ' нед.'}</div>`}</div>`;
+          ${s.won ? '' : `<div class="dim small">${back < 1 ? 'Темп станет виден после второй пятницы.' : weeks === 0 ? 'Денег хватает — дело за репутацией.' : weeks == null ? 'За последние недели денег не прибавилось.' : 'При темпе последних недель (' + signed(Math.round(pace)) + ' в неделю) денег хватит через ' + weeks + ' нед.'}</div>`}${stepsHTML}</div>`;
       const chart = s.history.length ? `<div class="dim small chartcap">Деньги по пятницам${s.history.length > 1 ? ': от ' + usd(Math.min(...s.history)) + ' до ' + usd(Math.max(...s.history)) : ''}</div><div class="chart">${s.history.map(v => `<div title="${usd(v)}" style="height:${Math.max(3, Math.abs(v) / max * 100)}%;background:var(--${v < 0 ? 'bad' : 'good'})"></div>`).join('')}</div>` : '';
       // Разделы: в строке видно главное, подробности — по касанию. Что открыто, помнит firmOpen.
       const sec = (id, icon, name, note, hot, body) => `<div class="fsec${firmOpen[id] ? ' on' : ''}" id="s${id}"><button class="fhead" data-act="fsec" data-id="${id}" aria-expanded="${!!firmOpen[id]}">${ic(icon)}<span class="grow"><b>${name}</b><br><span class="small ${hot || 'dim'}">${note}</span></span></button>${firmOpen[id] ? `<div class="fbody">${body}</div>` : ''}</div>`;
