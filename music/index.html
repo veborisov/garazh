@@ -29,7 +29,7 @@ input[type=text],textarea,select{width:100%;background:#0b0e13;color:var(--t);bo
 #msg{position:fixed;left:0;right:0;bottom:0;background:#1b2330;border-top:1px solid var(--l);padding:10px 14px calc(10px + env(safe-area-inset-bottom));font-size:13px;display:none}
 </style></head><body><main>
 <p id="home" hidden><a href="/">← moyto.ru</a></p>
-<h1>Что послушать дальше <small>v1.4</small></h1>
+<h1>Что послушать дальше <small>v1.5</small></h1>
 <p id="lead"></p><p id="note" hidden></p>
 <nav id="nav"></nav><div id="view"></div></main><div id="msg" role="status"></div>
 <script>
@@ -137,7 +137,7 @@ function baseMeta(name){const i=B?B.map.get(norm(name)):undefined;if(i===undefin
   return{ar:B.areas[ar],y:grp&&y?(ye?y+'–'+ye:'с '+y):'',g:tagsOf(B,i).slice(0,3),grp,b:links,full:!!(ar||y)}}
 
 // Deezer. dzOk: null — ещё проверяю, false — из этой сети недоступен (тогда работают ListenBrainz и iTunes).
-let dzOk=/[?&]nodeezer/.test(location.search)?false:null,down=0;
+const forced=/[?&]nodeezer/.test(location.search);let dzOk=forced?false:null,down=0;
 const api=(path,ms)=>jsonp('https://api.deezer.com/'+path+(path.includes('?')?'&':'?')+'output=jsonp',ms).then(j=>{if(j.error)throw j.error;return j});
 const dzReady=dzOk===false?Promise.resolve():api('infos',7000).catch(()=>api('infos',7000)).then(()=>{dzOk=true},()=>dzOff());
 function dzOff(){dzOk=false;const el=$('note');el.hidden=false;
@@ -429,6 +429,7 @@ async function build(){
   $('run').disabled=true;
   try{
     if(dzOk===null){say('Проверяю связь с каталогами…',0);await dzReady}
+    if(dzOk===false&&!forced){say('Ещё раз пробую достучаться до Deezer…',0);await api('infos',9000).then(()=>{dzOk=true;down=0;$('note').hidden=true},()=>{})}
     if(link){const id=(link.match(/deezer\.[a-z.]+\/.*playlist\/(\d+)/)||[])[1];
       if(!id){say(/deezer/.test(link)?'Нужна полная ссылка вида deezer.com/playlist/123. Короткую откройте в браузере и скопируйте адрес из адресной строки.':'Читаю только плейлисты Deezer. Из Яндекс Музыки, Spotify и других сервисов вставьте список текстом в поле выше.',10000);return}
       const off='Deezer из вашей сети не отвечает, плейлист по ссылке прочитать не могу. Вставьте список текстом в поле выше или включите VPN.';
