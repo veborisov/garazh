@@ -70,7 +70,7 @@ button{border:1px solid var(--line2);border-radius:var(--rb);background:none;col
 .proj .lnk{position:absolute;top:6px;right:6px;display:flex;gap:5px}
 .lnk a{padding:2px 8px;border:1px solid var(--line2);background:var(--chip);border-radius:var(--rb);color:var(--chipa);font-size:13px}
 .lnk a:hover,.lnk a:focus-visible,.ch a:hover,.ch a:focus-visible,button:hover,button:focus-visible{border-color:var(--acc)}
-.ch{display:grid;grid-template-columns:1.75fr 1.1fr 1fr .75fr;gap:var(--g)}
+.ch{display:grid;grid-template-columns:1.75fr 1.05fr 1fr .9fr .75fr;gap:var(--g)}
 .ch div{display:flex;align-items:center;justify-content:center;gap:10px;padding:1vh 8px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);text-align:left}
 .ch img,.ch .ico{flex:none;width:7.5vh;height:7.5vh;border-radius:50%}
 .ch .ico{background:var(--line);font-size:3.7vh;line-height:7.5vh;text-align:center}
@@ -103,7 +103,7 @@ h2 .grp{padding:1px 8px;font-size:13px}
 .proj b{font-size:clamp(13px,min(2vh,3.9vw),20px);padding:0 7px}
 .proj .v{right:4px;bottom:calc(100% + 4px);padding:1px 5px;font-size:11px}
 .proj .lnk{top:4px;right:4px;gap:4px}.lnk a{padding:2px 6px;font-size:11px}
-.ch{gap:5px;grid-template-columns:minmax(0,1.7fr) minmax(0,1.1fr) minmax(0,1fr) minmax(0,.85fr)}
+.ch{gap:5px;grid-template-columns:repeat(3,minmax(0,1fr))}.ch div:last-child{grid-column:span 2}
 .ch div{padding:.5vh 2px;gap:2px}
 .ch img,.ch .ico{width:4vh;height:4vh;line-height:4vh;font-size:2vh}
 .ch b{font-size:clamp(10px,min(1.6vh,2.9vw),17px)}
@@ -270,6 +270,7 @@ html[data-theme=luna] body::before{background-position:right 3vw top 1vh,0 0;bac
 <div><img src="/proj/ch/timosha.jpg" width="80" height="80" alt=""><p><b>Колыбельные и сказки Тимоши</b><a href="https://vkvideo.ru/@skazki_timosha">VK Видео</a><a href="https://rutube.ru/channel/25569206/">Рутуб</a><a href="https://www.youtube.com/@kolybelnye_timosha">YouTube</a><a href="/go/timosha/">Дзен</a></p></div>
 <div><img src="/proj/ch/luna.jpg" width="80" height="80" alt=""><p><b>Колыбельные Луны</b><a href="https://vkvideo.ru/@club244161546">VK Видео</a></p></div>
 <div><img src="/proj/ch/story.jpg" width="80" height="80" alt=""><p><b>Истории для сна</b><a href="https://vkvideo.ru/@istorii_dlya_sna">VK Видео</a></p></div>
+<div><img src="/proj/ch/risov.jpg" width="80" height="80" alt=""><p><b>Рисовалка</b><a href="https://vkvideo.ru/@club244641221">VK Видео</a></p></div>
 <div><span class="ico" aria-hidden="true">🗄️</span><p><b>Архив</b><button popovertarget="arch">Открыть</button></p></div>
 </div>
 <div id="groups" class="pop" popover>
