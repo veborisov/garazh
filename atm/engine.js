@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.89';
+  const VERSION = '0.90';
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -2670,7 +2670,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
     const free = s.tickets.some(t => !t.tech);
     for (const p of s.staff) {
       const st = techState(s, p).st;
-      if (p.fatigue >= 70) add('tired', 'zz', p.name + ': сильная усталость', 'staff', true, { tech: p.id });
+      if (p.fatigue >= 70 && !p.rest && !p.course) add('tired', 'zz', p.name + ': сильная усталость', 'staff', true, { tech: p.id });
       if (p.morale < 40) add('sad', 'heart', p.name + ': плохой настрой', 'staff', true, { tech: p.id });
       if (st === 'novan') add('novan', 'van', p.name + ': нет фургона', 'firm', false, { tech: p.id });
       const v = vanOf(s, p);

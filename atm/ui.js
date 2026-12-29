@@ -670,8 +670,17 @@ ${chart}
       const g = probGroups(G.problems(s)).find(q => q.k === o.k);
       if (!g) return `<h2 class="good">${ic('check')} Решено</h2><div class="acts">${btn('close', 'Готово', '', '', false, 'main')}</div>`;
       const pf = o.k === 'part' ? G.partsFix(s) : null;
+      // Одна кнопка на всех: сервис, выходной, раздача заявок.
+      let all = '';
+      if (o.k === 'wear') {
+        const V = G.vanInfo(s), w = V.fleet.filter(f => f.warn && !f.shop).length, can = Math.min(w, Math.floor(Math.max(0, s.cash) / V.service));
+        all = `<p class="dim">До обеда фургон в сервисе, вечером он как новый. На заявки в этот день ${G.DAY_HOURS - V.hours} ч вместо ${G.DAY_HOURS}.</p><div class="acts">${can ? btn('vservall', 'В сервис ' + (can < w ? can + ' самых изношенных: ' : 'сразу ' + can + ': ') + usd(can * V.service), '', '', false, 'main') : '<span class="bad">На сервис не хватает денег: он стоит ' + usd(V.service) + '</span>'}</div>`;
+      } else if (o.k === 'tired') {
+        const left = s.staff.filter(m => m.fatigue < 70 && !m.rest && !m.course && !m.proj && m.van).length;
+        all = `<p class="dim">Уставший мастер чаще ошибается. Если отпустить всех, их заявки вернутся в общий список, а на смене останется: ${left}.</p><div class="acts">${btn('restall', 'Дать выходной всем: ' + g.n, '', '', false, left ? 'main' : '')}</div>`;
+      } else if (o.k === 'idle') all = `<div class="acts">${btn('probauto', 'Раздать заявки', '', '', false, 'main')}</div>`;
       return `<h2 class="${g.bad ? 'bad' : 'acc'}">${ic(PROBS[o.k][1])} ${PROBS[o.k][0]}: ${g.n}</h2>${pf && pf.list.length && pf.n ? `<button class="mfix storefix" data-act="partsfix"${pf.can ? '' : ' disabled'}>${ic('box', 18)}<span class="grow">Дозаказать всё: ${pf.n} шт. за ${usd(pf.cost)}<br><span class="dim small">${pf.can ? 'приедут завтра' + (pf.keep ? '; дальше склад сам держит по штуке' : '') : 'не хватает денег'}</span></span></button>` : ''}
-        ${g.list.map(({ p, i }) => `<button class="mline${p.bad ? ' bad' : ''}" data-act="prob" data-id="${i}">${ic(p.ic, 18)}<span class="grow">${esc(p.text.replace(/^Не хватает: /, ''))}</span><span class="dim">›</span></button>`).join('')}`;
+        ${all}${g.list.map(({ p, i }) => `<button class="mline${p.bad ? ' bad' : ''}" data-act="prob" data-id="${i}">${ic(p.ic, 18)}<span class="grow">${esc(p.text.replace(/^Не хватает: /, ''))}</span><span class="dim">›</span></button>`).join('')}`;
     },
     // Окно проблемы: чинится прямо здесь, без похода в другой раздел.
     prob(o) {
@@ -690,7 +699,7 @@ ${chart}
           <div class="minrow"><span class="grow${s.min[p.part] ? '' : ' dim'}">${s.min[p.part] ? 'Склад сам держит не меньше' : 'Держать запас: нет'}</span>${btn('min', '−', p.part, -1, !s.min[p.part])}<b>${s.min[p.part] || 0}</b>${btn('min', '+', p.part, 1, (s.min[p.part] || 0) >= G.RULES_MIN_MAX)}</div>
           <div class="acts">${ok || fine ? btn('close', 'Готово', '', '', false, 'main') : ''}${btn('go', 'Весь склад', 'store', '', false, 'lnk')}</div>`;
       }
-      if (!now) return `<h2 class="good">${ic('check')} Решено</h2>${face}<p>${esc(o.p.text)}</p><div class="acts">${btn('close', 'Готово', '', '', false, 'main')}</div>`;
+      if (!now && !(p.k === 'tired' && m && (m.rest || m.course))) return `<h2 class="good">${ic('check')} Решено</h2>${face}<p>${esc(o.p.text)}</p><div class="acts">${btn('close', 'Готово', '', '', false, 'main')}</div>`;
       let acts = '', tip = '', info = '';
       if (p.k === 'tired' && m) { if (m.course) tip = 'Сейчас мастер на учёбе и не ездит.'; else { tip = m.rest ? 'Сегодня у мастера выходной, к завтра станет легче.' : 'Уставший мастер чаще ошибается. Его заявки на сегодня вернутся в общий список.'; acts = btn('rest', m.rest ? 'Вернуть на смену' : 'Дать выходной сегодня', m.id, '', false, m.rest ? '' : 'main'); } acts += more('staff', 'К мастеру'); }
       else if (p.k === 'sad' && m) { tip = 'С плохим настроем мастер может уйти. Прибавка сразу поднимает настрой.'; acts = btn('raise', 'Прибавить: ' + usd(Math.round(m.salary * 1.1 / 10) * 10) + ' в неделю вместо ' + usd(m.salary), m.id, '', false, 'main') + more('staff', 'К мастеру'); }
@@ -702,7 +711,8 @@ ${chart}
         tip = (a.free ? 'Без мастера заявок: ' + a.free + ', за них дают ' + usd(a.freePay) + '. ' : '') + (a.left >= 0 ? 'Кредит не нужен, если всё пойдёт по плану.' : can ? 'Кредит $10 000 стоит $100 в неделю.' : 'Банк больше не даёт, выручат только оплаченные заявки.');
         acts = (a.free ? btn('probauto', 'Раздать заявки', '', '', false, 'main') : '') + (can && a.left < 0 ? btn('loan', 'Взять $10 000', '', '', false, a.free ? '' : 'main') : '') + btn('info', 'Все расходы', 'cash'); }
       else acts = btn('go', { tickets: 'К заявкам', staff: 'К мастеру', store: 'На склад' }[p.tab] || 'В раздел «Фирма»', p.tab, p.tech ? 'p' + p.tech : p.zone ? 'z' + p.zone : '');
-      return `<h2 class="${p.bad ? 'bad' : 'acc'}">${ic(p.ic)} ${p.bad ? 'Проблема' : 'Стоит заметить'}</h2>${face}<p>${esc(p.text)}</p>${info}${tip ? `<p class="dim">${tip}</p>` : ''}<div class="acts">${acts}</div>`;
+      const off = p.k === 'tired' && m && (m.rest || m.course);   // уже отдыхает — тревоги нет
+      return `<h2 class="${off ? 'good' : p.bad ? 'bad' : 'acc'}">${ic(off ? 'check' : p.ic)} ${off ? (m.rest ? 'Отдыхает' : 'На учёбе') : p.bad ? 'Проблема' : 'Стоит заметить'}</h2>${face}${off ? '' : `<p>${esc(p.text)}</p>`}${info}${tip ? `<p class="dim">${tip}</p>` : ''}<div class="acts">${acts}</div>`;
     },
     summary(o) {
       const r = s.report, techName = id => { const p = s.staff.find(x => x.id === id); return p ? p : null; };
@@ -1487,6 +1497,7 @@ ${chart}
       fire: () => confirm('Уволить мастера? Выплата — недельная зарплата.') ? G.fire(s, n) : null,
       raise: () => G.raise(s, n),
       rest: () => G.rest(s, n),
+      restall: () => { const l = s.staff.filter(p => p.fatigue >= 70 && !p.rest && !p.course); l.forEach(p => G.rest(s, p.id)); toast('Выходной сегодня: ' + l.length, 'good'); return null; },
       ffday: () => { open({ kind: 'summary', modal: true }); },
       min: () => G.setMin(s, id, Number(x)),
       sign: () => G.sign(s, id),
