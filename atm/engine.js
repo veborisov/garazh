@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '1.1';
+  const VERSION = '1.2';
   const verNum = v => { const m = /^(\d{1,3})\.(\d{1,4})$/.exec(v); return m ? m[1] * 10000 + Number(m[2]) : 0; };   // «0.90» → 90, «1.0» → 10000
   const DAY_HOURS = 8;
 
@@ -311,7 +311,7 @@
     const s = {
       v: VERSION, company: company || 'Lake Erie Terminal Service', seed: seed || (Date.now() % 2147483647),
       day: 1, cash: 14000, rep: 20, office: 0, vans: 1, upgrades: {}, contracts: [], loan: 0,
-      parts: { reader: 2, dispenser: 0, printer: 2, screen: 1, pinpad: 1, psu: 0, disk: 0, monitor: 0, input: 0, tablo: 0 }, orders: [], min: {}, calm: {},
+      parts: { reader: 3, dispenser: 0, printer: 3, screen: 3, pinpad: 3, psu: 0, disk: 0, monitor: 0, input: 0, tablo: 0 }, orders: [], min: {}, calm: {},
       staff: [], market: [], tickets: [], log: [], nextId: 0, over: null,
       stats: { done: 0, failed: 0, late: 0, earned: 0 }, week: { income: 0, costs: 0 }, lastWeek: null,
       clients: {}, history: [], event: null, report: null, tut: null, boss: null, leads: 0, later: [], evlog: {}, wx: 'clear', wxNext: { f: 'clear', real: 'clear' },
@@ -1451,6 +1451,11 @@
     const today = Math.max(0, list.length - have), later = Math.max(0, today - coming);
     const hotN = Math.max(0, list.filter(t => t.due <= s.day).length - have), rest = Math.max(0, later - hotN);   // hotN — только курьером, rest — успеют к завтрашнему утру
     return { list, have, coming, today, later, hot: hotN > 0, hotN, rest, costMix: hotN * rushPrice(s, key) + rest * partPrice(s, key), costLater: later * partPrice(s, key), costToday: today * rushPrice(s, key) };
+  }
+  // Перед началом дня: каких деталей не хватает и они не заказаны. rest — успеют обычным заказом, hot — срок сегодня, только курьером.
+  function partShort(s) {
+    const list = partKeys(s).map(k => Object.assign({ part: k }, partNeed(s, k))).filter(x => x.hotN + x.rest > 0), sum = f => list.reduce((a, x) => a + f(x), 0);
+    return list.length ? { list, rest: sum(x => x.rest), hot: sum(x => x.hotN), costRest: sum(x => x.rest * partPrice(s, x.part)), costAll: sum(x => x.costMix) } : null;
   }
   // Отмена только что сделанного заказа: деньги возвращаются целиком. list — [{ part, rush, price }], всё или ничего.
   function unbuy(s, list, day) {
@@ -3459,9 +3464,9 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
   const api = {
     DESK, deskOpen, deskClose, deskView, hallPay, partKeys,
     VERSION, DAY_HOURS, SKILLS, PARTS, FAULTS, CLIENTS, LEAD, clientOn, liveClients, leadView, leadTake, leadDecline, ZONES, COURSES, OFFICES, UPGRADES, COMFORT, comfortBuy, comfortView, courseCost, CONTRACTS, VAN_PRICE,
-    newGame, nextDay, bookView, assign, forecast, queueFirst, queueByDue, autoAssign, whyLeft, rescue, rescueBack, chance, jobHours, queuedHours, hasVan, mobile,
+    newGame, nextDay, bookView, assign, forecast, queueFirst, queueByDue, autoAssign, partFree, whyLeft, rescue, rescueBack, chance, jobHours, queuedHours, hasVan, mobile,
     buyPart, partNeed, unbuy, partPrice, rushPrice, isNear, EVENTS, hire, fire, raise, train, buyVan, moveOffice, upgrade, sign, contractBlock, takeLoan, repayLoan,
-    LIVERY, liveryOf, liveryCost, markOpen, setLivery, TALE, TALES, talePick, taleView, taleOf, NIGHT, dutySet, dutyNext, dutySpread, dutyView, planOff, planSpread, planClear, planView, CUP, cupEnter, cupSkip, cupDrill, cupPlay, cupView, HOT, HOTS, hotTake, hotSkip, hotBuy, hotView, spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, payAhead, vanInfo, vanSpare, vanIdle, whenOpen, bossOptions, bossDo, STARTS, SPRINT, sprintView, debtLimit, BENCH, benchLots, benchBlock, benchBuy, benchView, benchProbe, benchSwap, benchOut, DIAG, diagView, diagProbe, diagName, TALK, talkView, talkSay, talkEnd, knowOf, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, keepMissing, partsFix, partsFixDo, AWARDS, awardView, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, isLoyal, trustAdd, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, STAR, STARS, starView, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
+    LIVERY, liveryOf, liveryCost, markOpen, setLivery, TALE, TALES, talePick, taleView, taleOf, NIGHT, dutySet, dutyNext, dutySpread, dutyView, planOff, planSpread, planClear, planView, CUP, cupEnter, cupSkip, cupDrill, cupPlay, cupView, HOT, HOTS, hotTake, hotSkip, hotBuy, hotView, spawnTicket, rest, choose, RULES, giveVan, fillVans, freeVans, VAN, vanService, vanOf, dayHours, repInfo, cashInfo, payAhead, vanInfo, vanSpare, vanIdle, whenOpen, bossOptions, bossDo, STARTS, SPRINT, sprintView, debtLimit, BENCH, benchLots, benchBlock, benchBuy, benchView, benchProbe, benchSwap, benchOut, DIAG, diagView, diagProbe, diagName, TALK, talkView, talkSay, talkEnd, knowOf, idleWarning, morning, eventView, quietDay, contractInfo, SEASONS, WEATHER, seasonOf, wxInfo, setMin, partShort, runWeek, RULES_MIN_MAX: RULES.MIN_MAX, keepMissing, partsFix, partsFixDo, AWARDS, awardView, GOALS, TRAITS, MODES, setMode, modeView, PROJ, PROJECTS, projView, projTake, projDecline, projToggle, projSpeed, partWarning, rushMissing, traitOf, TRUST, isLoyal, trustAdd, clientList, clientOf, goalView, goalPick, PAIR, pairSet, pairTargets, pairLearn, pairSync, PM, pmTargets, pmSet, pmView, pmPlace, PERK, PERKS, perkOf, perkReady, perkView, perkPick, perkWaiting, isRemote, ORDERS, setOrder, orderView, dispatch, autoPm, weeklyCosts, techState, problems, migrate, zoneOf, RIVAL, rivalView, rivalDo, STAR, STARS, starView, BRANCH, branchView, branchOpen, branchClose, branchMove, inBranch, milesFor, seats,
   };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Game = api;

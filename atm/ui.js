@@ -420,8 +420,8 @@
 
   // ---------- Карта ----------
   function sceneSize() {
-    const avail = Math.min(document.documentElement.clientWidth - 24, 760);
-    const k = avail >= 640 ? 3 : 2;
+    const big = innerWidth >= 1700 && innerHeight >= 850, avail = Math.min(document.documentElement.clientWidth - 24, big ? 960 : 760);
+    const k = big ? 4 : avail >= 640 ? 3 : 2;   // на большом экране карта крупнее
     return { k, L: X.layout(Math.max(150, Math.min(240, Math.floor(avail / k)))) };
   }
 
@@ -492,11 +492,15 @@
     const cv = G.cupView(s), cupChip = s.over || !cv.st || cv.st === 'done' || (cv.st !== 'offer' && !cv.tech) ? '' : `<button class="chip ${cv.st === 'prep' ? (cv.fatigue >= 50 ? 'warn' : 'ok') : 'boss'}" data-act="cup">${ic('medal', 18)}Чемпионат: ${cv.st === 'offer' ? 'кого отправим?' : cv.st === 'live' ? 'ваш выход' : cv.left === 1 ? 'завтра' : 'через ' + cv.left + ' дн.'}</button>`;
     const tv = !s.over && G.taleView(s), taleChip = tv ? `<button class="chip boss" data-act="tale">${ic('heart', 18)}${esc(tv.name)}: есть разговор</button>` : '';
     const FC = G.forecast(s), late = s.over ? [] : s.tickets.filter(t => (FC[t.id] || {}).late), lateChip = late.length ? `<button class="chip bad" data-act="latelist">${ic('clock', 18)}Не успеть к сроку: ${late.length}</button>` : '';
-    return `<div class="chips">${lateChip}${urgent}${sprintChip}${taleChip}${cupChip}${hotChip}${rivalChip}${leadChip}${projChip}${perkChip}${wxChip}${chips}${bossChip}${goalChip}<button class="chip" data-act="morning">${ic('sun', 18)}Сводка</button></div>
+    // Широкий экран: рядом с картой список заявок, срочные сверху. На телефоне скрыт (CSS).
+    const tl = innerWidth < 1100 ? [] : [...s.tickets].sort((a, b) => !!a.tech - !!b.tech || a.due - b.due || a.id - b.id), tmax = 9;
+    const side = innerWidth < 1100 ? '' : `<div class="mapside"><h3>Заявки: ${tl.length}</h3>${tl.slice(0, tmax).map(t => { const p = s.staff.find(q => q.id === t.tech), lack = !p && t.part && t.left == null && G.partFree(s, t.part) < 1;
+      return `<button class="tkrow" data-act="mark" data-id="${t.id}">${p ? X.portrait(p, 32) : ic(devIcon(t), 32)}<span class="grow"><b>${esc(t.client)}</b><small><span class="${t.due <= s.day ? 'bad' : ''}">${dueText(t)}</span> · ${p ? esc(p.name.split(' ')[0]) : lack ? '<span class="acc">нет детали</span>' : '<span class="acc">без мастера</span>'}</small></span><span class="good nowrap">${usd(t.pay)}</span><span class="dim">›</span></button>`; }).join('') || '<p class="dim">Открытых заявок нет.</p>'}${tl.length > tmax ? btn('go', 'Все заявки: ' + tl.length, 'tickets') : ''}</div>`;
+    return `<div class="mapwrap"><div class="chips">${lateChip}${urgent}${sprintChip}${taleChip}${cupChip}${hotChip}${rivalChip}${leadChip}${projChip}${perkChip}${wxChip}${chips}${bossChip}${goalChip}<button class="chip" data-act="morning">${ic('sun', 18)}Сводка</button></div>
       <div class="scene" style="width:${L.W * k}px;height:${L.H * k}px"><canvas id="scene" width="${L.W}" height="${L.H}"></canvas>
         <span class="lake" style="top:${3 * k}px">озеро Эри</span>${zones}${rooms}
-        <span class="sign" style="top:${L.mapH * k}px;height:${L.roof * k}px">${esc(G.OFFICES[s.office].name)}</span>${who}${marks}${leadMark}</div>
-      ${s.day > 15 ? '' : `<p class="dim center">Метки — заявки: цифра слева — через сколько дней срок. Красная с «!» — сегодня, жёлтая — завтра, зелёная — мастер назначен. Касайтесь меток, людей и комнат.</p>`}`;
+        <span class="sign" style="top:${L.mapH * k}px;height:${L.roof * k}px">${esc(G.OFFICES[s.office].name)}</span>${who}${marks}${leadMark}</div>${side}
+      ${s.day > 15 ? '' : `<p class="dim center hint">Метки — заявки: цифра слева — через сколько дней срок. Красная с «!» — сегодня, жёлтая — завтра, зелёная — мастер назначен. Касайтесь меток, людей и комнат.</p>`}</div>`;
   }
   // Одинаковые тревоги — одной плашкой с числом: раньше каждый район, деталь и мастер шли отдельной.
   const PROBS = { due: ['Срок сегодня', 'fire'], nobody: ['Никто не едет, заявок', 'pin'], part: ['Не хватает деталей', 'box'], tired: ['Сильно устали', 'zz'], sad: ['Плохой настрой', 'heart'], novan: ['Без фургона', 'van'], wear: ['Изношены фургоны', 'van'], shop: ['Фургоны в сервисе', 'van'], idle: ['Без заявок', 'person'], cash: ['Деньги', 'money'] };
@@ -1190,6 +1194,14 @@ ${chart}
         <div class="acts">${btn('rushrun', 'Курьер ' + usd(w.cost) + ' и начать', '', '', poor, 'main')}${btn('go', 'Вернуться к плану', 'tickets')}${btn('partgo', 'Начать всё равно')}</div>${poor ? '<p class="dim">На курьера не хватает денег.</p>' : ''}
         ${w.parts.some(x => !(s.min[x.part] > 0)) ? `<p class="dim small">Чтобы не повторялось: пусть склад сам держит по штуке таких деталей и дозаказывает их каждый вечер.</p><div class="acts">${btn('keepmiss', 'Держать запас')}${btn('go', 'На склад', 'store')}</div>` : `<p class="dim small">Склад держит запас этих деталей и дозакажет вечером. На сегодня — курьер или без детали. ${btn('go', 'На склад', 'store')}</p>`}`;
     },
+    short() {
+      const w = G.partShort(s);
+      if (!w) return `<h2>${ic('check')} Детали заказаны</h2><div class="acts">${btn('partgo', 'Начать день', '', '', false, 'main')}</div>`;
+      return `<h2 class="acc">${ic('box')} Не хватает деталей</h2>
+        <p>Без них заявки останутся стоять. Обычный заказ приедет завтра утром${w.hot ? ', а где срок сегодня, успеет только курьер — он в ' + String(G.RULES.RUSH).replace('.', ',') + ' раза дороже' : ''}.</p>
+        ${w.list.map(x => `<div class="res">${ic(x.part, 18)}<span class="grow"><b>${G.PARTS[x.part].name}: ${x.hotN + x.rest} шт.</b><br><span class="${x.hotN ? 'bad' : 'dim'}">${x.hotN ? 'срок сегодня: ' + x.hotN : 'успеет к сроку'}</span></span></div>`).join('')}
+        <div class="acts">${w.rest ? btn('shortrun', 'Заказать ' + w.rest + ' шт. за ' + usd(w.costRest) + ' и начать', 'rest', '', s.cash < w.costRest, 'main') : ''}${w.hot ? btn('shortrun', (w.rest ? 'Всё, срочное курьером, ' : 'Курьером, ') + usd(w.costAll) + ': раздать и начать', 'all', '', s.cash < w.costAll, w.rest ? '' : 'main') : ''}${btn('partgo', 'Начать без заказа')}${btn('go', 'На склад', 'store')}</div>${s.cash < (w.rest ? w.costRest : w.costAll) ? '<p class="dim">Не хватает денег на заказ.</p>' : ''}`;
+    },
     idle(o) {
       const w = o.w, ppl = w.techs.map(id => s.staff.find(p => p.id === id)).filter(Boolean);
       return `<h2 class="acc">${ic('warn')} Свободные руки</h2>
@@ -1333,7 +1345,7 @@ ${chart}
       return `<h2>${ic('help')} Как тут всё устроено</h2>
         <p>Клиенты присылают заявки, вы решаете, кто из мастеров куда едет, и жмёте «Рабочий день». За готовую работу платят, за просрочки и переделки страдает репутация.</p><div class="setupslot">${setupCard()}</div>
         <div class="res">${ic('rep', 18)}<span class="grow">Репутация выше ${G.RULES.REP_SLOW} растёт всё медленнее, а теряется как раньше: высокое имя держится только на работе без промахов</span></div>
-        <details class="hsec keys"><summary>${ic('info', 18)}<b>Клавиши</b></summary>${[['1–6', 'разделы: карта, заявки, мастера и дальше по порядку'], ['Enter', 'рабочий день, а в открытом окне «Дальше»'], ['A', 'раздать заявки'], ['S', 'утренняя сводка'], ['G', 'график'], ['1–9', 'в разговорах и событиях: выбрать ответ по номеру'], ['Esc', 'закрыть окно']].map(([k, n]) => `<div class="res"><kbd>${k}</kbd><span class="grow">${n}</span></div>`).join('')}</details>
+        <details class="hsec keys"><summary>${ic('info', 18)}<b>Клавиши</b></summary>${[['1–6', 'разделы: карта, заявки, мастера и дальше по порядку'], ['Enter', 'рабочий день, а в открытом окне «Дальше»'], ['1 2 4', 'пока идёт рабочий день: скорость показа'], ['A', 'раздать заявки'], ['S', 'утренняя сводка'], ['G', 'график'], ['1–9', 'в разговорах и событиях: выбрать ответ по номеру'], ['Esc', 'закрыть окно']].map(([k, n]) => `<div class="res"><kbd>${k}</kbd><span class="grow">${n}</span></div>`).join('')}</details>
         <details class="hsec" open><summary>${ic('map', 18)}<b>Экран и шапка</b></summary><div class="res">${ic('map', 18)}<span class="grow">Карта — заявки по районам и база: кто где и чем занят</span></div><div class="res">${ic('money', 18)}<span class="grow">Касание денег, репутации и фургонов в шапке объясняет их с цифрами</span></div><div class="res">${ic('warn', 18)}<span class="grow">Плашки над картой — что требует внимания; касание ведёт к решению</span></div></details>
         <details class="hsec"><summary>${ic('ticket', 18)}<b>Заявки и дорога</b></summary><div class="res">${ic('ticket', 18)}<span class="grow">Мастер едет по заявкам по порядку, в день у него ${G.DAY_HOURS} часов. Под заявкой написано, когда она будет готова. Не успевает к сроку — нажмите «Сделать первой», выберите «Быстро» или другого мастера</span></div><div class="res">${ic('van', 18)}<span class="grow">Заявки одного района отдавайте одному мастеру: вторая и следующие «по пути», дорога втрое короче</span></div><div class="res">${ic('clock', 18)}<span class="grow">У назначенной заявки три режима: «Быстро» — меньше часов, но чаще переделка; «На совесть» — дольше, зато надёжнее, а клиент доволен больше. Есть свободные часы — делайте на совесть</span></div><div class="res">${ic('box', 18)}<span class="grow">Нет детали — закажите прямо в заявке: обычная приедет завтра, курьер везёт сегодня, но дороже</span></div><div class="res">${ic('rain', 18)}<span class="grow">В ливень и снегопад дорога дольше. Прогноз на завтра виден над картой и в утренней сводке — дальние заявки закрывайте заранее</span></div><div class="res">${ic('wrench', 18)}<span class="grow">Фургоны изнашиваются. После 60% фургон может встать на линии — это буксир, ремонт и потерянные часы. Сервис в листе «Фургоны» дешевле; записывайте фургон в день, когда мастер учится или отдыхает</span></div></details>
         <details class="hsec"><summary>${ic('person', 18)}<b>Мастера</b></summary><div class="res">${ic('heart', 18)}<span class="grow">У мастеров есть своя жизнь. ${up(G.whenOpen(G.TALE.FROM))} кто-нибудь зайдёт поговорить: три разговора, в каждом решаете вы. Поможете всерьёз, и мастер останется с фирмой навсегда</span></div><div class="res">${ic('moon', 18)}<span class="grow">${up(G.whenOpen(G.NIGHT.FROM))} можно назначать ночных дежурных: касание дня в шапке, строка «Ночь». Платят больше, но нужны свои детали и мастер потом не высыпается</span></div><div class="res">${ic('lab', 18)}<span class="grow">Верстак (личное дело): купите сломанный аппарат, найдите обрыв замерами, замените узел и мерьте дальше. Продавайте, когда прошёл последний замер</span></div><div class="res">${ic('wrench', 18)}<span class="grow">Поехали с мастером (личное дело) — помогите найти неисправный узел. Мерьте ближе к середине подозрительного участка: каждый замер отсекает лишнее. Верный диагноз поднимает шанс починить вдвое сильнее, чем просто ваше присутствие, и сокращает работу на четверть</span></div><div class="res">${ic('person', 18)}<span class="grow">У мастеров бывает характер: у каждого свой плюс и свой минус. Он написан в карточке — смотрите до найма</span></div><div class="res">${ic('person', 18)}<span class="grow">Новичка можно приставить напарником к опытному (в карточке мастера): едут в одном фургоне, наставник работает быстрее и надёжнее, новичок учится вдвое быстрее, но своих заявок не берёт</span></div><div class="res">${ic('medal', 18)}<span class="grow">Мастер, дотянувший навык до ${G.PERK.AT}, становится специалистом: вы выбираете ему одно из двух умений — навсегда. Зарплата при этом немного вырастет</span></div><div class="res">${ic('check', 18)}<span class="grow">Свободного мастера можно отправить на осмотр к клиенту (в его карточке): небольшая плата и доверие клиента. Осмотр по контракту на неделю убавляет вызовы. К одному клиенту — не чаще раза в ${G.PM.GAP} рабочих дней</span></div></details>
@@ -1377,7 +1389,7 @@ ${chart}
       sheet: 'tickets', back: '.mark', hl: '#sheet select[data-ticket]', done: e => e === 'assign', skip: () => !s.tickets.length || !canGo() || s.tickets.some(t => t.tech) },
     { text: () => 'Для части поломок нужна деталь, а едет она один день. Закажите любую про запас.',
       tab: 'store', hl: '[data-act=buy]', done: e => e === 'buy' || e === 'buy3', skip: () => s.cash < Math.min(...G.partKeys(s).map(k => G.partPrice(s, k))) },
-    { text: () => 'План готов. Жмите «Рабочий день». Показ можно пропустить касанием.',
+    { text: () => 'План готов. Жмите «Рабочий день». Показ дня можно ускорить кнопками 2× и 4×.',
       hl: '#next', done: e => e === 'day', skip: () => !!s.over, sheetOk: 'idle' },
     { text: () => 'Итог дня: что сделано и почему изменились деньги и репутация. Посмотрите и жмите «К утру».',
       sheet: 'summary', hl: '#sheet [data-act=close]', done: (e, id) => e === 'close' && id === 'summary', skip: () => !sheet || sheet.kind !== 'summary' },
@@ -1409,6 +1421,7 @@ ${chart}
     let hl = st.hl, pre = '';
     if (sheet && sheet.kind === 'event') { hl = null; pre = 'Сначала решите, что делать с событием. '; }
     else if (sheet && sheet.kind === 'nopart' && st.sheetOk) { hl = '#sheet [data-act=rushrun]'; pre = 'Мастер назначен на заявку, для которой нет детали. Курьер привезёт её сразу, или начните без неё. '; }
+    else if (sheet && sheet.kind === 'short' && st.sheetOk) { hl = '#sheet [data-act=shortrun]'; pre = 'На часть заявок нет деталей. Закажите их здесь же — приедут завтра. '; }
     else if (sheet && sheet.kind === st.sheetOk) { hl = '#sheet [data-act=autorun]'; pre = 'Игра заметила свободного мастера и посильные заявки. Можно вернуться, а можно раздать и начать. '; }
     else if (sheet && sheet.kind !== st.sheet && !(st.hl && st.hl.indexOf('#sheet') === 0 && $(st.hl))) {
       if (st.sheet || st.tab || (st.hl && st.hl.indexOf('#sheet') < 0)) { hl = sheet.kind === 'summary' ? '#sheet [data-act=close]' : '#sheet .x'; pre = 'Закройте карточку. '; }
@@ -1500,10 +1513,17 @@ ${chart}
   }
 
   // ---------- Рабочий день ----------
+  const SPEEDS = [1, 2, 4];
+  let speed = SPEEDS.find(v => v === Number(LS.get('service-call-speed'))) || 1;
+  function setSpeed(v) {
+    speed = v; LS.set('service-call-speed', String(v));
+    document.querySelectorAll('#day [data-spd]').forEach(b => { const on = b.dataset.spd === String(v); b.classList.toggle('on', on); if (b.dataset.spd !== 'end') b.setAttribute('aria-pressed', on); });
+  }
   function runDay(force) {
     if (anim || !s || s.over) return;
     // Свободные руки при посильных заявках: спросить один раз, а не гнать день молча. Диспетчер раздаёт сам.
     if (!force && G.partWarning(s)) { open({ kind: 'nopart' }); return render(); }
+    if (!force && G.partShort(s)) { open({ kind: 'short' }); return render(); }
     const idle = force !== true && !s.upgrades.dispatcher && G.idleWarning(s);
     if (idle) { open({ kind: 'idle', w: idle }); tutEvent('idle'); return render(); }
     const snap = JSON.parse(JSON.stringify(s));
@@ -1521,25 +1541,27 @@ ${chart}
     const a = X.makeAnim(L, snap, s.report);
     if (calm || !a.vans.length) return done();
     const el = $('#day');
+    const kd = Math.min(k, Math.max(1, (innerHeight - 200) / L.H));   // показ дня целиком на экране вместе с кнопками
     el.innerHTML = `<div class="cap">${ic(G.WEATHER[snap.wx || 'clear'].ic)} ${dayName(snap.day)}${snap.wx && snap.wx !== 'clear' ? ' · ' + G.WEATHER[snap.wx].name : ''}</div>
       <div class="dayclock"><span>${ic('clock', 18)}<b id="dclk">9:00</b></span><span>${ic('money', 18)}<b id="dsum" class="good">+$0</b></span></div>
-      <div class="scene" style="width:${L.W * k}px;height:${L.H * k}px"><canvas width="${L.W}" height="${L.H}"></canvas></div>
-      <div class="dim">Коснитесь, чтобы пропустить</div>`;
+      <div class="scene" style="width:${L.W * kd}px;height:${L.H * kd}px"><canvas width="${L.W}" height="${L.H}"></canvas></div>
+      <div class="spd"><span class="dim">Скорость</span>${SPEEDS.map(v => `<button data-spd="${v}" class="${v === speed ? 'on' : ''}" aria-pressed="${v === speed}">${v}×</button>`).join('')}<button data-spd="end" class="main">К итогу</button></div>`;
     el.style.display = 'flex';
     const ctx = el.querySelector('canvas').getContext('2d'), t0 = performance.now(), dur = 2400 + Math.min(1600, a.vans.length * 400);
     anim = { stop: () => { if (!anim) return; anim = null; el.style.display = 'none'; el.innerHTML = ''; done(); } };
+    let last = t0, ran = 0;   // скорость можно менять на ходу: копим пройденное, а не считаем от начала
     const shown = { clk: '9:00', sum: 0, n: 0 };
     sfx('day');
     const step = now => {
       if (!anim) return;
-      a.u = Math.min(1, (now - t0) / dur);
+      ran += Math.max(0, now - last) * speed; last = Math.max(last, now); a.u = Math.min(1, ran / dur);
       X.drawScene(ctx, L, snap, Math.floor((now - t0) / 250), a);
       const mins = Math.floor(a.u * 16) * 30, clk = (9 + Math.floor(mins / 60)) + ':' + (mins % 60 ? '30' : '00'), sum = a.events.reduce((n, e) => n + (a.u >= e.at ? e.pay : 0), 0);
       if (clk !== shown.clk) { shown.clk = clk; const e = $('#dclk'); if (e) e.textContent = clk; }
       if (sum !== shown.sum) { shown.sum = sum; const e = $('#dsum'); if (e) { e.textContent = '+' + usd(sum); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); } }
       const passed = a.events.filter(e => a.u >= e.at);
       if (passed.length !== shown.n) { shown.n = passed.length; sfx(passed.sort((x, y) => x.at - y.at)[passed.length - 1].bad ? 'miss' : 'coin'); }
-      if (a.u >= 1) return setTimeout(() => anim && anim.stop(), 500);
+      if (a.u >= 1) return setTimeout(() => anim && anim.stop(), 500 / speed);
       requestAnimationFrame(step);
     };
     X.drawScene(ctx, L, snap, 0, a);
@@ -1665,6 +1687,11 @@ ${chart}
     else if (name === 'autoserv') { s.autoServ = !s.autoServ; toast(s.autoServ ? 'Диспетчер следит за износом фургонов' : 'Фургоны в сервис записываете сами', 'good'); }
     else if (name === 'autopm') { s.autoPm = !s.autoPm; if (s.autoPm) { G.dispatch(s); const n = s.staff.filter(p => p.pm).length; toast(n ? 'На осмотр сегодня едут: ' + n : 'Сегодня свободных часов на осмотр нет', 'good'); } else toast('Осмотры назначаете сами'); }
     else if (name === 'mode') { const err = G.setMode(s, n, x); if (err) toast(err); }
+    else if (name === 'shortrun') {
+      const w = G.partShort(s), all = id === 'all';
+      if (w) { if (s.cash < (all ? w.costAll : w.costRest)) { toast('Не хватает денег'); return render(); } for (const x of w.list) { if (all) for (let i = 0; i < x.hotN; i++) G.buyPart(s, x.part, true); for (let i = 0; i < x.rest; i++) G.buyPart(s, x.part); } if (all) G.autoAssign(s); }
+      sheet = null; save(); render(); return runDay('part');
+    }
     else if (name === 'rushrun' || name === 'partgo') { if (name === 'rushrun') { const err = G.rushMissing(s); if (err) { toast(err); return render(); } } sheet = null; save(); render(); return runDay('part'); }
     else if (name === 'buy' || name === 'buy3' || name === 'rush') { if (!buyList([{ part: id, n: name === 'buy3' ? 3 : 1, rush: name === 'rush' }])) name = ''; }
     else if (name === 'needmix') { const N = G.partNeed(s, id); name = buyList([{ part: id, n: N.hotN, rush: true }, { part: id, n: N.rest, rush: false }]) ? 'buy' : ''; }
@@ -1737,7 +1764,7 @@ ${chart}
   }
 
   document.addEventListener('click', e => {
-    if (anim) { anim.stop(); return; }
+    if (anim) { const b = e.target.closest('[data-spd]'); if (b && b.dataset.spd !== 'end') setSpeed(Number(b.dataset.spd)); else if (b || !e.target.closest('.spd')) anim.stop(); return; }
     const b = e.target.closest('button[data-act],rect[data-act]');
     if (b) { sndSet(b.dataset.act === 'tab' ? 'tab' : 'tap'); return act(b.dataset.act, b.dataset.id, b.dataset.x); }
     if (e.target.id === 'sheet' && sheet && !sheet.modal) act('close');
@@ -1761,6 +1788,7 @@ ${chart}
     const c = e.code, at = document.activeElement, enter = c === 'Enter' || c === 'NumpadEnter' || c === 'Space';
     if (at && /^(INPUT|SELECT|TEXTAREA|SUMMARY)$/.test(at.tagName) && c !== 'Escape') return;
     if (!s) return;
+    if (anim && /^(Digit|Numpad)[124]$/.test(c)) { e.preventDefault(); return setSpeed(Number(c.slice(-1))); }
     if (anim) { if (enter || c === 'Escape') { e.preventDefault(); if (!e.repeat) anim.stop(); } return; }
     const press = b => { e.preventDefault(); if (b && !b.disabled && !e.repeat) b.click(); };
     const num = /^(?:Digit|Numpad)([1-9])$/.exec(c);
