@@ -19,6 +19,7 @@
   const dayName = d => WEEKDAYS[(d - 1) % 5] + ', неделя ' + Math.ceil(d / 5);
 
   X.installCSS();
+  let badSave = false;
   let s = load();
   let tab = 'map';
   let sheet = null;      // { kind, ... } — нижняя карточка с подробностями
@@ -61,8 +62,41 @@
     if (v.score > s.sprint.was) { b[v.key] = v.score; LS.set(KEY + '-best', JSON.stringify(b)); }
   }
 
+  // Партия, которую не удалось открыть, не пропадает: копия остаётся под ключом -bad.
   function load() {
-    try { return G.migrate(JSON.parse(localStorage.getItem(slotKey()))); } catch (e) { return null; }
+    const raw = LS.get(slotKey()); if (!raw) return null;
+    let g = null; try { g = G.migrate(JSON.parse(raw)); } catch (e) { /* испорчено */ }
+    if (!g) { badSave = true; LS.set(KEY + '-bad', raw); }
+    return g;
+  }
+  // Партия файлом: перенести на другой телефон или сохранить копию.
+  const FILE = 'atm-save';
+  function saveFile() {
+    const a = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify({ game: FILE, state: s })], { type: 'application/json' }));
+    a.href = url; a.download = 'vyzov-prinyat-den-' + s.day + '.json'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+    toast('Файл партии отдан браузеру, ищите в загрузках', 'good');
+  }
+  // Файл мог прийти от кого угодно: разметку из строк убираем, партию пробуем целиком и только потом берём.
+  function readFile(txt) {
+    const d = JSON.parse(txt, (k, v) => { if (/[<>"]/.test(k)) throw new Error('ключ'); return typeof v === 'string' ? v.replace(/</g, '‹').replace(/>/g, '›').replace(/"/g, '”') : v; });
+    if (!d || d.game !== FILE) return null;
+    const g = G.migrate(d.state); if (!g || g.sprint) return null;
+    G.nextDay(JSON.parse(JSON.stringify(g))); G.problems(g); G.bookView(g); G.starView(g);
+    return g;
+  }
+  function takeFile(txt) {
+    let g = null; try { g = readFile(txt); } catch (e) { /* не партия */ }
+    if (!g) { toast('Это не файл партии, или он испорчен'); return false; }
+    const old = s, oldTab = tab;
+    s = g; sheet = null; tab = 'map';
+    try { for (const t of Object.keys(views)) views[t](); render(); } catch (e) { s = old; tab = oldTab; render(); toast('Партия из файла не открылась, ваша на месте'); return false; }
+    if (old && !old.over && !(old.day <= 5 && prevGame())) LS.set(KEY + '-prev', JSON.stringify(old));
+    foldAll(); if (s.event) open({ kind: 'event', modal: true }); save(); render(); toast('Партия открыта: ' + s.company, 'good'); return true;
+  }
+  function pickFile() {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.style.display = 'none'; document.body.append(i);
+    i.onchange = () => { const f = i.files[0]; i.remove(); if (!f) return; if (f.size > 5e6) return toast('Это не файл партии, или он испорчен'); f.text().then(takeFile, () => toast('Файл не читается')); };
+    i.oncancel = () => i.remove(); i.click();
   }
   const save = () => { try { localStorage.setItem(slotKey(), JSON.stringify(s)); } catch (e) { /* приватный режим */ } };
 
@@ -129,7 +163,7 @@
           + `<div class="dim small">${x.hint}${left > 0 ? ' При темпе последних недель — через ' + left + ' нед.' : ''}</div>`}</div>`;
     }).join('');
     return `<div class="card wincard starcard"><div class="row">${ic('medal', 36)}<div class="grow"><b>Цель игры: главная фирма Огайо</b><div class="dim">${v.got === v.all ? '<span class="good">Все три вершины взяты. Фирма — легенда Огайо!</span>' : s.won ? '<span class="good">Звание ваше.</span> Вершин взято: ' + v.got + ' из ' + v.all + ' — остальные для легенды.' : 'Три дороги к званию, хватит любой одной. Каждая требует своей игры.'}</div></div></div>
-      <div class="line small">${ic('rep', 18)}<span class="grow">${v.repOk ? 'Репутация: держать от ' + v.repNeed : 'Репутация: нужна для любой вершины'}</span><b class="${v.repOk ? 'good' : 'bad'}">${v.rep}</b><span class="dim">&nbsp;из ${v.repNeed}</span></div>${rows}</div>`;
+      <div class="line small">${ic('rep', 18)}<span class="grow">${v.repOk ? 'Репутация: держать от ' + v.repNeed : 'Репутация: нужна для любой вершины'}</span><b class="${v.repOk ? 'good' : 'bad'}">${v.rep}</b><span class="dim">&nbsp;из ${v.repNeed}</span></div>${rows}${finalLevel() ? `<div class="acts">${btn('final', ic('medal', 18) + 'Итоги победы')}</div>` : ''}</div>`;
   };
   const btn = (act, label, id, extra, off, cls) => `<button data-act="${act}" data-id="${id == null ? '' : id}" data-x="${extra || ''}"${cls ? ` class="${cls}"` : ''}${off ? ' disabled' : ''}>${label}</button>`;
   const faultIcon = t => (G.FAULTS.find(f => f.name === t.fault && f.dev === t.dev) || {}).ic || 'wrench';
@@ -823,6 +857,17 @@ ${chart}
         ${shut.length ? `<p class="dim small">Ещё откроются: ${shut.map(m => V.m[m][0].toLowerCase() + ' (' + V.m[m][1] + ')').join(', ')}.</p>` : ''}
         <div class="acts">${btn('paintgo', same ? 'Фургоны уже такие' : 'Покрасить все за ' + usd(c), '', '', same || s.cash < c, 'main')}</div><p class="dim small">Только для красоты: на работу цвет не влияет. Новые фургоны сразу приходят в ваших цветах.</p>`;
     },
+    final() {
+      const all = finalLevel() > 1, v = G.bookView(s), S = G.starView(s), got = Math.max(1, S.got), city = S.list.find(x => x.id === 'city').parts[0].n;
+      const cell = (i, n, t) => `<div>${ic(i, 18)}<b>${n}</b><span class="dim small">${t}</span></div>`, good = v.traits.filter(t => t.good);
+      return `<div class="final">${art('end_win')}<h2 class="good">${all ? 'Легенда Огайо' : 'Главная фирма Огайо'}</h2>
+        <p>${s.start === 'heir' ? 'Начиналось всё с двух мастеров, двух усталых фургонов и дядиного долга.' : 'Начиналось всё с гаража, одного фургона и одного мастера.'} ${all ? 'Теперь «' + esc(s.company) + '» взяла все три вершины: выше в штате никого нет.' : 'Теперь «' + esc(s.company) + '» знает весь штат.'}</p>
+        <div class="fgrid">${cell('cal', v.age, 'недель работы')}${cell('check', v.done.toLocaleString('ru-RU'), 'заявок сделано')}${cell('money', usd(v.earned), 'заработано на заявках')}${cell('rep', Math.round(s.rep), 'репутация')}${cell('heart', city, 'постоянных клиентов')}${cell('medal', Object.keys(s.awards || {}).length + ' из ' + G.AWARDS.length, 'наград')}</div>
+        ${s.staff.length ? `<p class="dim small center">Команда, с которой вы победили</p><div class="fteam">${s.staff.map(p => `<span>${X.portrait(p, 48)}<small>${esc(p.name.split(' ')[0])}</small></span>`).join('')}</div>` : ''}
+        ${good.length ? `<p class="small">${good.map(t => `<span class="nowrap">${ic(t.ic, 18)}${t.name}</span>`).join(' ')}</p>` : ''}
+        <p class="dim">${all ? 'Спасибо за игру! Фирма работает дальше, а новое испытание ждёт в «Вызове недели» и на старте «Наследство».' : S.open && got < S.all ? 'Можно играть дальше: до звания «Легенда Огайо» осталось вершин — ' + (S.all - got) + '.' : 'Можно играть дальше.'}</p>
+        <div class="acts">${btn('close', 'Играть дальше', '', '', false, 'main')}${btn('copybook', 'Скопировать итоги')}</div></div>`;
+    },
     newgame() {
       const w = slot === 'week';
       return `<h2>${ic('firm')} Начать игру с начала?</h2><p>${w ? 'Вызов недели начнётся с первого дня. Набранный счёт этой попытки пропадёт, рекорд останется.' : `Сейчас у вас «${esc(s.company)}»: день ${s.day}, ${usd(s.cash)}, мастеров ${s.staff.length}. Новая фирма начнётся с первого дня.`}</p>
@@ -1285,6 +1330,7 @@ ${chart}
         <details class="hsec"><summary>${ic('person', 18)}<b>Мастера</b></summary><div class="res">${ic('heart', 18)}<span class="grow">У мастеров есть своя жизнь. ${up(G.whenOpen(G.TALE.FROM))} кто-нибудь зайдёт поговорить: три разговора, в каждом решаете вы. Поможете всерьёз, и мастер останется с фирмой навсегда</span></div><div class="res">${ic('moon', 18)}<span class="grow">${up(G.whenOpen(G.NIGHT.FROM))} можно назначать ночных дежурных: касание дня в шапке, строка «Ночь». Платят больше, но нужны свои детали и мастер потом не высыпается</span></div><div class="res">${ic('lab', 18)}<span class="grow">Верстак (личное дело): купите сломанный аппарат, найдите обрыв замерами, замените узел и мерьте дальше. Продавайте, когда прошёл последний замер</span></div><div class="res">${ic('wrench', 18)}<span class="grow">Поехали с мастером (личное дело) — помогите найти неисправный узел. Мерьте ближе к середине подозрительного участка: каждый замер отсекает лишнее. Верный диагноз поднимает шанс починить вдвое сильнее, чем просто ваше присутствие, и сокращает работу на четверть</span></div><div class="res">${ic('person', 18)}<span class="grow">У мастеров бывает характер: у каждого свой плюс и свой минус. Он написан в карточке — смотрите до найма</span></div><div class="res">${ic('person', 18)}<span class="grow">Новичка можно приставить напарником к опытному (в карточке мастера): едут в одном фургоне, наставник работает быстрее и надёжнее, новичок учится вдвое быстрее, но своих заявок не берёт</span></div><div class="res">${ic('medal', 18)}<span class="grow">Мастер, дотянувший навык до ${G.PERK.AT}, становится специалистом: вы выбираете ему одно из двух умений — навсегда. Зарплата при этом немного вырастет</span></div><div class="res">${ic('check', 18)}<span class="grow">Свободного мастера можно отправить на осмотр к клиенту (в его карточке): небольшая плата и доверие клиента. Осмотр по контракту на неделю убавляет вызовы. К одному клиенту — не чаще раза в ${G.PM.GAP} рабочих дней</span></div></details>
         <details class="hsec"><summary>${ic('heart', 18)}<b>Клиенты и город</b></summary><div class="res">${ic('pc', 18)}<span class="grow">${up(G.whenOpen(G.DESK.from))} можно открыть «${G.DESK.name}» (раздел «Фирма»): компьютеры сотрудников и электронная очередь в банках, на почте, в поликлиниках и больнице. Очередь выгодно чинить в день звонка</span></div><div class="res">${ic('person', 18)}<span class="grow">За отсрочку можно поторговаться, а визит и обед с мастером — провести с толком: три реплики из шести. У каждого свой характер, он не меняется и запоминается после первого разговора. А настроение у собеседника каждый день своё: слушайте первые слова</span></div><div class="res">${ic('heart', 18)}<span class="grow">Когда репутация растёт, в город приходят новые клиенты и просят взять их. Это больше заявок каждый день — берите, если команда потянет. Первые 10 дней новый клиент на испытательном сроке: платит больше, ждёт меньше, а просрочку не прощает — уходит совсем</span></div><div class="res">${ic('heart', 18)}<span class="grow">У каждого клиента своё доверие к фирме (раздел «Фирма»). Постоянные платят больше и ждут дольше, обиженные уходят на две недели</span></div><div class="res">${ic('firm', 18)}<span class="grow">Окрепшей фирме по силам вторая база — мастерская в Акроне (раздел «Фирма»). Мастера оттуда ездят по Акрону за минуты, рядом появляются новые клиенты, а мест в фирме становится больше</span></div><div class="res">${ic('rival', 18)}<span class="grow">С пятой недели в районы заглядывает конкурент: неделю переманивает клиентов. Ответьте рекламой или скидкой — или просто не подводите этот район</span></div><div class="res">${ic('wrench', 18)}<span class="grow">Раз в несколько недель клиент предлагает большой заказ: партию техники привозят к вам на стенд. Мастера на заказе по заявкам не ездят, зато и фургон им не нужен. Сдали в срок — крупная оплата и репутация, не успели — половина за сделанное и минус к репутации</span></div><div class="res">${ic('medal', 18)}<span class="grow">С третьей недели раз в месяц выбираете цель из трёх: за выполненную — награда, провал ничего не стоит</span></div></details>
         <details class="hsec"><summary>${ic('dispatcher', 18)}<b>Диспетчер</b></summary><div class="res">${ic('dispatcher', 18)}<span class="grow">Купленному диспетчеру дают приказ: что главное — сроки, деньги, отдых людей или учёба — и занимать ли свободные часы осмотрами. Коснитесь комнаты «Диспетчер» на базе</span></div></details>
+        <details class="hsec"><summary>${ic('box', 18)}<b>Партия и копия</b></summary><p class="small">Партия сохраняется сама в этом браузере. Чтобы перенести её на другой телефон или компьютер, сохраните файл и откройте его там.</p><div class="acts">${slot === 'main' && s ? btn('savefile', 'Сохранить в файл') + btn('loadfile', 'Открыть файл') : '<span class="dim small">Доступно в своей фирме, не в «Вызове недели».</span>'}</div></details>
         <div class="acts">${btn('tutstart', 'Пройти обучение', '', '', false, 'main')}</div>`;
     },
     event() {
@@ -1308,6 +1354,8 @@ ${chart}
     document.body.classList.add('sheeted');
   }
   const open = o => { sheet = Object.assign({ fresh: true }, o); };
+  // Финал: 1 — звание получено, 2 — взяты все вершины. Каждый показывается один раз, после итога дня.
+  const finalLevel = () => { if (!s || !s.won || s.sprint || s.over) return 0; const v = G.starView(s); return v.open && v.got === v.all ? 2 : 1; };
 
   // ---------- Обучение: шаги на настоящих экранах; шаг засчитывается за действие игрока ----------
   const canGo = () => s.staff.some(p => p.van && !p.course && !p.rest);
@@ -1382,7 +1430,7 @@ ${chart}
       <p class="dim">Название фирмы</p><input id="cname" maxlength="40" value="${esc(startName)}">
       <div class="starts">${['normal', 'calm', 'heir'].map(k => `<button class="st${startAs === k ? ' on' : ''}" data-act="startas" data-id="${k}" aria-pressed="${startAs === k}">${ic(G.STARTS[k].ic, 18)}<span><b>${G.STARTS[k].name}</b><br><span class="dim">${G.STARTS[k].text}</span></span></button>`).join('')}</div></details>
       <p class="dim small"><b>Вызов недели.</b> ${G.STARTS.week.text}</p>
-      <p class="dim center">версия ${G.VERSION}</p></div>`;
+      <p class="dim center"><button class="lnk" data-act="loadfile">Открыть партию из файла</button><br>версия ${G.VERSION}</p></div>`;
   }
 
   const BOOKS = [['cash', 'Деньги', 'money'], ['rep', 'Репутация', 'rep'], ['done', 'Заявки', 'check'], ['staff', 'Люди', 'person']];
@@ -1421,7 +1469,7 @@ ${chart}
     renderSheet();
     if (!s) { start(); setTicker(); return; }
     if (s.over && s.tut) s.tut = null;
-    $('.foot').style.display = 'flex';
+    $('.foot').style.display = s.over ? 'none' : 'flex';
     header();
     weekScore();
     const over = s.over === 'time' ? overWeek() : s.over ? overLose() : '';
@@ -1637,8 +1685,11 @@ ${chart}
     }
     else if (name === 'setup') { if (setup) { const p = setup; setup = null; fillSetup(); p.prompt(); } }
     else if (name === 'prevback') { const p = prevGame(); if (p) { if (s && !s.over) LS.set(KEY + '-prev', JSON.stringify(s)); else LS.del(KEY + '-prev'); s = p; sheet = s.event ? { kind: 'event', modal: true, fresh: true } : null; tab = 'map'; toast('С возвращением: ' + s.company, 'good'); } }
-    else if (name === 'close') { const was = sheet; sheet = null; if (was && (was.kind === 'summary' || was.kind === 'ff')) { if (was.kind === 'summary') id = 'summary'; if (s.event) open({ kind: 'event', modal: true }); else if (!s.over) { tab = 'map'; open({ kind: 'morning' }); } } }
+    else if (name === 'close') { const was = sheet; sheet = null; if (was && (was.kind === 'summary' || was.kind === 'ff' || (was.kind === 'final' && was.then))) { if (was.kind === 'summary') id = 'summary'; if (was.kind !== 'final' && finalLevel() > (s.finale || 0)) { s.finale = finalLevel(); open({ kind: 'final', modal: true, then: true }); sndSet('win'); } else if (s.event) open({ kind: 'event', modal: true }); else if (!s.over) { tab = 'map'; open({ kind: 'morning' }); } } }
     else if (name === 'choose') { const err = G.choose(s, n); if (err) toast(err); else { sheet = null; if (!s.over && s.report && s.report.day === s.day - 1) { tab = 'map'; open({ kind: 'morning' }); } } }
+    else if (name === 'final') open({ kind: 'final' });
+    else if (name === 'savefile') saveFile();
+    else if (name === 'loadfile') pickFile();
     else if (name === 'mark') open({ kind: 'tickets', ids: id.split(',').map(Number) });
     else if (name === 'who') open({ kind: 'who', id: n });
     else if (name === 'home') open({ kind: 'home' });
@@ -1735,5 +1786,8 @@ ${chart}
   if (/^https?:/.test(location.protocol) && navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => {});
   X.onart = () => { if (s && !anim) { drawMap(); drawLive(); } };
   if (s && s.event) open({ kind: 'event', modal: true });
-  render();
+  try { render(); } catch (e) {   // сохранение прочиталось, но не рисуется: копию в сторону, игра начинается с заставки
+    LS.set(KEY + '-bad', LS.get(slotKey()) || ''); badSave = true; s = null; sheet = null; render(); console.error(e);
+  }
+  if (badSave) toast('Сохранённая партия не открылась. Её копия осталась в браузере');
 })();

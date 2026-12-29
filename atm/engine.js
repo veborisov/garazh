@@ -2,7 +2,8 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '0.90';
+  const VERSION = '1.0';
+  const verNum = v => { const m = /^(\d{1,3})\.(\d{1,4})$/.exec(v); return m ? m[1] * 10000 + Number(m[2]) : 0; };   // «0.90» → 90, «1.0» → 10000
   const DAY_HOURS = 8;
 
   const SKILLS = { atm: 'Банкоматы', pos: 'POS', net: 'Софт и сеть' };
@@ -3168,7 +3169,7 @@ if (!t && p.pm && pmPlace(p.pm)) return { st: 'pm', zone: pmPlace(p.pm).zone, pl
   function migrate(d) {
     if (!d || typeof d !== 'object' || !Array.isArray(d.staff) || !Array.isArray(d.tickets)) return null;
     if (d.v === VERSION) return d;
-    if (!/^0\.\d+$/.test(d.v) || Number(d.v.slice(2)) > Number(VERSION.slice(2))) return null;
+    if (!verNum(d.v) || verNum(d.v) > verNum(VERSION)) return null;
     const from = d.v;
     for (const t of d.tickets) if (!t.zone) t.zone = zoneOf(t);
     for (const p of d.staff.concat(d.market || [])) if (p.rest == null) p.rest = false;

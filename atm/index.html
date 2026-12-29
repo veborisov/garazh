@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Браузерная игра: своя фирма по ремонту банкоматов в Огайо. Нанимайте мастеров, раздавайте заявки и станьте главной фирмой штата.">
+<link rel="canonical" href="https://moyto.ru/atm/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://moyto.ru/atm/">
+<meta property="og:title" content="Вызов принят — своя фирма по ремонту банкоматов">
+<meta property="og:description" content="Гараж, фургон и один мастер. Вырастите фирму, которую знает весь штат. Бесплатно, в браузере, без регистрации.">
+<meta property="og:image" content="https://moyto.ru/proj/atm.jpg">
 <title>Вызов принят — симулятор сервисной фирмы</title>
 <link rel="icon" href="img/icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -268,6 +275,8 @@
   .tkh { grid-column:1 / -1; display:flex; gap:8px; align-items:center; margin:10px 2px 0; font-size:14px; } .tkh:first-child { margin-top:0; }
   .tkrow { display:flex; gap:10px; align-items:center; width:100%; min-height:54px; padding:7px 12px; text-align:left; font-weight:400; background:var(--panel, #1b232e); } .tkrow .grow { min-width:0; } .tkrow b, .tkrow small { display:block; } .tkrow .grow b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .tkrow small { color:var(--dim); font-size:12px; margin-top:2px; }
   .later { margin:6px 0; } .later .mline:last-child { margin-bottom:10px; }
+  .final .art { margin-bottom:8px; } #sheet .final h2 { font-size:24px; text-align:center; margin:4px 0 8px; display:block; } .fgrid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:10px 0; } .fgrid div { background:#0b0f14; border:1px solid var(--line); border-radius:8px; padding:8px 4px; text-align:center; line-height:1.25; min-width:0; } .fgrid b { display:block; font-size:17px; color:var(--acc); } .fgrid .ic { margin:0; } .fgrid span.small { display:block; font-size:12px; }
+  .fteam { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:6px 0 12px; } .fteam span { display:grid; justify-items:center; gap:2px; font-size:12px; color:var(--dim); }
   .repslow { margin:6px 0 8px; }
   #day .cap { font-size:18px; font-weight:700; color:var(--acc); display:flex; gap:8px; align-items:center; }
   @media (min-width:700px) { #sheet { align-items:center; } #sheet .box { border-radius:16px; border-bottom:1px solid var(--line); } }
@@ -275,6 +284,7 @@
 </style>
 </head>
 <body>
+<noscript><p style="padding:16px">Для игры нужен JavaScript: включите его в настройках браузера.</p></noscript>
 <header></header>
 <main></main>
 <div id="tut"></div>
@@ -285,9 +295,10 @@
   <button id="auto" title="Раздать свободные заявки">Раздать заявки</button>
   <button id="next">Рабочий день ▶</button>
 </div>
-<script src="engine.js?v=0.90"></script>
-<script src="gfx.js?v=0.90"></script>
-<script src="sfx.js?v=0.90"></script>
-<script src="ui.js?v=0.90"></script>
+<script src="engine.js?v=1.0"></script>
+<script src="gfx.js?v=1.0"></script>
+<script src="sfx.js?v=1.0"></script>
+<script src="ui.js?v=1.0"></script>
+<script>window.__game || (document.querySelector('main').innerHTML = '<div class="card"><p>Игра не загрузилась до конца. Проверьте интернет и обновите страницу. Партия на месте.</p><button onclick="location.reload()">Обновить</button></div>');</script>
 </body>
 </html>
