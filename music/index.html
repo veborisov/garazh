@@ -29,7 +29,7 @@ input[type=text],textarea,select{width:100%;background:#0b0e13;color:var(--t);bo
 #msg{position:fixed;left:0;right:0;bottom:0;background:#1b2330;border-top:1px solid var(--l);padding:10px 14px calc(10px + env(safe-area-inset-bottom));font-size:13px;display:none}
 </style></head><body><main>
 <p id="home" hidden><a href="/">← moyto.ru</a></p>
-<h1>Что послушать дальше <small>v1.3</small></h1>
+<h1>Что послушать дальше <small>v1.4</small></h1>
 <p id="lead"></p><p id="note" hidden></p>
 <nav id="nav"></nav><div id="view"></div></main><div id="msg" role="status"></div>
 <script>
@@ -81,7 +81,7 @@ function score(c,rare){const L=listeners(c),two=c.src===3;
   if(L<TINY)v-=(1-L/TINY)*.8; // почти никто не слушал: данных о похожести слишком мало, чтобы им верить
   if(L>BIGL)v-=rare/100*BIGW*Math.log(L/BIGL); // звёзды и так все знают
   return v+TAGW*(c.tg||0)+(two?TWO:0)}
-const BETA=2,GAMMA=1.6,BIAS=.1,L0=300,SOLO=.8,TINY=1000,TAGW=1.2,TWO=.15,DIV=.2,ALPHA=.3,BIGW=.8,BIGL=8e4,FALL=30;
+const BETA=2,GAMMA=1.6,BIAS=.1,L0=300,SOLO=.8,TINY=1000,TAGW=1.6,TWO=.15,DIV=.2,ALPHA=.3,BIGW=.8,BIGL=8e4,FALL=30;
 // marks: {имя: like|no|know}; extra(c) — добавка страницы (замер «тихо-громко»)
 function rankCards(B,cards,rare,marks,extra){
   const by=k=>cards.filter(c=>marks[c.n]===k),liked=by('like'),no=by('no');
