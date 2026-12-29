@@ -70,7 +70,7 @@ button{border:1px solid var(--line2);border-radius:var(--rb);background:none;col
 .proj .lnk{position:absolute;top:6px;right:6px;display:flex;gap:5px}
 .lnk a{padding:2px 8px;border:1px solid var(--line2);background:var(--chip);border-radius:var(--rb);color:var(--chipa);font-size:13px}
 .lnk a:hover,.lnk a:focus-visible,.ch a:hover,.ch a:focus-visible,button:hover,button:focus-visible{border-color:var(--acc)}
-.ch{display:grid;grid-template-columns:1.75fr 1.05fr 1fr .9fr .75fr;gap:var(--g)}
+.ch{display:grid;grid-template-columns:var(--cc);gap:var(--g)}
 .ch div{display:flex;align-items:center;justify-content:center;gap:10px;padding:1vh 8px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);text-align:left}
 .ch img,.ch .ico{flex:none;width:7.5vh;height:7.5vh;border-radius:50%}
 .ch .ico{background:var(--line);font-size:3.7vh;line-height:7.5vh;text-align:center}
@@ -91,7 +91,7 @@ button{border:1px solid var(--line2);border-radius:var(--rb);background:none;col
 @media (max-width:1100px),(max-height:620px){:root{--sh:0px}.proj span{display:none}}
 /* телефон и планшет стоя: блоки друг под другом */
 @media (max-aspect-ratio:1/1){
-:root{--g:6px;--ih:calc(10vh - 23px);--th:clamp(20px,3vh,34px)}
+:root{--g:6px;--ih:calc(8.7vh - 23px - var(--d,0px));--th:clamp(20px,3vh,34px)}
 .games,.svc{--n:2}.wide picture{flex:none;height:var(--ih)}
 main{width:min(96vw,66vh);padding:.5vh 0}
 .groups{display:block}
@@ -103,7 +103,7 @@ h2 .grp{padding:1px 8px;font-size:13px}
 .proj b{font-size:clamp(13px,min(2vh,3.9vw),20px);padding:0 7px}
 .proj .v{right:4px;bottom:calc(100% + 4px);padding:1px 5px;font-size:11px}
 .proj .lnk{top:4px;right:4px;gap:4px}.lnk a{padding:2px 6px;font-size:11px}
-.ch{gap:5px;grid-template-columns:repeat(3,minmax(0,1fr))}.ch div:last-child{grid-column:span 2}
+.ch{gap:5px;grid-template-columns:repeat(3,minmax(0,1fr))}.ch .big{grid-column:span 2}
 .ch div{padding:.5vh 2px;gap:2px}
 .ch img,.ch .ico{width:4vh;height:4vh;line-height:4vh;font-size:2vh}
 .ch b{font-size:clamp(10px,min(1.6vh,2.9vw),17px)}
@@ -112,7 +112,7 @@ h2 .grp{padding:1px 8px;font-size:13px}
 @media (min-width:600px) and (max-aspect-ratio:1/1){.lnk a{padding:2px 8px;font-size:13px}}
 /* телефон лёжа: по четыре в ряд */
 @media (max-height:500px) and (min-aspect-ratio:1/1){
-:root{--n:4;--g:5px;--ih:calc(50vh - 98px);--th:20px}
+:root{--n:4;--g:5px;--ih:calc(50vh - 98px - var(--d,0px));--th:20px}
 .games,.svc{--n:5}.proj .wide{grid-column:auto}.wide picture{flex:none;height:var(--ih)}
 main{width:96vw;padding:0}
 .hero,.top p{display:none}.top .leg{font-size:12px}
@@ -137,8 +137,32 @@ h1{font-size:17px}h2{font-size:14px;margin:.6vh 0}h2 .grp{padding:0 7px;font-siz
 .proj img[src*="/ds.jpg"]{object-position:50% 80%}
 .proj img[src*="/garazh.jpg"]{object-position:50% 65%}
 }
-@media (max-width:380px) and (max-aspect-ratio:1/1){.ch{grid-template-columns:1.8fr 1.25fr 1fr .85fr}.ch div{padding-left:0;padding-right:0}.ch b{letter-spacing:-.3px}.ch a,.ch button{padding:2px 4px}}
+@media (max-width:380px) and (max-aspect-ratio:1/1){.ch div{padding-left:0;padding-right:0}.ch b{letter-spacing:-.3px}.ch a,.ch button{padding:2px 4px}}
 @media (max-width:700px) and (max-height:500px){.proj b{font-size:12px;gap:3px;padding:0 5px}.on{gap:3px}.ch b{font-size:11px}.ch a,.ch button{padding:0 4px;font-size:11px}}
+/* другое число плиток: data-n, class="wide" (одна, если число нечётное), class="big" (канал, где больше ссылок) и --cc ставит админка (~/moyto-admin), правишь руками — поправь и их */
+.card.wide>a{flex:1;display:flex;flex-direction:column}
+.proj:is([data-n="1"],[data-n="2"],[data-n="3"],[data-n="4"]){--n:2}
+.proj:is([data-n="7"],[data-n="8"]){--n:4}
+@media (min-aspect-ratio:1/1) and (min-height:500.1px){
+.proj:is([data-n="1"],[data-n="2"],[data-n="3"],[data-n="4"]) img{aspect-ratio:2.46}
+.proj:is([data-n="1"],[data-n="3"]) .wide picture{flex:none;height:auto}
+.proj:is([data-n="1"],[data-n="3"]) .wide img{height:auto;aspect-ratio:5}
+.proj:is([data-n="7"],[data-n="8"]) img{aspect-ratio:1.22}
+.proj:is([data-n="7"],[data-n="8"]) .wide img{aspect-ratio:auto}
+.proj:is([data-n="7"],[data-n="8"]) b{font-size:clamp(12px,min(1.9vh,1.15vw),18px);padding:0 7px}
+.proj:is([data-n="7"],[data-n="8"]) span{font-size:clamp(12px,1.5vh,15px);padding:0 7px}
+}
+@media (max-aspect-ratio:1/1){
+.proj:is([data-n="7"],[data-n="8"]){--n:2;--ih:calc(6.5vh - 20px - var(--th)*.25 - var(--d,0px))}
+.proj:is([data-n="1"],[data-n="2"],[data-n="3"],[data-n="4"]){--ih:calc(12.5vh - 24px - var(--d,0px))}
+.ch:is([data-n="3"],[data-n="6"]) .big{grid-column:auto}
+.ch:is([data-n="1"],[data-n="4"]) .big{grid-column:span 3}
+}
+:root:has(.ch[data-n="6"]){--d:max(4px,1.1vh - 4px)}
+/* по 7–8 плиток на маленьком телефоне: картинка с полосочку, кнопки и номер налезали бы на имя */
+@media (max-aspect-ratio:1/1) and (max-height:700px){.proj:is([data-n="7"],[data-n="8"]) :is(.v,.lnk){display:none}}
+@media (max-height:500px) and (min-aspect-ratio:1/1){.proj:is([data-n="7"],[data-n="8"]) .on{display:none}}
+@media (max-height:500px) and (min-aspect-ratio:1/1){.proj[data-n]{--n:attr(data-n type(<integer>),5)}}
 /* ===== темы: переменные годятся и для всей страницы, и для кнопки-образца в выборе темы ===== */
 :root,[data-theme=garazh]{--bg:#161a22;--head:#cdd3de;--sub:#aab2c0;--leg:#8f99ab;--card:#222836;--line:#323a4c;--line2:#46506a;--name:#c3cad6;--mut:#8f99ab;--acc:#d8bf7c;--chip:#12161fd9;--chipt:#aab2c0;--chipa:#d8bf7c;--btn:none;--r:12px;--rb:8px;--ff:system-ui,sans-serif;--fh:var(--ff);--fa:none;--pat:none;color-scheme:dark}
 [data-theme=chertezh]{--bg:#17498a;--head:#fff;--sub:#d3e4fa;--leg:#d3e4fa;--card:#123c74;--line:#8db7ea;--line2:#8db7ea;--name:#fff;--mut:#bfd7f5;--acc:#ffe27a;--chip:#0e2f5ce6;--chipt:#d3e4fa;--chipa:#ffe27a;--btn:#123c74;--r:0px;--rb:0px;--ff:'Jura',system-ui,sans-serif;--fh:var(--ff);--fa:none;--pat:linear-gradient(#ffffff2b 1px,#0000 1px) 0 0/100px 100px,linear-gradient(90deg,#ffffff2b 1px,#0000 1px) 0 0/100px 100px,linear-gradient(#ffffff12 1px,#0000 1px) 0 0/20px 20px,linear-gradient(90deg,#ffffff12 1px,#0000 1px) 0 0/20px 20px}
@@ -246,7 +270,7 @@ html[data-theme=luna] body::before{background-position:right 3vw top 1vh,0 0;bac
 <div class="groups">
 <section>
 <h2>Игры</h2>
-<nav class="proj games" aria-label="Игры">
+<nav class="proj games" data-n="5" aria-label="Игры">
 <a href="https://iznanka.moyto.ru"><img src="/proj/iznanka.jpg" width="640" height="400" alt="Изнанка"><b>Изнанка<i class="v" data-src="https://iznanka.moyto.ru/js/config.js">v1.19</i><i class="on" role="img" aria-label="Работает в браузере и на телефоне" title="Работает в браузере и на телефоне"><svg aria-hidden="true"><use href="#i-web"/></svg><svg aria-hidden="true"><use href="#i-ph"/></svg></i></b><span>RPG об одной доставке</span></a>
 <a href="https://zarnica.moyto.ru"><img src="/proj/zarnica.jpg" width="640" height="400" alt="Зарница"><b>Зарница<i class="v" data-src="https://zarnica.moyto.ru/version.json">v2.0</i><i class="on" role="img" aria-label="Работает в браузере и на телефоне" title="Работает в браузере и на телефоне"><svg aria-hidden="true"><use href="#i-web"/></svg><svg aria-hidden="true"><use href="#i-ph"/></svg></i></b><span>Платформер как в детстве</span></a>
 <div class="card"><a href="https://yadi.sk/d/GizfxNR1Gi8wCg"><img src="/proj/voronezh.jpg" width="640" height="400" alt="Воронеж"><b>Воронеж<i class="v">v0.2</i><i class="on" role="img" aria-label="Работает на ПК с Windows" title="Работает на ПК с Windows"><svg aria-hidden="true"><use href="#i-pc"/></svg></i></b><span>Для Windows, в разработке</span></a><p class="lnk"><a href="https://yadi.sk/d/GizfxNR1Gi8wCg" aria-label="Скачать игру «Воронеж»">Скачать</a><a href="https://t.me/vrn_game36" aria-label="Telegram-канал игры «Воронеж»">Telegram</a></p></div>
@@ -256,7 +280,7 @@ html[data-theme=luna] body::before{background-position:right 3vw top 1vh,0 0;bac
 </section>
 <section>
 <h2>Сервисы и программы</h2>
-<nav class="proj svc" aria-label="Сервисы и программы">
+<nav class="proj svc" data-n="5" aria-label="Сервисы и программы">
 <a class="wide" href="https://obraz.moyto.ru"><picture><source media="(max-aspect-ratio:1/1)" srcset="/proj/obraz_wide.jpg"><img src="/proj/obraz.jpg?v=4" width="640" height="400" alt="Собери образ"></picture><b>Собери образ<i class="v" data-src="https://obraz.moyto.ru/version.json">v5.0</i><i class="on" role="img" aria-label="Работает в браузере и на телефоне" title="Работает в браузере и на телефоне"><svg aria-hidden="true"><use href="#i-web"/></svg><svg aria-hidden="true"><use href="#i-ph"/></svg></i></b><span>Одежда по цвету и бюджету</span></a>
 <a href="/sysmon/"><img src="/proj/sysmon.jpg?v=2" width="640" height="400" alt="Монитор системы"><b>Монитор системы<i class="v" data-src="/sysmon/version.json">v2.1</i><i class="on" role="img" aria-label="Работает на ПК с Windows" title="Работает на ПК с Windows"><svg aria-hidden="true"><use href="#i-pc"/></svg></i></b><span>Проверка и чистка Windows</span></a>
 <a href="/ds/"><img src="/proj/ds.jpg?v=2" width="640" height="400" alt="Меню для Nintendo DS"><b>Меню для DS<i class="v" data-src="/ds/version.json">v2.0</i><i class="on" role="img" aria-label="Работает на приставке Nintendo DS" title="Работает на приставке Nintendo DS"><svg aria-hidden="true"><use href="#i-ds"/></svg></i></b><span>Для картриджа Nintendo DS</span></a>
@@ -266,8 +290,8 @@ html[data-theme=luna] body::before{background-position:right 3vw top 1vh,0 0;bac
 </section>
 </div>
 <h2>Наши видеоканалы <button class="grp" popovertarget="groups">Наши группы</button></h2>
-<div class="ch">
-<div><img src="/proj/ch/timosha.jpg" width="80" height="80" alt=""><p><b>Колыбельные и сказки Тимоши</b><a href="https://vkvideo.ru/@skazki_timosha">VK Видео</a><a href="https://rutube.ru/channel/25569206/">Рутуб</a><a href="https://www.youtube.com/@kolybelnye_timosha">YouTube</a><a href="/go/timosha/">Дзен</a></p></div>
+<div class="ch" data-n="5" style="--cc:1.75fr 1.05fr 1fr .9fr .75fr">
+<div class="big"><img src="/proj/ch/timosha.jpg" width="80" height="80" alt=""><p><b>Колыбельные и сказки Тимоши</b><a href="https://vkvideo.ru/@skazki_timosha">VK Видео</a><a href="https://rutube.ru/channel/25569206/">Рутуб</a><a href="https://www.youtube.com/@kolybelnye_timosha">YouTube</a><a href="/go/timosha/">Дзен</a></p></div>
 <div><img src="/proj/ch/luna.jpg" width="80" height="80" alt=""><p><b>Колыбельные Луны</b><a href="https://vkvideo.ru/@club244161546">VK Видео</a></p></div>
 <div><img src="/proj/ch/story.jpg" width="80" height="80" alt=""><p><b>Истории для сна</b><a href="https://vkvideo.ru/@istorii_dlya_sna">VK Видео</a></p></div>
 <div><img src="/proj/ch/risov.jpg" width="80" height="80" alt=""><p><b>Рисовалка</b><a href="https://vkvideo.ru/@club244641221">VK Видео</a></p></div>
