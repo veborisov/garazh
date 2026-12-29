@@ -128,10 +128,11 @@ header,nav,footer,.noprint,dialog{display:none!important}
 .wrap{max-width:none;padding:0}
 .photo{max-height:120mm}
 }
+.actions button:disabled{opacity:.6}
 </style>
 </head>
 <body>
-<div class="wrap"><header><a href="./" id="home">Гараж</a><button class="small" id="theme" type="button"></button><span class="ver">v2.6</span></header></div>
+<div class="wrap"><header><a href="./" id="home">Гараж</a><button class="small" id="theme" type="button"></button><span class="ver">v2.7</span></header></div>
 <nav aria-label="Разделы"><div class="wrap" role="tablist">
 <button role="tab" data-tab="due" aria-selected="true">Что пора</button>
 <button role="tab" data-tab="log" aria-selected="false">Журнал</button>
@@ -255,6 +256,6 @@ header,nav,footer,.noprint,dialog{display:none!important}
 <dialog id="view" aria-label="Фото"><img id="viewImg" alt="">
 <div class="actions"><button id="viewPrev" aria-label="Предыдущее фото">‹</button><span id="viewN" role="status"></span><button id="viewNext" aria-label="Следующее фото">›</button><button class="main" id="viewClose">Закрыть</button></div></dialog>
 
-<script src="app.js?v=2.6"></script>
+<script src="app.js?v=2.7"></script>
 </body>
 </html>

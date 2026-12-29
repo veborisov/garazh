@@ -662,15 +662,18 @@ $('form').addEventListener('submit', async e => {
   if (busy) return; // второе нажатие, пока уменьшается фото, записало бы работу дважды
   const blank = [...e.target.querySelectorAll('input[required]')].find(i => !i.value.trim());
   if (blank) { blank.value = ''; blank.reportValidity(); return; } // одни пробелы — не название
-  busy = true;
   const data = Object.fromEntries(new FormData(e.target));
+  busy = true;
+  /* большие фото уменьшаются несколько секунд: видно, что форма занята, и закрыть её на полпути нельзя */
+  const acts = e.target.querySelectorAll('.actions button'), slow = setTimeout(() => { acts.forEach(b => b.disabled = true); acts[0].textContent = 'Сохраняю…'; }, 250);
   let after;
-  try { if (!await refresh()) throw new Error('нет машины'); after = await onOk(data); } catch (err) { alert(err.message === 'нет машины' ? 'Эту машину убрали в другой вкладке. Запись не сохранена.' : err.message === 'литры' ? 'Впишите, сколько литров залито.' : err.message === 'много' ? `Сюда можно приложить до ${MAXPH} фото. Уберите лишние.` : 'Это фото не открылось. Попробуйте другое (JPG или PNG).'); return; } finally { busy = false; }
+  try { if (!await refresh()) throw new Error('нет машины'); after = await onOk(data); } catch (err) { alert(err.message === 'нет машины' ? 'Эту машину убрали в другой вкладке. Запись не сохранена.' : err.message === 'литры' ? 'Впишите, сколько литров залито.' : err.message === 'много' ? `Сюда можно приложить до ${MAXPH} фото. Уберите лишние.` : 'Это фото не открылось. Попробуйте другое (JPG или PNG).'); return; } finally { busy = false; clearTimeout(slow); acts.forEach(b => b.disabled = false); acts[0].textContent = 'Сохранить'; }
   $('dlg').close();
   save();
   after?.();
 });
-$('cancel').onclick = () => $('dlg').close();
+$('cancel').onclick = () => { if (!busy) $('dlg').close(); };
+$('dlg').addEventListener('cancel', e => { if (busy) e.preventDefault(); });
 /* вместо вопроса «Удалить?» — кнопка «Вернуть»: держим снимок записей до удаления */
 function offerUndo(text, snap, act) {
   undoSnap = snap;
