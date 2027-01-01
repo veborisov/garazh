@@ -1,336 +1,690 @@
 {
-  "version": 0.6,
-  "generator": "Overpass API via overpass-rust v.0.5.0",
-  "osm3s": {
-    "timestamp_osm_base": "2027-01-01T08:17:19Z",
-    "timestamp_areas_base": "2027-01-01T08:17:19Z",
-    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
-  },
-  "elements": [
-
-{
-  "type": "node",
-  "id": 332394243,
-  "lat": 51.6668755,
-  "lon": 39.2075540,
-  "tags": {
+ "version": 0.6,
+ "generator": "Overpass API via overpass-rust v.0.5.0",
+ "osm3s": {
+  "timestamp_osm_base": "2027-01-01T08:59:05Z",
+  "timestamp_areas_base": "2027-01-01T08:59:05Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 332394243,
+   "lat": 51.6668755,
+   "lon": 39.207554,
+   "tags": {
     "amenity": "toilets",
     "check_date": "2025-04-29",
     "source:position": "bing"
-  }
-},
-{
-  "type": "node",
-  "id": 562825471,
-  "lat": 51.6589137,
-  "lon": 39.1996586,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 413463737,
+   "lat": 51.6572734,
+   "lon": 39.2068981,
+   "tags": {
+    "amenity": "fast_food",
+    "brand": "Бургер Кинг",
+    "brand:en": "Burger King",
+    "brand:ru": "Бургер Кинг",
+    "brand:wikidata": "Q177054",
+    "brand:wikipedia": "ru:Burger King",
+    "contact:email": "info@burgerkingrus.ru",
+    "contact:phone": "+7 495 5445000",
+    "contact:telegram": "https://t.me/burgerkingrf",
+    "contact:vk": "https://vk.com/burgerking",
+    "contact:website": "https://burgerkingrus.ru/",
+    "cuisine": "burger",
+    "name": "Бургер Кинг",
+    "name:en": "Burger King",
+    "name:ru": "Бургер Кинг",
+    "opening_hours": "Mo-Sa 08:00-22:00; Su 09:00-22:00",
+    "operator": "ООО \"Бургер Рус\"",
+    "takeaway": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 562825471,
+   "lat": 51.6589137,
+   "lon": 39.1996586,
+   "tags": {
     "amenity": "toilets"
-  }
-},
-{
-  "type": "node",
-  "id": 588647651,
-  "lat": 51.6637226,
-  "lon": 39.1880399,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 588647651,
+   "lat": 51.6637226,
+   "lon": 39.1880399,
+   "tags": {
     "amenity": "toilets",
     "opening_hours": "Mo-Su 08:00-22:00"
-  }
-},
-{
-  "type": "node",
-  "id": 951893470,
-  "lat": 51.7277279,
-  "lon": 39.2273785,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 951893470,
+   "lat": 51.7277279,
+   "lon": 39.2273785,
+   "tags": {
     "amenity": "toilets"
-  }
-},
-{
-  "type": "node",
-  "id": 1054491824,
-  "lat": 51.7175038,
-  "lon": 39.1726503,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 1054491824,
+   "lat": 51.7175038,
+   "lon": 39.1726503,
+   "tags": {
     "amenity": "toilets"
-  }
-},
-{
-  "type": "node",
-  "id": 1668290947,
-  "lat": 51.7124945,
-  "lon": 39.1605396,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 1245659119,
+   "lat": 51.6678286,
+   "lon": 39.2065145,
+   "tags": {
+    "name": "ЦУМ",
+    "shop": "mall"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1444244905,
+   "lat": 51.6976254,
+   "lon": 39.273148,
+   "tags": {
+    "alt_name": "Kentucky Fried Chicken",
+    "amenity": "fast_food",
+    "brand": "KFC",
+    "brand:wikidata": "Q524757",
+    "brand:wikipedia": "en:KFC",
+    "cuisine": "chicken",
+    "drive_through": "no",
+    "internet_access": "wlan",
+    "name": "KFC",
+    "opening_hours": "Mo-Su 10:00-22:00",
+    "operator": "KFC International Holdings Inc.",
+    "phone": "+7 905 6511026",
+    "takeaway": "yes",
+    "website": "https://www.kfc.ru/"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1668290947,
+   "lat": 51.7124945,
+   "lon": 39.1605396,
+   "tags": {
     "amenity": "toilets",
     "fee": "yes"
-  }
-},
-{
-  "type": "node",
-  "id": 2020446772,
-  "lat": 51.6436892,
-  "lon": 39.1392288,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 2020446772,
+   "lat": 51.6436892,
+   "lon": 39.1392288,
+   "tags": {
     "amenity": "toilets",
     "source:position": "bing"
-  }
-},
-{
-  "type": "node",
-  "id": 2321053161,
-  "lat": 51.7307773,
-  "lon": 39.2266664,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 2321053161,
+   "lat": 51.7307773,
+   "lon": 39.2266664,
+   "tags": {
     "amenity": "toilets"
-  }
-},
-{
-  "type": "node",
-  "id": 2906174059,
-  "lat": 51.6794824,
-  "lon": 39.2044850,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 2635140129,
+   "lat": 51.6667252,
+   "lon": 39.1918283,
+   "tags": {
+    "amenity": "fast_food",
+    "brand": "Макдоналдс",
+    "brand:en": "McDonald's",
+    "brand:ru": "Макдоналдс",
+    "brand:wikidata": "Q38076",
+    "brand:wikipedia": "en:McDonald's",
+    "contact:facebook": "https://www.facebook.com/mcdonaldsrussia",
+    "contact:phone": "+7 473 2615878",
+    "contact:website": "https://mcdonalds.ru",
+    "cuisine": "burger",
+    "drive_through": "no",
+    "internet_access": "wlan",
+    "level": "4",
+    "name": "Макдоналдс",
+    "name:en": "McDonald's",
+    "name:ru": "Макдоналдс",
+    "opening_hours": "Mo-Su 09:00-22:00",
+    "operator": "ООО «МакДоналдс»",
+    "takeaway": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2635140993,
+   "lat": 51.6978774,
+   "lon": 39.2733204,
+   "tags": {
+    "amenity": "fast_food",
+    "brand": "Макдоналдс",
+    "brand:en": "McDonald's",
+    "brand:ru": "Макдоналдс",
+    "brand:wikidata": "Q38076",
+    "brand:wikipedia": "en:McDonald’s",
+    "contact:facebook": "https://www.facebook.com/mcdonaldsrussia",
+    "contact:phone": "+7 473 2629571",
+    "contact:website": "https://mcdonalds.ru",
+    "cuisine": "burger",
+    "drive_through": "no",
+    "internet_access": "wlan",
+    "level": "3",
+    "name": "Макдоналдс",
+    "name:en": "McDonald's",
+    "name:ru": "Макдоналдс",
+    "opening_hours": "Mo-Su 10:00-22:00",
+    "operator": "ООО «МакДоналдс»",
+    "takeaway": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2906174059,
+   "lat": 51.6794824,
+   "lon": 39.204485,
+   "tags": {
     "amenity": "toilets"
-  }
-},
-{
-  "type": "node",
-  "id": 3303338833,
-  "lat": 51.7038413,
-  "lon": 39.1484775,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 3303338833,
+   "lat": 51.7038413,
+   "lon": 39.1484775,
+   "tags": {
     "amenity": "toilets",
     "source": "local_knowledge",
     "source:position": "bing"
-  }
-},
-{
-  "type": "node",
-  "id": 3498115060,
-  "lat": 51.6578067,
-  "lon": 39.2424153,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 3405402557,
+   "lat": 51.6663719,
+   "lon": 39.1916298,
+   "tags": {
+    "alt_name": "Kentucky Fried Chicken",
+    "amenity": "fast_food",
+    "brand": "KFC",
+    "brand:wikidata": "Q524757",
+    "brand:wikipedia": "en:KFC",
+    "cuisine": "chicken",
+    "drive_through": "no",
+    "internet_access": "wlan",
+    "name": "KFC",
+    "opening_hours": "Mo-Su 10:00-22:00",
+    "operator": "KFC International Holdings Inc.",
+    "phone": "+7 473 2602378",
+    "takeaway": "yes",
+    "website": "https://www.kfc.ru/"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3498115060,
+   "lat": 51.6578067,
+   "lon": 39.2424153,
+   "tags": {
     "amenity": "toilets"
-  }
-},
-{
-  "type": "node",
-  "id": 3672896476,
-  "lat": 51.6810128,
-  "lon": 39.2862798,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 3672896476,
+   "lat": 51.6810128,
+   "lon": 39.2862798,
+   "tags": {
     "access": "customers",
     "amenity": "toilets",
     "unisex": "yes",
     "wheelchair": "yes"
-  }
-},
-{
-  "type": "node",
-  "id": 3672924630,
-  "lat": 51.6571947,
-  "lon": 39.2494511,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 3672924630,
+   "lat": 51.6571947,
+   "lon": 39.2494511,
+   "tags": {
     "amenity": "toilets"
-  }
-},
-{
-  "type": "node",
-  "id": 3673328846,
-  "lat": 51.6559341,
-  "lon": 39.1350650,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 3673328846,
+   "lat": 51.6559341,
+   "lon": 39.135065,
+   "tags": {
     "access": "customers",
     "amenity": "toilets",
     "unisex": "yes"
-  }
-},
-{
-  "type": "node",
-  "id": 3673346130,
-  "lat": 51.6681536,
-  "lon": 39.1267947,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 3673346130,
+   "lat": 51.6681536,
+   "lon": 39.1267947,
+   "tags": {
     "access": "customers",
     "amenity": "toilets",
     "unisex": "yes"
-  }
-},
-{
-  "type": "node",
-  "id": 3678935406,
-  "lat": 51.6582166,
-  "lon": 39.2471813,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 3678935406,
+   "lat": 51.6582166,
+   "lon": 39.2471813,
+   "tags": {
     "access": "yes",
     "amenity": "toilets",
     "toilets:disposal": "chemical",
     "unisex": "yes"
-  }
-},
-{
-  "type": "node",
-  "id": 3679870516,
-  "lat": 51.6273787,
-  "lon": 39.2863360,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 3679870516,
+   "lat": 51.6273787,
+   "lon": 39.286336,
+   "tags": {
     "amenity": "toilets",
     "unisex": "yes",
     "wheelchair": "yes"
-  }
-},
-{
-  "type": "node",
-  "id": 3786109281,
-  "lat": 51.7105653,
-  "lon": 39.1599404,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 3706446019,
+   "lat": 51.7179197,
+   "lon": 39.1777177,
+   "tags": {
+    "amenity": "fast_food",
+    "brand": "Макдоналдс",
+    "brand:en": "McDonald's",
+    "brand:ru": "Макдоналдс",
+    "brand:wikidata": "Q38076",
+    "brand:wikipedia": "en:McDonald’s",
+    "contact:facebook": "https://www.facebook.com/mcdonaldsrussia",
+    "contact:phone": "+7 473 2695506",
+    "contact:website": "https://mcdonalds.ru",
+    "cuisine": "burger",
+    "drive_through": "no",
+    "name": "Макдоналдс",
+    "name:en": "McDonald's",
+    "name:ru": "Макдоналдс",
+    "opening_hours": "Mo-Su 10:00-22:00",
+    "operator": "ООО «МакДоналдс»",
+    "takeaway": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3786109281,
+   "lat": 51.7105653,
+   "lon": 39.1599404,
+   "tags": {
     "amenity": "toilets"
-  }
-},
-{
-  "type": "node",
-  "id": 4000530551,
-  "lat": 51.5604841,
-  "lon": 39.2456444,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 3787564457,
+   "lat": 51.7106524,
+   "lon": 39.1601077,
+   "tags": {
+    "amenity": "fast_food",
+    "brand": "Бургер Кинг",
+    "brand:en": "Burger King",
+    "brand:ru": "Бургер Кинг",
+    "brand:wikidata": "Q177054",
+    "brand:wikipedia": "ru:Burger King",
+    "contact:email": "info@burgerkingrus.ru",
+    "contact:phone": "+7 495 5445000",
+    "contact:telegram": "https://t.me/burgerkingrf",
+    "contact:vk": "https://vk.com/burgerking",
+    "contact:website": "https://burgerkingrus.ru/",
+    "cuisine": "burger",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "level": "3",
+    "name": "Бургер Кинг",
+    "name:en": "Burger King",
+    "name:ru": "Бургер Кинг",
+    "opening_hours": "Mo-Su 10:00-22:00",
+    "operator": "ООО \"Бургер Рус\"",
+    "takeaway": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4000530551,
+   "lat": 51.5604841,
+   "lon": 39.2456444,
+   "tags": {
     "amenity": "toilets"
-  }
-},
-{
-  "type": "node",
-  "id": 4133133752,
-  "lat": 51.6114372,
-  "lon": 39.2490001,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 4133133752,
+   "lat": 51.6114372,
+   "lon": 39.2490001,
+   "tags": {
     "amenity": "toilets"
-  }
-},
-{
-  "type": "node",
-  "id": 4133482694,
-  "lat": 51.6733228,
-  "lon": 39.2112002,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 4133482694,
+   "lat": 51.6733228,
+   "lon": 39.2112002,
+   "tags": {
     "amenity": "toilets",
     "source:position": "bing"
-  }
-},
-{
-  "type": "node",
-  "id": 4374867714,
-  "lat": 51.5343590,
-  "lon": 39.1484643,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 4374867714,
+   "lat": 51.534359,
+   "lon": 39.1484643,
+   "tags": {
     "amenity": "toilets"
-  }
-},
-{
-  "type": "node",
-  "id": 4374867745,
-  "lat": 51.5370318,
-  "lon": 39.1437114,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 4374867745,
+   "lat": 51.5370318,
+   "lon": 39.1437114,
+   "tags": {
     "amenity": "toilets"
-  }
-},
-{
-  "type": "node",
-  "id": 4408093800,
-  "lat": 51.6999702,
-  "lon": 39.2202211,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 4408093800,
+   "lat": 51.6999702,
+   "lon": 39.2202211,
+   "tags": {
     "amenity": "toilets"
-  }
-},
-{
-  "type": "node",
-  "id": 4471320443,
-  "lat": 51.6770851,
-  "lon": 39.1299695,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 4471320443,
+   "lat": 51.6770851,
+   "lon": 39.1299695,
+   "tags": {
     "amenity": "toilets",
     "toilets:disposal": "pitlatrine"
-  }
-},
-{
-  "type": "node",
-  "id": 4708266631,
-  "lat": 51.6403503,
-  "lon": 39.2584894,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 4708266631,
+   "lat": 51.6403503,
+   "lon": 39.2584894,
+   "tags": {
     "amenity": "toilets",
     "fee": "yes"
-  }
-},
-{
-  "type": "node",
-  "id": 4734479698,
-  "lat": 51.6966888,
-  "lon": 39.2239896,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 4734479698,
+   "lat": 51.6966888,
+   "lon": 39.2239896,
+   "tags": {
     "amenity": "toilets",
     "fee": "no",
     "unisex": "yes"
-  }
-},
-{
-  "type": "node",
-  "id": 5974283597,
-  "lat": 51.6807067,
-  "lon": 39.3009429,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 4968332921,
+   "lat": 51.7107787,
+   "lon": 39.1603236,
+   "tags": {
+    "alt_name": "Kentucky Fried Chicken",
+    "amenity": "fast_food",
+    "brand": "KFC",
+    "brand:wikidata": "Q524757",
+    "brand:wikipedia": "en:KFC",
+    "check_date": "2017-07-13",
+    "cuisine": "chicken",
+    "drive_through": "no",
+    "level": "3",
+    "name": "KFC",
+    "opening_hours": "Mo-Su 10:00-22:00",
+    "operator": "ООО «МакДоналдс»",
+    "phone": "+7 473 2618475;+7 473 2618480",
+    "takeaway": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5151924557,
+   "lat": 51.696909,
+   "lon": 39.273551,
+   "tags": {
+    "amenity": "fast_food",
+    "brand": "Бургер Кинг",
+    "brand:en": "Burger King",
+    "brand:ru": "Бургер Кинг",
+    "brand:wikidata": "Q177054",
+    "brand:wikipedia": "ru:Burger King",
+    "contact:email": "info@burgerkingrus.ru",
+    "contact:phone": "+7 495 5445000",
+    "contact:telegram": "https://t.me/burgerkingrf",
+    "contact:vk": "https://vk.com/burgerking",
+    "contact:website": "https://burgerkingrus.ru/",
+    "cuisine": "burger",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "name": "Бургер Кинг",
+    "name:en": "Burger King",
+    "name:ru": "Бургер Кинг",
+    "opening_hours": "Mo-Su 09:00-22:00",
+    "operator": "ООО \"Бургер Рус\"",
+    "takeaway": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5151924597,
+   "lat": 51.65587,
+   "lon": 39.188276,
+   "tags": {
+    "amenity": "fast_food",
+    "brand": "Бургер Кинг",
+    "brand:en": "Burger King",
+    "brand:ru": "Бургер Кинг",
+    "brand:wikidata": "Q177054",
+    "brand:wikipedia": "ru:Burger King",
+    "contact:email": "info@burgerkingrus.ru",
+    "contact:phone": "+7 495 5445000",
+    "contact:telegram": "https://t.me/burgerkingrf",
+    "contact:vk": "https://vk.com/burgerking",
+    "contact:website": "https://burgerkingrus.ru/",
+    "cuisine": "burger",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "level": "1",
+    "name": "Бургер Кинг",
+    "name:en": "Burger King",
+    "name:ru": "Бургер Кинг",
+    "opening_hours": "Mo-Su 09:00-24:00",
+    "operator": "ООО \"Бургер Рус\"",
+    "takeaway": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5151924617,
+   "lat": 51.7178501,
+   "lon": 39.177733,
+   "tags": {
+    "amenity": "fast_food",
+    "brand": "Бургер Кинг",
+    "brand:en": "Burger King",
+    "brand:ru": "Бургер Кинг",
+    "brand:wikidata": "Q177054",
+    "brand:wikipedia": "ru:Burger King",
+    "contact:email": "info@burgerkingrus.ru",
+    "contact:phone": "+7 495 5445000",
+    "contact:telegram": "https://t.me/burgerkingrf",
+    "contact:vk": "https://vk.com/burgerking",
+    "contact:website": "https://burgerkingrus.ru/",
+    "cuisine": "burger",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "name": "Бургер Кинг",
+    "name:en": "Burger King",
+    "name:ru": "Бургер Кинг",
+    "opening_hours": "Mo-Su 10:00-22:00",
+    "operator": "ООО \"Бургер Рус\"",
+    "takeaway": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5151926996,
+   "lat": 51.666209,
+   "lon": 39.191912,
+   "tags": {
+    "amenity": "fast_food",
+    "brand": "Бургер Кинг",
+    "brand:en": "Burger King",
+    "brand:ru": "Бургер Кинг",
+    "brand:wikidata": "Q177054",
+    "brand:wikipedia": "ru:Burger King",
+    "contact:email": "info@burgerkingrus.ru",
+    "contact:phone": "+7 495 5445000",
+    "contact:telegram": "https://t.me/burgerkingrf",
+    "contact:vk": "https://vk.com/burgerking",
+    "contact:website": "https://burgerkingrus.ru/",
+    "cuisine": "burger",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "name": "Бургер Кинг",
+    "name:en": "Burger King",
+    "name:ru": "Бургер Кинг",
+    "opening_hours": "Mo 09:00 - 22:00; Tu-Su 09:00-22:00",
+    "operator": "ООО \"Бургер Рус\"",
+    "takeaway": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5974283597,
+   "lat": 51.6807067,
+   "lon": 39.3009429,
+   "tags": {
     "amenity": "toilets",
     "fee": "yes"
-  }
-},
-{
-  "type": "node",
-  "id": 6004621232,
-  "lat": 51.6124172,
-  "lon": 39.2631894,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 6004621232,
+   "lat": 51.6124172,
+   "lon": 39.2631894,
+   "tags": {
     "amenity": "toilets"
-  }
-},
-{
-  "type": "node",
-  "id": 6387641049,
-  "lat": 51.6557362,
-  "lon": 39.1890729,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 6033750392,
+   "lat": 51.6529947,
+   "lon": 39.1490896,
+   "tags": {
+    "alt_name": "Kentucky Fried Chicken",
+    "amenity": "fast_food",
+    "brand": "KFC",
+    "brand:wikidata": "Q524757",
+    "brand:wikipedia": "en:KFC",
+    "cuisine": "chicken",
+    "name": "KFC",
+    "takeaway": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6387641049,
+   "lat": 51.6557362,
+   "lon": 39.1890729,
+   "tags": {
     "amenity": "toilets",
     "fee": "yes",
     "level": "3",
     "tax": "15"
-  }
-},
-{
-  "type": "node",
-  "id": 6694499239,
-  "lat": 51.6440874,
-  "lon": 39.1430747,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 6694499239,
+   "lat": 51.6440874,
+   "lon": 39.1430747,
+   "tags": {
     "amenity": "toilets",
     "fee": "yes"
-  }
-},
-{
-  "type": "node",
-  "id": 6694499240,
-  "lat": 51.6463118,
-  "lon": 39.1387121,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 6694499240,
+   "lat": 51.6463118,
+   "lon": 39.1387121,
+   "tags": {
     "amenity": "toilets"
-  }
-},
-{
-  "type": "node",
-  "id": 6764452332,
-  "lat": 51.8777308,
-  "lon": 39.6561974,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 6696950476,
+   "lat": 51.7178896,
+   "lon": 39.1777242,
+   "tags": {
+    "alt_name": "Kentucky Fried Chicken",
+    "amenity": "fast_food",
+    "brand": "KFC",
+    "brand:wikidata": "Q524757",
+    "brand:wikipedia": "en:KFC",
+    "cuisine": "chicken",
+    "name": "KFC",
+    "takeaway": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6764452332,
+   "lat": 51.8777308,
+   "lon": 39.6561974,
+   "tags": {
     "access": "yes",
     "amenity": "toilets",
     "changing_table": "no",
@@ -342,14 +696,14 @@
     "toilets:disposal": "pitlatrine",
     "toilets:position": "squat",
     "wheelchair": "no"
-  }
-},
-{
-  "type": "node",
-  "id": 6764452372,
-  "lat": 51.8755960,
-  "lon": 39.6516122,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 6764452372,
+   "lat": 51.875596,
+   "lon": 39.6516122,
+   "tags": {
     "access": "yes",
     "amenity": "toilets",
     "drinking_water": "no",
@@ -357,168 +711,1037 @@
     "female": "yes",
     "male": "yes",
     "wheelchair": "no"
-  }
-},
-{
-  "type": "node",
-  "id": 7108660086,
-  "lat": 51.6923163,
-  "lon": 39.1812780,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 7108660086,
+   "lat": 51.6923163,
+   "lon": 39.181278,
+   "tags": {
     "amenity": "toilets"
-  }
-},
-{
-  "type": "node",
-  "id": 7153148535,
-  "lat": 51.6359359,
-  "lon": 39.2023207,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 7108968175,
+   "lat": 51.7058653,
+   "lon": 39.1490768,
+   "tags": {
+    "amenity": "fast_food",
+    "cuisine": "chicken",
+    "name": "Rostic's",
+    "takeaway": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7153148535,
+   "lat": 51.6359359,
+   "lon": 39.2023207,
+   "tags": {
     "access": "private",
     "amenity": "toilets"
-  }
-},
-{
-  "type": "node",
-  "id": 8011944890,
-  "lat": 51.6619050,
-  "lon": 39.2905160,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 7710154732,
+   "lat": 51.6459564,
+   "lon": 39.138574,
+   "tags": {
+    "amenity": "fast_food",
+    "brand": "Бургер Кинг",
+    "brand:en": "Burger King",
+    "brand:ru": "Бургер Кинг",
+    "brand:wikidata": "Q177054",
+    "brand:wikipedia": "ru:Burger King",
+    "contact:email": "info@burgerkingrus.ru",
+    "contact:phone": "+7 495 5445000",
+    "contact:telegram": "https://t.me/burgerkingrf",
+    "contact:vk": "https://vk.com/burgerking",
+    "contact:website": "https://burgerkingrus.ru/",
+    "cuisine": "burger",
+    "name": "Бургер Кинг",
+    "name:en": "Burger King",
+    "name:ru": "Бургер Кинг",
+    "opening_hours": "Mo-Su 08:30-22:00",
+    "operator": "ООО \"Бургер Рус\""
+   }
+  },
+  {
+   "type": "node",
+   "id": 7710154756,
+   "lat": 51.6648994,
+   "lon": 39.2045698,
+   "tags": {
+    "amenity": "fast_food",
+    "brand": "Бургер Кинг",
+    "brand:en": "Burger King",
+    "brand:ru": "Бургер Кинг",
+    "brand:wikidata": "Q177054",
+    "brand:wikipedia": "ru:Burger King",
+    "contact:email": "info@burgerkingrus.ru",
+    "contact:phone": "+7 495 5445000",
+    "contact:telegram": "https://t.me/burgerkingrf",
+    "contact:vk": "https://vk.com/burgerking",
+    "contact:website": "https://burgerkingrus.ru/",
+    "cuisine": "burger",
+    "name": "Бургер Кинг",
+    "name:en": "Burger King",
+    "name:ru": "Бургер Кинг",
+    "opening_hours": "Mo-Su 07:00-24:00",
+    "operator": "ООО \"Бургер Рус\""
+   }
+  },
+  {
+   "type": "node",
+   "id": 8011944890,
+   "lat": 51.661905,
+   "lon": 39.290516,
+   "tags": {
     "amenity": "toilets"
-  }
-},
-{
-  "type": "node",
-  "id": 8263236424,
-  "lat": 51.6715416,
-  "lon": 39.1182615,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 8263236424,
+   "lat": 51.6715416,
+   "lon": 39.1182615,
+   "tags": {
     "access": "yes",
     "amenity": "toilets",
     "fee": "yes"
-  }
-},
-{
-  "type": "node",
-  "id": 8263236425,
-  "lat": 51.7030840,
-  "lon": 39.1970842,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 8263236425,
+   "lat": 51.703084,
+   "lon": 39.1970842,
+   "tags": {
     "access": "yes",
     "amenity": "toilets",
     "fee": "yes"
-  }
-},
-{
-  "type": "node",
-  "id": 8327922252,
-  "lat": 51.7537337,
-  "lon": 39.1884845,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 8327922252,
+   "lat": 51.7537337,
+   "lon": 39.1884845,
+   "tags": {
     "amenity": "toilets"
-  }
-},
-{
-  "type": "node",
-  "id": 8971679580,
-  "lat": 51.7752473,
-  "lon": 39.3439427,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 8971679580,
+   "lat": 51.7752473,
+   "lon": 39.3439427,
+   "tags": {
     "access": "customers",
     "amenity": "toilets",
     "fee": "no",
     "toilets:disposal": "chemical",
     "unisex": "yes"
-  }
-},
-{
-  "type": "node",
-  "id": 9086911576,
-  "lat": 51.6140761,
-  "lon": 39.2601961,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 9086911576,
+   "lat": 51.6140761,
+   "lon": 39.2601961,
+   "tags": {
     "amenity": "toilets",
     "fee": "yes"
-  }
-},
-{
-  "type": "node",
-  "id": 9223643317,
-  "lat": 51.6769839,
-  "lon": 39.2105735,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 9223643317,
+   "lat": 51.6769839,
+   "lon": 39.2105735,
+   "tags": {
     "amenity": "toilets",
     "opening_hours": "Mo-Su 09:00-19:00"
-  }
-},
-{
-  "type": "node",
-  "id": 11933440635,
-  "lat": 51.7013336,
-  "lon": 39.2158527,
-  "tags": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 9410502666,
+   "lat": 51.6822156,
+   "lon": 39.1837757,
+   "tags": {
+    "amenity": "fast_food",
+    "brand": "Rostic's",
+    "brand:wikidata": "Q3442874",
+    "cuisine": "chicken",
+    "name": "Rostic's",
+    "takeaway": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10060694859,
+   "lat": 51.7106975,
+   "lon": 39.1600147,
+   "tags": {
+    "amenity": "fast_food",
+    "brand": "Вкусно — и точка",
+    "brand:en": "Vkusno i tochka",
+    "brand:ru": "Вкусно — и точка",
+    "brand:wikidata": "Q112406961",
+    "cuisine": "burger",
+    "name": "Вкусно — и точка",
+    "name:en": "Vkusno i tochka",
+    "name:ru": "Вкусно — и точка",
+    "takeaway": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 11612705229,
+   "lat": 51.6568346,
+   "lon": 39.1591222,
+   "tags": {
+    "amenity": "fast_food",
+    "brand": "Вкусно — и точка",
+    "brand:en": "Vkusno i tochka",
+    "brand:ru": "Вкусно — и точка",
+    "brand:wikidata": "Q112406961",
+    "cuisine": "burger",
+    "drive_through": "yes",
+    "name": "Вкусно — и точка",
+    "name:en": "Vkusno i tochka",
+    "name:ru": "Вкусно — и точка",
+    "takeaway": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 11933440635,
+   "lat": 51.7013336,
+   "lon": 39.2158527,
+   "tags": {
     "amenity": "toilets",
     "check_date": "2024-05-25"
-  }
-},
-{
-  "type": "way",
-  "id": 117350466,
-  "center": {
+   }
+  },
+  {
+   "type": "node",
+   "id": 11944020775,
+   "lat": 51.6555714,
+   "lon": 39.1886011,
+   "tags": {
+    "amenity": "fast_food",
+    "brand": "Вкусно — и точка",
+    "brand:en": "Vkusno i tochka",
+    "brand:ru": "Вкусно — и точка",
+    "brand:wikidata": "Q112406961",
+    "check_date": "2024-05-28",
+    "cuisine": "burger",
+    "name": "Вкусно — и точка",
+    "name:en": "Vkusno i tochka",
+    "name:ru": "Вкусно — и точка",
+    "takeaway": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12334308426,
+   "lat": 51.6422564,
+   "lon": 39.140465,
+   "tags": {
+    "name": "Торговый дом \"Снежок\"",
+    "shop": "mall"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12722554546,
+   "lat": 51.7031145,
+   "lon": 39.1973521,
+   "tags": {
+    "amenity": "fast_food",
+    "brand": "Бургер Кинг",
+    "brand:en": "Burger King",
+    "brand:ru": "Бургер Кинг",
+    "brand:wikidata": "Q177054",
+    "brand:wikipedia": "ru:Burger King",
+    "contact:email": "info@burgerkingrus.ru",
+    "contact:phone": "+7 495 5445000",
+    "contact:telegram": "https://t.me/burgerkingrf",
+    "contact:vk": "https://vk.com/burgerking",
+    "contact:website": "https://burgerkingrus.ru/",
+    "cuisine": "burger",
+    "name": "Бургер Кинг",
+    "name:en": "Burger King",
+    "name:ru": "Бургер Кинг",
+    "opening_hours": "Mo-Su 09:00-22:55",
+    "operator": "ООО \"Бургер Рус\""
+   }
+  },
+  {
+   "type": "node",
+   "id": 12813901154,
+   "lat": 51.719357,
+   "lon": 39.1784124,
+   "tags": {
+    "amenity": "fast_food",
+    "brand": "Вкусно — и точка",
+    "brand:en": "Vkusno i tochka",
+    "brand:ru": "Вкусно — и точка",
+    "brand:wikidata": "Q112406961",
+    "cuisine": "burger",
+    "name": "Вкусно — и точка",
+    "name:en": "Vkusno i tochka",
+    "name:ru": "Вкусно — и точка",
+    "takeaway": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 28996129,
+   "center": {
+    "lat": 51.6558839,
+    "lon": 39.1889796
+   },
+   "tags": {
+    "addr:city": "Воронеж",
+    "addr:housenumber": "90",
+    "addr:postcode": "394006",
+    "addr:street": "улица 20-летия Октября",
+    "building": "yes",
+    "fire_operator": "RU-VOR-1-2",
+    "fire_rank": "3",
+    "name": "ПАССАЖ Солнечный Рай",
+    "phone": "+7-473-2330204",
+    "shop": "mall"
+   }
+  },
+  {
+   "type": "way",
+   "id": 37785657,
+   "center": {
+    "lat": 51.7177324,
+    "lon": 39.1774693
+   },
+   "tags": {
+    "addr:housenumber": "129/1",
+    "addr:street": "Московский проспект",
+    "building": "retail",
+    "building:levels": "4",
+    "description": "торгово-развлекательный центр",
+    "name": "Московский Проспект",
+    "opening_hours": "Mo-Su 10:00-22:00",
+    "phone": "+7-473-2695532",
+    "shop": "mall",
+    "source": "knowledge",
+    "start_date": "2007-05-04",
+    "website": "https://m-prospect.ru/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 37825913,
+   "center": {
+    "lat": 51.7079466,
+    "lon": 39.1729465
+   },
+   "tags": {
+    "addr:housenumber": "1",
+    "addr:postcode": "394077",
+    "addr:street": "улица Маршала Жукова",
+    "building": "retail",
+    "building:levels": "3",
+    "name": "Торговый центр \"Северный\"",
+    "shop": "mall",
+    "start_date": "2012",
+    "wall:material": "brick"
+   }
+  },
+  {
+   "type": "way",
+   "id": 41430607,
+   "center": {
+    "lat": 51.7070281,
+    "lon": 39.1727603
+   },
+   "tags": {
+    "addr:housenumber": "4Г",
+    "addr:street": "улица Генерала Лизюкова",
+    "amenity": "fast_food",
+    "brand": "Вкусно — и точка",
+    "brand:en": "Vkusno i tochka",
+    "brand:ru": "Вкусно — и точка",
+    "brand:wikidata": "Q112406961",
+    "building": "retail",
+    "check_date": "2026-10-10",
+    "cuisine": "burger",
+    "name": "Вкусно — и точка",
+    "name:en": "Vkusno i tochka",
+    "name:ru": "Вкусно — и точка",
+    "takeaway": "yes",
+    "website": "https://vkusnoitochka.ru/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 41671461,
+   "center": {
+    "lat": 51.6694641,
+    "lon": 39.1773471
+   },
+   "tags": {
+    "addr:housenumber": "23",
+    "addr:street": "Донбасская улица",
+    "building": "retail",
+    "building:levels": "4",
+    "fire_operator": "RU-VOR-1-2",
+    "fire_rank": "2",
+    "karta01.ru:name": "ООО \"ТВЦ Ярмарка\"",
+    "name": "Ярмарка на Донбасской",
+    "opening_hours": "Mo-Su 09:00-18:00",
+    "roof:shape": "flat",
+    "shop": "mall",
+    "toilets": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 41857608,
+   "center": {
+    "lat": 51.6370536,
+    "lon": 39.2453579
+   },
+   "tags": {
+    "addr:housenumber": "22",
+    "addr:street": "улица Циолковского",
+    "building": "retail",
+    "check_date": "2024-05-24",
+    "name": "ТЦ Полёт",
+    "shop": "mall"
+   }
+  },
+  {
+   "type": "way",
+   "id": 45735716,
+   "center": {
+    "lat": 51.6461082,
+    "lon": 39.1386837
+   },
+   "tags": {
+    "addr:housenumber": "65А",
+    "addr:street": "улица Героев Сибиряков",
+    "building": "retail",
+    "building:levels": "2",
+    "name": "Армада",
+    "shop": "mall"
+   }
+  },
+  {
+   "type": "way",
+   "id": 49770862,
+   "center": {
+    "lat": 51.6526906,
+    "lon": 39.2919656
+   },
+   "tags": {
+    "addr:housenumber": "2",
+    "addr:street": "Монтажный проезд",
+    "building": "retail",
+    "building:levels": "4",
+    "check_date": "2026-10-11",
+    "name": "Твой Дом",
+    "opening_hours": "24/7",
+    "shop": "mall"
+   }
+  },
+  {
+   "type": "way",
+   "id": 52153540,
+   "center": {
+    "lat": 51.7107392,
+    "lon": 39.1598171
+   },
+   "tags": {
+    "addr:housenumber": "23Б",
+    "addr:street": "бульвар Победы",
+    "building": "retail",
+    "building:levels": "4",
+    "email": "tk-arena@talay.ru",
+    "fax": "+7 473 2618850",
+    "name": "Арена",
+    "opening_hours": "10:00-22:00",
+    "phone": "+7 473 2618855",
+    "roof:shape": "flat",
+    "shop": "mall",
+    "toilets:wheelchair": "yes",
+    "website": "http://www.tk-arena.ru/",
+    "wheelchair": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 52153629,
+   "center": {
+    "lat": 51.7088126,
+    "lon": 39.1502124
+   },
+   "tags": {
+    "addr:housenumber": "14",
+    "addr:street": "улица Владимира Невского",
+    "building": "yes",
+    "building:levels": "3",
+    "name": "Май",
+    "shop": "mall"
+   }
+  },
+  {
+   "type": "way",
+   "id": 53013183,
+   "center": {
+    "lat": 51.6707959,
+    "lon": 39.2522954
+   },
+   "tags": {
+    "addr:city": "Воронеж",
+    "addr:housenumber": "116А",
+    "addr:street": "Ленинский проспект",
+    "building": "yes",
+    "building:levels": "2",
+    "check_date:opening_hours": "2024-02-16",
+    "name": "Спутник",
+    "opening_hours:signed": "no",
+    "shop": "mall",
+    "toilets": "no"
+   }
+  },
+  {
+   "type": "way",
+   "id": 58641359,
+   "center": {
+    "lat": 51.6728906,
+    "lon": 39.2536868
+   },
+   "tags": {
+    "addr:country": "RU",
+    "addr:housenumber": "55",
+    "addr:street": "улица Димитрова",
+    "amenity": "fast_food",
+    "brand": "Вкусно и точка",
+    "brand:en": "McDonald's",
+    "brand:ru": "Вкусно — и точка",
+    "brand:wikidata": "Q38076",
+    "brand:wikipedia": "en:McDonald’s",
+    "building": "retail",
+    "check_date:opening_hours": "2025-05-08",
+    "contact:email": "info@ru.mcd.com",
+    "contact:facebook": "https://www.facebook.com/mcdonaldsrussia",
+    "contact:instagram": "https://www.instagram.com/mcdonalds_rus/",
+    "contact:phone": "+7 473 2264466",
+    "contact:vk": "https://vk.com/mcdonaldsrussia",
+    "contact:website": "https://mcdonalds.ru",
+    "contact:youtube": "https://www.youtube.com/user/McDonaldsRussia",
+    "diet:vegetarian": "no",
+    "drive_through": "yes",
+    "int_name": "McDonald's",
+    "internet_access": "wlan",
+    "name": "Вкусно и точка",
+    "not:brand:wikidata": "Q112406961",
+    "opening_hours": "Mo-Su 00:00-05:00,06:00-24:00",
+    "operator": "ООО «Вкусно и точка»",
+    "operator:en": "McDonald's",
+    "operator:ru": "Макдоналдс",
+    "smoking": "no",
+    "source": "knowledge",
+    "takeaway": "yes",
+    "website": "https://vkusnoitochka.ru/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 60436913,
+   "center": {
+    "lat": 51.6118111,
+    "lon": 39.2382248
+   },
+   "tags": {
+    "addr:housenumber": "13",
+    "addr:street": "Новосибирская улица",
+    "building": "retail",
+    "building:levels": "2",
+    "name": "Торговый центр \"Стрелецкий\"",
+    "shop": "mall"
+   }
+  },
+  {
+   "type": "way",
+   "id": 62422929,
+   "center": {
+    "lat": 51.6552849,
+    "lon": 39.1870875
+   },
+   "tags": {
+    "addr:city": "Воронеж",
+    "addr:housenumber": "119А",
+    "addr:street": "улица 20-летия Октября",
+    "amenity": "marketplace",
+    "building": "retail",
+    "building:levels": "4",
+    "fire_operator": "RU-VOR-1-2",
+    "fire_rank": "2",
+    "name": "1000 мелочей",
+    "shop": "mall"
+   }
+  },
+  {
+   "type": "way",
+   "id": 62428252,
+   "center": {
+    "lat": 51.6568026,
+    "lon": 39.1852768
+   },
+   "tags": {
+    "addr:housenumber": "123",
+    "addr:street": "улица 20-летия Октября",
+    "building": "yes",
+    "building:levels": "5",
+    "fire_operator": "RU-VOR-1-2",
+    "fire_rank": "2",
+    "name": "Европа",
+    "phone": "+7-473-2391991",
+    "shop": "mall"
+   }
+  },
+  {
+   "type": "way",
+   "id": 67172563,
+   "center": {
+    "lat": 51.64426,
+    "lon": 39.1429263
+   },
+   "tags": {
+    "addr:housenumber": "3А",
+    "addr:street": "проспект Патриотов",
+    "building": "retail",
+    "name": "Юго-Запад",
+    "shop": "mall"
+   }
+  },
+  {
+   "type": "way",
+   "id": 69890526,
+   "center": {
+    "lat": 51.6735224,
+    "lon": 39.2125585
+   },
+   "tags": {
+    "addr:housenumber": "54А",
+    "addr:street": "улица 20-летия ВЛКСМ",
+    "building": "commercial",
+    "building:levels": "4",
+    "fire_operator": "RU-VOR-1-1",
+    "fire_rank": "2",
+    "karta01.ru:name": "ООО «Петровский пассаж Ренессанс»",
+    "name": "Петровский Пассаж",
+    "opening_hours": "Mo-Su 10:00-22:00",
+    "phone": "+7 473 2557979",
+    "shop": "mall",
+    "website": "https://petropassage.ru/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 70006568,
+   "center": {
+    "lat": 51.6692913,
+    "lon": 39.2062165
+   },
+   "tags": {
+    "addr:city": "Воронеж",
+    "addr:country": "RU",
+    "addr:housenumber": "32А",
+    "addr:postcode": "394036",
+    "addr:street": "проспект Революции",
+    "alt_name": "Макдональдс",
+    "amenity": "fast_food",
+    "brand": "Вкусно и точка",
+    "brand:en": "McDonald's",
+    "brand:ru": "Вкусно — и точка",
+    "brand:wikidata": "Q38076",
+    "brand:wikipedia": "en:McDonald's",
+    "building": "retail",
+    "contact:facebook": "https://www.facebook.com/mcdonaldsrussia",
+    "contact:phone": "+7 473 2559221",
+    "contact:website": "https://mcdonalds.ru",
+    "drive_through": "no",
+    "int_name": "McDonald's",
+    "name": "Вкусно и точка",
+    "not:brand:wikidata": "Q112406961",
+    "opening_hours": "Mo-Su 07:00-24:00",
+    "operator": "ООО «Вкусно и точка»",
+    "smoking": "no",
+    "takeaway": "yes",
+    "website": "https://vkusnoitochka.ru/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 80414660,
+   "center": {
+    "lat": 51.7064106,
+    "lon": 39.1767259
+   },
+   "tags": {
+    "addr:housenumber": "17А",
+    "addr:street": "улица Генерала Лизюкова",
+    "building": "yes",
+    "building:levels": "4",
+    "name": "Калинка",
+    "shop": "mall"
+   }
+  },
+  {
+   "type": "way",
+   "id": 82189580,
+   "center": {
+    "lat": 51.6445722,
+    "lon": 39.1393889
+   },
+   "tags": {
+    "addr:country": "RU",
+    "addr:housenumber": "5Г",
+    "addr:street": "проспект Патриотов",
+    "amenity": "fast_food",
+    "brand": "Вкусно и точка",
+    "brand:wikipedia": "en:McDonald’s",
+    "building": "retail",
+    "building:levels": "1",
+    "contact:facebook": "https://www.facebook.com/mcdonaldsrussia",
+    "contact:phone": "+7 473 2786487",
+    "contact:website": "https://mcdonalds.ru",
+    "drive_through": "yes",
+    "int_name": "Вкусно и точка",
+    "name": "Вкусно и точка",
+    "not:brand:wikidata": "Q112406961",
+    "opening_hours": "Mo-Su 00:00-05:00,06:00-24:00",
+    "operator": "ООО «Вкусно и точка»",
+    "ref:ogrn": "1027700251754",
+    "roof:levels": "1",
+    "smoking": "no",
+    "source": "local_knowledge;knowledge",
+    "source:position": "bing",
+    "takeaway": "yes",
+    "website": "https://vkusnoitochka.ru/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 84018508,
+   "center": {
+    "lat": 51.6886016,
+    "lon": 39.255974
+   },
+   "tags": {
+    "building": "yes",
+    "building:levels": "2",
+    "building:part": "yes",
+    "name": "Торговый центр \"Калита\"",
+    "shop": "mall"
+   }
+  },
+  {
+   "type": "way",
+   "id": 98713534,
+   "center": {
+    "lat": 51.7100454,
+    "lon": 39.1820774
+   },
+   "tags": {
+    "addr:housenumber": "114В",
+    "addr:street": "Московский проспект",
+    "building": "commercial",
+    "building:levels": "4",
+    "name": "ТЦ \"Москва\"",
+    "opening_hours": "Mo-Su 08:00-23:00",
+    "shop": "mall"
+   }
+  },
+  {
+   "type": "way",
+   "id": 99027524,
+   "center": {
+    "lat": 51.7018578,
+    "lon": 39.1814727
+   },
+   "tags": {
+    "addr:housenumber": "89Б",
+    "addr:street": "Московский проспект",
+    "building": "retail",
+    "building:levels": "3",
+    "height": "12 m",
+    "name": "Ваш выбор",
+    "shop": "mall",
+    "source": "local_knowledge",
+    "source:position": "bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 99985435,
+   "center": {
+    "lat": 51.6662555,
+    "lon": 39.1918131
+   },
+   "tags": {
+    "addr:city": "Воронеж",
+    "addr:housenumber": "35",
+    "addr:postcode": "394006",
+    "addr:street": "Кольцовская улица",
+    "brand": "Галерея Чижова",
+    "building": "retail",
+    "building:levels": "7",
+    "check_date": "2026-10-10",
+    "fire_operator": "RU-VOR-1-2",
+    "fire_rank": "3",
+    "internet_access": "wlan",
+    "layer": "1",
+    "name": "Центр Галереи Чижова",
+    "name:ru": "Галерея Чижова",
+    "official_name": "Торгово-развлекательный центр «Галерея Чижова»",
+    "opening_hours": "Mo-Su 10:00-22:00",
+    "payment:cash": "yes",
+    "payment:credit_cards": "yes",
+    "payment:debit_cards": "yes",
+    "phone": "+7 473 261-99-99",
+    "shop": "mall",
+    "tourism": "attraction",
+    "website": "https://shoppingcenter-gallery-chizhov.ru/",
+    "wheelchair": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 109856794,
+   "center": {
+    "lat": 51.680048,
+    "lon": 39.1240504
+   },
+   "tags": {
+    "addr:housenumber": "233Д",
+    "addr:street": "улица 9 Января",
+    "building": "retail",
+    "building:levels": "2",
+    "name": "Торговый дом \"Уютный\"",
+    "shop": "mall"
+   }
+  },
+  {
+   "type": "way",
+   "id": 113156585,
+   "center": {
+    "lat": 51.6830396,
+    "lon": 39.1995584
+   },
+   "tags": {
+    "addr:city": "Воронеж",
+    "addr:housenumber": "70",
+    "addr:postcode": "394061",
+    "addr:street": "улица Урицкого",
+    "building": "retail",
+    "building:levels": "4",
+    "name": "Центр домашнего мира",
+    "shop": "mall",
+    "short_name": "ЦДМ"
+   }
+  },
+  {
+   "type": "way",
+   "id": 117350466,
+   "center": {
     "lat": 51.6166754,
     "lon": 39.1749003
-  },
-  "tags": {
+   },
+   "tags": {
     "amenity": "toilets",
     "building": "yes"
-  }
-},
-{
-  "type": "way",
-  "id": 174669234,
-  "center": {
+   }
+  },
+  {
+   "type": "way",
+   "id": 159697157,
+   "center": {
+    "lat": 51.6779495,
+    "lon": 39.293185
+   },
+   "tags": {
+    "addr:housenumber": "66А",
+    "addr:street": "улица Остужева",
+    "building": "yes",
+    "name": "Торговый центр \"Гильдия\"",
+    "shop": "mall"
+   }
+  },
+  {
+   "type": "way",
+   "id": 174669234,
+   "center": {
     "lat": 51.6717536,
     "lon": 39.1729256
-  },
-  "tags": {
+   },
+   "tags": {
     "amenity": "toilets",
     "building": "yes",
     "fee": "no",
     "wheelchair": "no"
-  }
-},
-{
-  "type": "way",
-  "id": 247031663,
-  "center": {
+   }
+  },
+  {
+   "type": "way",
+   "id": 197351715,
+   "center": {
+    "lat": 51.6636709,
+    "lon": 39.1947505
+   },
+   "tags": {
+    "addr:city": "Воронеж",
+    "addr:housenumber": "64А",
+    "addr:street": "улица Фридриха Энгельса",
+    "building": "retail",
+    "building:levels": "9",
+    "fire_operator": "RU-VOR-1-2",
+    "fire_rank": "2",
+    "name": "Атмосфера",
+    "opening_hours": "Mo-Su 10:00-22:00",
+    "shop": "mall",
+    "toilets": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 247031663,
+   "center": {
     "lat": 51.7277378,
     "lon": 39.2642397
-  },
-  "tags": {
+   },
+   "tags": {
     "amenity": "toilets",
     "building": "yes"
-  }
-},
-{
-  "type": "way",
-  "id": 278531145,
-  "center": {
+   }
+  },
+  {
+   "type": "way",
+   "id": 248184592,
+   "center": {
+    "lat": 51.7197024,
+    "lon": 39.271
+   },
+   "tags": {
+    "addr:city": "Воронеж",
+    "addr:housenumber": "40",
+    "addr:postcode": "394010",
+    "addr:street": "улица Богдана Хмельницкого",
+    "building": "retail",
+    "name": "ТЦ на Техникуме",
+    "shop": "mall"
+   }
+  },
+  {
+   "type": "way",
+   "id": 256605133,
+   "center": {
+    "lat": 51.6972521,
+    "lon": 39.2736492
+   },
+   "tags": {
+    "addr:city": "Воронеж",
+    "addr:housenumber": "174П",
+    "addr:postcode": "394063",
+    "addr:street": "Ленинский проспект",
+    "building": "retail",
+    "building:levels": "5",
+    "building:levels:underground": "1",
+    "name": "Максимир",
+    "opening_hours": "Mo-Su 10:00-22:00",
+    "phone": "+7 473 233 02 20",
+    "roof:shape": "flat",
+    "shop": "mall",
+    "website": "http://www.maxi-mir.ru",
+    "wheelchair": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 263450303,
+   "center": {
+    "lat": 51.603233,
+    "lon": 39.2380463
+   },
+   "tags": {
+    "addr:city": "Воронеж",
+    "addr:housenumber": "58/24",
+    "addr:street": "Ростовская улица",
+    "building": "retail",
+    "building:levels": "2",
+    "fire_rank": "2",
+    "name": "ТЦ \"Южный полюс\"",
+    "shop": "mall"
+   }
+  },
+  {
+   "type": "way",
+   "id": 265903514,
+   "center": {
+    "lat": 51.6350102,
+    "lon": 39.2752875
+   },
+   "tags": {
+    "addr:city": "Воронеж",
+    "addr:housenumber": "5Х",
+    "addr:street": "улица Туполева",
+    "building": "retail",
+    "name": "ТЦ \"Айсберг\"",
+    "shop": "mall"
+   }
+  },
+  {
+   "type": "way",
+   "id": 278531145,
+   "center": {
     "lat": 51.6961924,
     "lon": 39.2702493
-  },
-  "tags": {
+   },
+   "tags": {
     "amenity": "toilets",
     "building": "yes"
-  }
-},
-{
-  "type": "way",
-  "id": 289452135,
-  "center": {
+   }
+  },
+  {
+   "type": "way",
+   "id": 284374418,
+   "center": {
+    "lat": 51.6865423,
+    "lon": 39.2659391
+   },
+   "tags": {
+    "addr:housenumber": "156В",
+    "addr:street": "Ленинский проспект",
+    "building": "retail",
+    "building:levels": "1",
+    "name": "Остужевский Дом Мебели",
+    "shop": "mall"
+   }
+  },
+  {
+   "type": "way",
+   "id": 289452135,
+   "center": {
     "lat": 51.7442851,
     "lon": 39.3723438
-  },
-  "tags": {
+   },
+   "tags": {
     "access": "yes",
     "amenity": "toilets",
     "building": "yes",
@@ -527,43 +1750,123 @@
     "toilets:disposal": "bucket",
     "unisex": "yes",
     "wheelchair": "no"
-  }
-},
-{
-  "type": "way",
-  "id": 312093696,
-  "center": {
+   }
+  },
+  {
+   "type": "way",
+   "id": 291192695,
+   "center": {
+    "lat": 51.6249559,
+    "lon": 39.0776311
+   },
+   "tags": {
+    "addr:housenumber": "4А",
+    "addr:street": "Тепличная улица",
+    "building": "yes",
+    "building:levels": "4",
+    "name": "Тенистый",
+    "opening_hours": "Mo-Su 09:00-21:00",
+    "shop": "mall"
+   }
+  },
+  {
+   "type": "way",
+   "id": 312093696,
+   "center": {
     "lat": 51.6546613,
     "lon": 39.1820268
-  },
-  "tags": {
+   },
+   "tags": {
     "amenity": "toilets",
     "building": "yes",
     "building:levels": "1.5",
     "building:material": "brick",
     "unisex": "yes"
-  }
-},
-{
-  "type": "way",
-  "id": 335221645,
-  "center": {
+   }
+  },
+  {
+   "type": "way",
+   "id": 335221645,
+   "center": {
     "lat": 51.6314058,
     "lon": 39.0770388
-  },
-  "tags": {
+   },
+   "tags": {
     "amenity": "toilets",
     "building": "yes"
-  }
-},
-{
-  "type": "way",
-  "id": 413992252,
-  "center": {
+   }
+  },
+  {
+   "type": "way",
+   "id": 347141542,
+   "center": {
+    "lat": 51.6334106,
+    "lon": 39.2306173
+   },
+   "tags": {
+    "addr:housenumber": "1Д",
+    "addr:street": "Ленинский проспект",
+    "building": "retail",
+    "name": "ТЦ Левый Берег",
+    "official_name": "Торговый центр \"Левый Берег\"",
+    "shop": "mall",
+    "website": "https://levbereg.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 359280562,
+   "center": {
+    "lat": 51.6838186,
+    "lon": 39.2635826
+   },
+   "tags": {
+    "addr:housenumber": "150Б",
+    "addr:street": "Ленинский проспект",
+    "building": "yes",
+    "name": "Пассаж",
+    "shop": "mall"
+   }
+  },
+  {
+   "type": "way",
+   "id": 365092004,
+   "center": {
+    "lat": 51.6851775,
+    "lon": 39.1281642
+   },
+   "tags": {
+    "addr:housenumber": "288А",
+    "addr:street": "улица 9 Января",
+    "building": "retail",
+    "name": "Жемчужина",
+    "shop": "mall"
+   }
+  },
+  {
+   "type": "way",
+   "id": 368618217,
+   "center": {
+    "lat": 51.7144521,
+    "lon": 39.1668687
+   },
+   "tags": {
+    "addr:city": "Воронеж",
+    "addr:housenumber": "30",
+    "addr:street": "бульвар Победы",
+    "building": "retail",
+    "name": "ТЦ \"Дон\"",
+    "shop": "mall"
+   }
+  },
+  {
+   "type": "way",
+   "id": 413992252,
+   "center": {
     "lat": 51.7031209,
     "lon": 39.1326263
-  },
-  "tags": {
+   },
+   "tags": {
     "amenity": "toilets",
     "building": "yes",
     "changing_table": "no",
@@ -572,42 +1875,202 @@
     "toilets:disposal": "flush",
     "unisex": "yes",
     "wheelchair": "no"
-  }
-},
-{
-  "type": "way",
-  "id": 415312986,
-  "center": {
+   }
+  },
+  {
+   "type": "way",
+   "id": 415312986,
+   "center": {
     "lat": 51.7133831,
     "lon": 39.1382395
-  },
-  "tags": {
+   },
+   "tags": {
     "amenity": "toilets",
     "building": "yes",
     "female": "yes",
     "toilets:disposal": "pitlatrine"
-  }
-},
-{
-  "type": "way",
-  "id": 674005514,
-  "center": {
+   }
+  },
+  {
+   "type": "way",
+   "id": 506063213,
+   "center": {
+    "lat": 51.6640098,
+    "lon": 39.2469399
+   },
+   "tags": {
+    "addr:city": "Воронеж",
+    "addr:housenumber": "95Б",
+    "addr:postcode": "394007",
+    "addr:street": "Ленинский проспект",
+    "building": "yes",
+    "name": "Европа",
+    "opening_hours": "Mo-Su 09:00-23:00",
+    "shop": "mall",
+    "toilets": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 506304428,
+   "center": {
+    "lat": 51.687481,
+    "lon": 39.2551167
+   },
+   "tags": {
+    "addr:country": "RU",
+    "addr:housenumber": "2Е",
+    "addr:street": "улица Остужева",
+    "amenity": "fast_food",
+    "brand": "Вкусно и точка",
+    "brand:en": "McDonald's",
+    "brand:ru": "Вкусно — и точка",
+    "brand:wikidata": "Q38076",
+    "brand:wikipedia": "en:McDonald’s",
+    "building": "yes",
+    "building:levels": "1",
+    "contact:email": "info@ru.mcd.com",
+    "contact:facebook": "https://www.facebook.com/mcdonaldsrussia",
+    "contact:instagram": "https://www.instagram.com/mcdonalds_rus/",
+    "contact:phone": "+7 473 2264330",
+    "contact:vk": "https://vk.com/mcdonaldsrussia",
+    "contact:website": "https://mcdonalds.ru",
+    "contact:youtube": "https://www.youtube.com/user/McDonaldsRussia",
+    "cuisine": "burger",
+    "drive_through": "yes",
+    "int_name": "McDonald's",
+    "internet_access": "wlan",
+    "name": "Вкусно и точка",
+    "not:brand:wikidata": "Q112406961",
+    "opening_hours": "Mo-Su 00:00-04:00,05:00-24:00",
+    "operator": "ООО «Вкусно и точка»",
+    "smoking": "no",
+    "source": "knowledge",
+    "takeaway": "yes",
+    "website": "https://vkusnoitochka.ru/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 524399474,
+   "center": {
+    "lat": 51.7068133,
+    "lon": 39.1490131
+   },
+   "tags": {
+    "addr:city": "Воронеж",
+    "addr:housenumber": "62",
+    "addr:street": "улица Генерала Лизюкова",
+    "building": "retail",
+    "building:levels": "2",
+    "description": "торговый центр",
+    "name": "Молодёжный",
+    "shop": "mall",
+    "start_date": "2018"
+   }
+  },
+  {
+   "type": "way",
+   "id": 593613770,
+   "center": {
+    "lat": 51.6841109,
+    "lon": 39.2637711
+   },
+   "tags": {
+    "addr:housenumber": "150В",
+    "addr:street": "Ленинский проспект",
+    "building": "yes",
+    "name": "Пассаж",
+    "shop": "mall"
+   }
+  },
+  {
+   "type": "way",
+   "id": 593613771,
+   "center": {
+    "lat": 51.683527,
+    "lon": 39.2633929
+   },
+   "tags": {
+    "addr:housenumber": "150А",
+    "addr:street": "Ленинский проспект",
+    "building": "yes",
+    "name": "Пассаж",
+    "shop": "mall"
+   }
+  },
+  {
+   "type": "way",
+   "id": 629872087,
+   "center": {
+    "lat": 51.6808384,
+    "lon": 39.1261186
+   },
+   "tags": {
+    "addr:city": "Воронеж",
+    "addr:housenumber": "223А",
+    "addr:street": "улица 9 Января",
+    "amenity": "cafe",
+    "building": "yes",
+    "building:levels": "1",
+    "name": "Макдоналдс"
+   }
+  },
+  {
+   "type": "way",
+   "id": 674005514,
+   "center": {
     "lat": 51.7341551,
     "lon": 39.3205947
-  },
-  "tags": {
+   },
+   "tags": {
     "access": "permissive",
     "amenity": "toilets"
-  }
-},
-{
-  "type": "way",
-  "id": 852615015,
-  "center": {
+   }
+  },
+  {
+   "type": "way",
+   "id": 675119131,
+   "center": {
+    "lat": 51.7140433,
+    "lon": 39.1910589
+   },
+   "tags": {
+    "building:levels": "2",
+    "building:part": "commercial",
+    "name": "ТЦ \"Пять Столиц\"",
+    "shop": "mall"
+   }
+  },
+  {
+   "type": "way",
+   "id": 764394637,
+   "center": {
+    "lat": 51.7407504,
+    "lon": 39.3090854
+   },
+   "tags": {
+    "addr:city": "Воронеж",
+    "addr:housenumber": "101к строение 1",
+    "addr:postcode": "394050",
+    "addr:street": "улица Фёдора Тютчева",
+    "building": "retail",
+    "building:levels": "2",
+    "description": "Торгово-развлекательный центр БОРОВОЕ расположен в микрорайоне Боровое г. Воронеж, вблизи федеральной трассы на 507м километре М4-Дон, Воронеж - Москва, Россия",
+    "name": "Боровое",
+    "opening_hours": "Mo-Su 10:00-21:00",
+    "shop": "mall",
+    "start_date": "2024-10-11"
+   }
+  },
+  {
+   "type": "way",
+   "id": 852615015,
+   "center": {
     "lat": 51.7367246,
     "lon": 39.3477429
-  },
-  "tags": {
+   },
+   "tags": {
     "access": "yes",
     "amenity": "toilets",
     "building": "yes",
@@ -618,108 +2081,149 @@
     "toilets:handwashing": "no",
     "unisex": "yes",
     "wheelchair": "no"
-  }
-},
-{
-  "type": "way",
-  "id": 952028996,
-  "center": {
-    "lat": 51.6622330,
-    "lon": 39.2032271
+   }
   },
-  "tags": {
+  {
+   "type": "way",
+   "id": 952028996,
+   "center": {
+    "lat": 51.662233,
+    "lon": 39.2032271
+   },
+   "tags": {
     "amenity": "toilets",
     "building": "yes",
     "fee": "yes",
     "wheelchair": "limited"
-  }
-},
-{
-  "type": "way",
-  "id": 952028997,
-  "center": {
+   }
+  },
+  {
+   "type": "way",
+   "id": 952028997,
+   "center": {
     "lat": 51.6617812,
     "lon": 39.2010641
-  },
-  "tags": {
+   },
+   "tags": {
     "amenity": "toilets",
     "building": "yes",
     "fee": "yes",
     "wheelchair": "no"
-  }
-},
-{
-  "type": "way",
-  "id": 1232011760,
-  "center": {
+   }
+  },
+  {
+   "type": "way",
+   "id": 975001174,
+   "center": {
+    "lat": 51.7148638,
+    "lon": 39.2685253
+   },
+   "tags": {
+    "addr:city": "Воронеж",
+    "addr:housenumber": "38Дк2",
+    "addr:postcode": "394010",
+    "addr:street": "улица Артамонова",
+    "building": "construction",
+    "name": "ТЦ \"Лазурный\"",
+    "opening_hours": "08:00-22:00",
+    "shop": "mall"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1232011760,
+   "center": {
     "lat": 51.6594151,
     "lon": 39.2124206
-  },
-  "tags": {
+   },
+   "tags": {
     "amenity": "toilets",
     "building": "yes",
     "toilets:disposal": "flush"
-  }
-},
-{
-  "type": "way",
-  "id": 1262995887,
-  "center": {
+   }
+  },
+  {
+   "type": "way",
+   "id": 1262995887,
+   "center": {
     "lat": 51.6867426,
     "lon": 39.2546662
-  },
-  "tags": {
+   },
+   "tags": {
     "access": "yes",
     "amenity": "toilets",
     "building": "warehouse",
     "male": "yes",
     "toilets:disposal": "flush",
     "wheelchair": "yes"
-  }
-},
-{
-  "type": "way",
-  "id": 1318462020,
-  "center": {
+   }
+  },
+  {
+   "type": "way",
+   "id": 1318462020,
+   "center": {
     "lat": 51.6865881,
     "lon": 39.2539826
-  },
-  "tags": {
+   },
+   "tags": {
     "amenity": "toilets",
     "building": "yes",
     "female": "yes",
     "toilets:disposal": "flush",
     "wheelchair": "yes"
-  }
-},
-{
-  "type": "way",
-  "id": 1474955619,
-  "center": {
+   }
+  },
+  {
+   "type": "way",
+   "id": 1474955619,
+   "center": {
     "lat": 51.6553793,
     "lon": 39.2142965
-  },
-  "tags": {
+   },
+   "tags": {
     "access": "yes",
     "amenity": "toilets",
     "building": "yes",
     "toilets:disposal": "flush",
     "unisex": "yes",
     "wheelchair": "yes"
-  }
-},
-{
-  "type": "way",
-  "id": 1474955652,
-  "center": {
+   }
+  },
+  {
+   "type": "way",
+   "id": 1474955652,
+   "center": {
     "lat": 51.6544166,
     "lon": 39.2134758
-  },
-  "tags": {
+   },
+   "tags": {
     "amenity": "toilets",
     "building": "yes"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 12579297,
+   "center": {
+    "lat": 51.7060825,
+    "lon": 39.1493959
+   },
+   "tags": {
+    "addr:housenumber": "60",
+    "addr:street": "улица Генерала Лизюкова",
+    "building": "retail",
+    "building:levels": "4",
+    "description": "торгово-развлекательный центр",
+    "fax": "+7-473-2745206",
+    "name": "Аксиома",
+    "opening_hours": "Mo-Su 09:00-21:00",
+    "phone": "+7-473-2745206",
+    "shop": "mall",
+    "source": "local_knowledge;knowledge",
+    "source:position": "bing",
+    "type": "multipolygon",
+    "website": "https://www.fk-aksioma.ru/"
+   }
   }
-}
-
-  ]
+ ]
 }

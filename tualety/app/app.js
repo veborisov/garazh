@@ -39,6 +39,27 @@ let pendingLatLng = null;
 
 // ---------- Данные ----------
 
+// Кафе и ТЦ: туалет внутри, но в OSM он отдельно не отмечен.
+const CHAINS = [
+  [/вкусно|макдоналдс/i, 'Вкусно — и точка'],
+  [/бургер кинг|burger king/i, 'Бургер Кинг'],
+  [/rostic|ростикс|kfc/i, 'Rostic’s'],
+];
+
+function venueName(t) {
+  if (t.shop === 'mall') return /^тц|торгов|центр|пассаж|дом|ярмарка/i.test(t.name) ? t.name : `ТЦ «${t.name}»`;
+  return CHAINS.find(([re]) => re.test(t.name))?.[1] || t.name;
+}
+
+// Одна сеть в 200 м (старая и новая вывеска в OSM) — одна точка; остаётся та, где больше сведений.
+function dropDoubles(list) {
+  const info = (p) => (p.hours ? 2 : 0) + (p.address ? 1 : 0);
+  const kept = [];
+  for (const p of list.slice().sort((a, b) => info(b) - info(a)))
+    if (!p.venue || !kept.some((k) => k.venue && k.name === p.name && distM(k, p) < 200)) kept.push(p);
+  return kept;
+}
+
 function fromOsm(el) {
   const t = el.tags || {};
   const lat = el.lat ?? el.center?.lat;
@@ -59,6 +80,16 @@ function fromOsm(el) {
     access: t.access || '',
     note: '',
     user: false,
+    // У заведения цена и доступность в тегах относятся не к туалету.
+    ...(t.amenity !== 'toilets' && {
+      venue: true,
+      name: venueName(t),
+      fee: '',
+      price: '',
+      wheelchair: t['toilets:wheelchair'] || '',
+      access: '',
+      note: t.shop === 'mall' ? 'Туалет внутри торгового центра.' : 'Туалет внутри заведения, может понадобиться код с чека.',
+    }),
     sources: [{ name: 'OpenStreetMap', url: `https://www.openstreetmap.org/${el.type}/${el.id}` }],
   };
 }
@@ -73,7 +104,7 @@ function distM(a, b) {
 function mergeExtra(base) {
   const result = base.slice();
   for (const x of extraPoints) {
-    const near = result.find((p) => !p.id.startsWith('ext-') && distM(p, x) < 35);
+    const near = result.find((p) => !p.id.startsWith('ext-') && !p.venue && distM(p, x) < 35);
     if (!near) {
       result.push({ ...x, sources: [...x.sources] });
       continue;
@@ -85,7 +116,8 @@ function mergeExtra(base) {
 }
 
 function rebuild() {
-  points = mergeExtra(osmElements.map(fromOsm).filter((p) => p.lat != null));
+  const real = osmElements.filter((el) => el.tags?.toilets !== 'no' || el.tags.amenity === 'toilets');
+  points = mergeExtra(dropDoubles(real.map(fromOsm).filter((p) => p.lat != null)));
   points = points.map((p) => (edits.overrides[p.id] ? { ...p, ...edits.overrides[p.id], edited: true } : p));
   points.push(...edits.added.map((p) => ({ ...p, user: true })));
   points.forEach((p) => (p.open = Hours.isOpen(p.hours)));
@@ -96,7 +128,7 @@ function priceText(p) {
   if (p.price) return `${p.price} ₽`;
   if (p.fee === 'no') return 'бесплатно';
   if (p.fee === 'yes') return 'платно, цена неизвестна';
-  return 'стоимость неизвестна';
+  return p.venue ? 'обычно бесплатно' : 'стоимость неизвестна';
 }
 
 function isFree(p) {
@@ -155,14 +187,17 @@ function showList(on) {
   map.invalidateSize();
 }
 
+// Поиск без знаков препинания: «лизюкова 4» находит «Лизюкова, 4Г», «вкусно и точка» — «Вкусно — и точка».
+const plain = (s) => s.toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]+/g, ' ').trim();
+
 function visible() {
-  const q = $('search').value.trim().toLowerCase();
+  const q = plain($('search').value);
   return points.filter((p) => {
     if (!$('f-private').checked && ['customers', 'private', 'no'].includes(p.access)) return false;
     if ($('f-open').checked && p.open !== true) return false;
     if ($('f-free').checked && !isFree(p)) return false;
     if ($('f-wheel').checked && p.wheelchair !== 'yes' && p.wheelchair !== 'limited') return false;
-    if (q && !`${title(p)} ${p.address} ${p.note}`.toLowerCase().includes(q)) return false;
+    if (q && !plain(`${title(p)} ${p.address} ${p.note}`).includes(q)) return false;
     return true;
   }).sort((a, b) => (here ? distM(here, a) - distM(here, b) : 0));
 }
@@ -395,7 +430,9 @@ function nearest(located) {
   // С геолокацией место каждый раз свежее: человек мог уйти.
   if (located !== true && (api.geo || !here)) return locate(true);
   showList(false);
-  const p = visible().find((x) => x.open === true);
+  // У многих кафе и ТЦ в OSM нет режима, а с 10 до 21 они почти всегда открыты.
+  const hour = new Date().getHours();
+  const p = visible().find((x) => x.open === true || (x.venue && !x.hours && hour >= 10 && hour < 21));
   if (!p) return alert('Среди показанных точек сейчас нет открытых. Снимите часть фильтров.');
   select(p.id, false);
   map.fitBounds([[here.lat, here.lon], [p.lat, p.lon]], { padding: [60, 60], maxZoom: 17, animate: false });
