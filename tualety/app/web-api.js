@@ -3,8 +3,7 @@
   if (window.api) return;
 
   const OVERPASS_URLS = ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
-  const QUERY =
-    '[out:json][timeout:60];area["name"="Воронеж"]["place"="city"]->.a;(nwr["amenity"="toilets"](area.a);nwr["amenity"~"^(fast_food|cafe|restaurant)$"]["name"~"Вкусно.*точка|Бургер Кинг|Burger King|Rostic|Ростикс|KFC|Макдоналдс",i](area.a);nwr["shop"="mall"]["name"](area.a);nwr["amenity"="fuel"]["brand"~"Роснефть|Лукойл|Татнефть|Teboil|Газпром|Shell",i](area.a);nwr["amenity"="fuel"]["name"~"Роснефть|Лукойл|Татнефть|Teboil|Газпром|Shell",i](area.a);nwr["railway"="station"]["name"~"^Воронеж"](area.a);nwr["amenity"="bus_station"]["name"~"вокзал|Юго-Западная",i](area.a);nwr["shop"~"^(supermarket|wholesale)$"]["name"~"Лента|METRO|О.{0,3}КЕЙ|Ашан|Линия",i](area.a);nwr["toilets"="yes"](area.a););out center tags;';
+  const QUERY = window.OVERPASS_QUERY;
 
   const read = (key, fallback) => {
     try {

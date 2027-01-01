@@ -1,29 +1,53 @@
 {
- "version": 0.6,
- "generator": "Overpass API via overpass-rust v.0.5.0",
- "osm3s": {
-  "timestamp_osm_base": "2027-01-01T09:13:20Z",
-  "timestamp_areas_base": "2027-01-01T09:13:20Z",
-  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
- },
- "elements": [
-  {
-   "type": "node",
-   "id": 332394243,
-   "lat": 51.6668755,
-   "lon": 39.207554,
-   "tags": {
+  "version": 0.6,
+  "generator": "Overpass API via overpass-rust v.0.5.0",
+  "osm3s": {
+    "timestamp_osm_base": "2027-01-01T09:19:25Z",
+    "timestamp_areas_base": "2027-01-01T09:19:25Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 332394243,
+  "lat": 51.6668755,
+  "lon": 39.2075540,
+  "tags": {
     "amenity": "toilets",
     "check_date": "2025-04-29",
     "source:position": "bing"
-   }
-  },
-  {
-   "type": "node",
-   "id": 413463737,
-   "lat": 51.6572734,
-   "lon": 39.2068981,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 402523694,
+  "lat": 51.6188894,
+  "lon": 39.3648768,
+  "tags": {
+    "amenity": "fuel",
+    "brand": "Роснефть",
+    "contact:phone": "+7 800 7757588",
+    "contact:website": "https://rosneft-azs.ru",
+    "fuel:diesel": "yes",
+    "fuel:discount": "Семейная команда",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Роснефть",
+    "name:ru": "Роснефть",
+    "opening_hours": "24/7",
+    "operator": "АО \"Воронежнефтепродукт\"",
+    "ref": "101",
+    "shop": "yes",
+    "short_name": "АЗК 101"
+  }
+},
+{
+  "type": "node",
+  "id": 413463737,
+  "lat": 51.6572734,
+  "lon": 39.2068981,
+  "tags": {
     "amenity": "fast_food",
     "brand": "Бургер Кинг",
     "brand:en": "Burger King",
@@ -42,75 +66,149 @@
     "opening_hours": "Mo-Sa 08:00-22:00; Su 09:00-22:00",
     "operator": "ООО \"Бургер Рус\"",
     "takeaway": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 562825471,
-   "lat": 51.6589137,
-   "lon": 39.1996586,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 562825471,
+  "lat": 51.6589137,
+  "lon": 39.1996586,
+  "tags": {
     "amenity": "toilets"
-   }
-  },
-  {
-   "type": "node",
-   "id": 588647651,
-   "lat": 51.6637226,
-   "lon": 39.1880399,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 588647651,
+  "lat": 51.6637226,
+  "lon": 39.1880399,
+  "tags": {
     "amenity": "toilets",
     "opening_hours": "Mo-Su 08:00-22:00"
-   }
-  },
-  {
-   "type": "node",
-   "id": 836054402,
-   "lat": 51.6172039,
-   "lon": 39.1780346,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 603620102,
+  "lat": 51.6142509,
+  "lon": 39.3801815,
+  "tags": {
+    "amenity": "fuel",
+    "brand": "Роснефть",
+    "cafe": "yes",
+    "contact:phone": "+7 800 7757588",
+    "contact:website": "https://rosneft-azs.ru",
+    "fuel:diesel": "yes",
+    "fuel:discount": "Семейная команда",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Роснефть",
+    "name:ru": "Роснефть",
+    "opening_hours": "24/7",
+    "operator": "АО \"Воронежнефтепродукт\"",
+    "ref": "28",
+    "shop": "yes",
+    "short_name": "АЗК 28"
+  }
+},
+{
+  "type": "node",
+  "id": 663565426,
+  "lat": 51.6502567,
+  "lon": 39.4218282,
+  "tags": {
+    "amenity": "fuel",
+    "brand": "Роснефть",
+    "contact:phone": "+7 800 7757588",
+    "contact:website": "https://rosneft-azs.ru",
+    "fuel:diesel": "yes",
+    "fuel:discount": "Семейная команда",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Роснефть",
+    "name:ru": "Роснефть",
+    "opening_hours": "24/7",
+    "operator": "АО \"Воронежнефтепродукт\"",
+    "ref": "72",
+    "shop": "yes",
+    "short_name": "АЗК 72"
+  }
+},
+{
+  "type": "node",
+  "id": 755771823,
+  "lat": 51.6528137,
+  "lon": 39.0436939,
+  "tags": {
+    "amenity": "fuel",
+    "brand": "Лукойл",
+    "compressed_air": "yes",
+    "contact:email": "hotline@lukoil.com",
+    "contact:phone": "+7 800 1000911",
+    "contact:website": "https://lukoil.ru/",
+    "fuel:diesel": "yes",
+    "fuel:octane_100": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "internet_access": "wlan",
+    "name": "Лукойл",
+    "name:en": "Lukoil",
+    "name:ru": "Лукойл",
+    "opening_hours": "24/7",
+    "operator": "ООО \"ЛУКОЙЛ-Югнефтепродукт\"",
+    "ref": "36708",
+    "shop": "yes",
+    "toilets": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 836054402,
+  "lat": 51.6172039,
+  "lon": 39.1780346,
+  "tags": {
     "amenity": "fuel",
     "fuel:diesel": "yes",
     "fuel:octane_92": "yes",
     "fuel:octane_95": "yes",
     "name": "Shell",
     "opening_hours": "24/7"
-   }
-  },
-  {
-   "type": "node",
-   "id": 951893470,
-   "lat": 51.7277279,
-   "lon": 39.2273785,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 951893470,
+  "lat": 51.7277279,
+  "lon": 39.2273785,
+  "tags": {
     "amenity": "toilets"
-   }
-  },
-  {
-   "type": "node",
-   "id": 1054491824,
-   "lat": 51.7175038,
-   "lon": 39.1726503,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 1054491824,
+  "lat": 51.7175038,
+  "lon": 39.1726503,
+  "tags": {
     "amenity": "toilets"
-   }
-  },
-  {
-   "type": "node",
-   "id": 1245659119,
-   "lat": 51.6678286,
-   "lon": 39.2065145,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 1245659119,
+  "lat": 51.6678286,
+  "lon": 39.2065145,
+  "tags": {
     "name": "ЦУМ",
     "shop": "mall"
-   }
-  },
-  {
-   "type": "node",
-   "id": 1444244905,
-   "lat": 51.6976254,
-   "lon": 39.273148,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 1444244905,
+  "lat": 51.6976254,
+  "lon": 39.2731480,
+  "tags": {
     "alt_name": "Kentucky Fried Chicken",
     "amenity": "fast_food",
     "brand": "KFC",
@@ -125,14 +223,14 @@
     "phone": "+7 905 6511026",
     "takeaway": "yes",
     "website": "https://www.kfc.ru/"
-   }
-  },
-  {
-   "type": "node",
-   "id": 1519320340,
-   "lat": 51.6590937,
-   "lon": 39.1031161,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 1519320340,
+  "lat": 51.6590937,
+  "lon": 39.1031161,
+  "tags": {
     "amenity": "fuel",
     "brand": "Татнефть",
     "contact:phone": "+7 800 5555911",
@@ -146,44 +244,44 @@
     "opening_hours": "24/7",
     "operator": "ООО \"Татнефть-АЗС-Запад\"",
     "ref": "617"
-   }
-  },
-  {
-   "type": "node",
-   "id": 1668290947,
-   "lat": 51.7124945,
-   "lon": 39.1605396,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 1668290947,
+  "lat": 51.7124945,
+  "lon": 39.1605396,
+  "tags": {
     "amenity": "toilets",
     "fee": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 1817640292,
-   "lat": 51.6491224,
-   "lon": 39.0939102,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 1817640292,
+  "lat": 51.6491224,
+  "lon": 39.0939102,
+  "tags": {
     "amenity": "fuel",
     "name": "Газпром"
-   }
-  },
-  {
-   "type": "node",
-   "id": 2020446772,
-   "lat": 51.6436892,
-   "lon": 39.1392288,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 2020446772,
+  "lat": 51.6436892,
+  "lon": 39.1392288,
+  "tags": {
     "amenity": "toilets",
     "source:position": "bing"
-   }
-  },
-  {
-   "type": "node",
-   "id": 2141077824,
-   "lat": 51.6804881,
-   "lon": 39.116422,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 2141077824,
+  "lat": 51.6804881,
+  "lon": 39.1164220,
+  "tags": {
     "amenity": "fuel",
     "brand": "Роснефть",
     "brand:en": "Rosneft",
@@ -202,23 +300,41 @@
     "operator": "АО \"Воронежнефтепродукт\"",
     "ref": "100",
     "shop": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 2321053161,
-   "lat": 51.7307773,
-   "lon": 39.2266664,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 2168373379,
+  "lat": 51.6467929,
+  "lon": 39.4140391,
+  "tags": {
     "amenity": "toilets"
-   }
-  },
-  {
-   "type": "node",
-   "id": 2470103362,
-   "lat": 51.7176306,
-   "lon": 39.177069,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 2179569035,
+  "lat": 51.6424506,
+  "lon": 39.4076636,
+  "tags": {
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 2321053161,
+  "lat": 51.7307773,
+  "lon": 39.2266664,
+  "tags": {
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 2470103362,
+  "lat": 51.7176306,
+  "lon": 39.1770690,
+  "tags": {
     "brand": "Лента",
     "brand:en": "Lenta",
     "brand:wikidata": "Q4258608",
@@ -242,14 +358,14 @@
     "website": "https://www.lenta.com",
     "wheelchair": "yes",
     "wheelchair:description:ru": "данные Ленты"
-   }
-  },
-  {
-   "type": "node",
-   "id": 2635140129,
-   "lat": 51.6667252,
-   "lon": 39.1918283,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 2635140129,
+  "lat": 51.6667252,
+  "lon": 39.1918283,
+  "tags": {
     "amenity": "fast_food",
     "brand": "Макдоналдс",
     "brand:en": "McDonald's",
@@ -269,14 +385,14 @@
     "opening_hours": "Mo-Su 09:00-22:00",
     "operator": "ООО «МакДоналдс»",
     "takeaway": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 2635140993,
-   "lat": 51.6978774,
-   "lon": 39.2733204,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 2635140993,
+  "lat": 51.6978774,
+  "lon": 39.2733204,
+  "tags": {
     "amenity": "fast_food",
     "brand": "Макдоналдс",
     "brand:en": "McDonald's",
@@ -296,34 +412,34 @@
     "opening_hours": "Mo-Su 10:00-22:00",
     "operator": "ООО «МакДоналдс»",
     "takeaway": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 2906174059,
-   "lat": 51.6794824,
-   "lon": 39.204485,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 2906174059,
+  "lat": 51.6794824,
+  "lon": 39.2044850,
+  "tags": {
     "amenity": "toilets"
-   }
-  },
-  {
-   "type": "node",
-   "id": 3303338833,
-   "lat": 51.7038413,
-   "lon": 39.1484775,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 3303338833,
+  "lat": 51.7038413,
+  "lon": 39.1484775,
+  "tags": {
     "amenity": "toilets",
     "source": "local_knowledge",
     "source:position": "bing"
-   }
-  },
-  {
-   "type": "node",
-   "id": 3405402557,
-   "lat": 51.6663719,
-   "lon": 39.1916298,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 3405402557,
+  "lat": 51.6663719,
+  "lon": 39.1916298,
+  "tags": {
     "alt_name": "Kentucky Fried Chicken",
     "amenity": "fast_food",
     "brand": "KFC",
@@ -338,89 +454,89 @@
     "phone": "+7 473 2602378",
     "takeaway": "yes",
     "website": "https://www.kfc.ru/"
-   }
-  },
-  {
-   "type": "node",
-   "id": 3498115060,
-   "lat": 51.6578067,
-   "lon": 39.2424153,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 3498115060,
+  "lat": 51.6578067,
+  "lon": 39.2424153,
+  "tags": {
     "amenity": "toilets"
-   }
-  },
-  {
-   "type": "node",
-   "id": 3672896476,
-   "lat": 51.6810128,
-   "lon": 39.2862798,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 3672896476,
+  "lat": 51.6810128,
+  "lon": 39.2862798,
+  "tags": {
     "access": "customers",
     "amenity": "toilets",
     "unisex": "yes",
     "wheelchair": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 3672924630,
-   "lat": 51.6571947,
-   "lon": 39.2494511,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 3672924630,
+  "lat": 51.6571947,
+  "lon": 39.2494511,
+  "tags": {
     "amenity": "toilets"
-   }
-  },
-  {
-   "type": "node",
-   "id": 3673328846,
-   "lat": 51.6559341,
-   "lon": 39.135065,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 3673328846,
+  "lat": 51.6559341,
+  "lon": 39.1350650,
+  "tags": {
     "access": "customers",
     "amenity": "toilets",
     "unisex": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 3673346130,
-   "lat": 51.6681536,
-   "lon": 39.1267947,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 3673346130,
+  "lat": 51.6681536,
+  "lon": 39.1267947,
+  "tags": {
     "access": "customers",
     "amenity": "toilets",
     "unisex": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 3678935406,
-   "lat": 51.6582166,
-   "lon": 39.2471813,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 3678935406,
+  "lat": 51.6582166,
+  "lon": 39.2471813,
+  "tags": {
     "access": "yes",
     "amenity": "toilets",
     "toilets:disposal": "chemical",
     "unisex": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 3679870516,
-   "lat": 51.6273787,
-   "lon": 39.286336,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 3679870516,
+  "lat": 51.6273787,
+  "lon": 39.2863360,
+  "tags": {
     "amenity": "toilets",
     "unisex": "yes",
     "wheelchair": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 3706446019,
-   "lat": 51.7179197,
-   "lon": 39.1777177,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 3706446019,
+  "lat": 51.7179197,
+  "lon": 39.1777177,
+  "tags": {
     "amenity": "fast_food",
     "brand": "Макдоналдс",
     "brand:en": "McDonald's",
@@ -438,23 +554,32 @@
     "opening_hours": "Mo-Su 10:00-22:00",
     "operator": "ООО «МакДоналдс»",
     "takeaway": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 3786109281,
-   "lat": 51.7105653,
-   "lon": 39.1599404,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 3782189404,
+  "lat": 51.6145792,
+  "lon": 39.3904071,
+  "tags": {
     "amenity": "toilets"
-   }
-  },
-  {
-   "type": "node",
-   "id": 3787564457,
-   "lat": 51.7106524,
-   "lon": 39.1601077,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 3786109281,
+  "lat": 51.7105653,
+  "lon": 39.1599404,
+  "tags": {
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 3787564457,
+  "lat": 51.7106524,
+  "lon": 39.1601077,
+  "tags": {
     "amenity": "fast_food",
     "brand": "Бургер Кинг",
     "brand:en": "Burger King",
@@ -476,42 +601,60 @@
     "opening_hours": "Mo-Su 10:00-22:00",
     "operator": "ООО \"Бургер Рус\"",
     "takeaway": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 4000530551,
-   "lat": 51.5604841,
-   "lon": 39.2456444,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 3802008691,
+  "lat": 51.6133367,
+  "lon": 39.3926712,
+  "tags": {
     "amenity": "toilets"
-   }
-  },
-  {
-   "type": "node",
-   "id": 4133133752,
-   "lat": 51.6114372,
-   "lon": 39.2490001,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 4000530551,
+  "lat": 51.5604841,
+  "lon": 39.2456444,
+  "tags": {
     "amenity": "toilets"
-   }
-  },
-  {
-   "type": "node",
-   "id": 4133482694,
-   "lat": 51.6733228,
-   "lon": 39.2112002,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 4095426963,
+  "lat": 51.6422448,
+  "lon": 39.4190098,
+  "tags": {
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 4133133752,
+  "lat": 51.6114372,
+  "lon": 39.2490001,
+  "tags": {
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 4133482694,
+  "lat": 51.6733228,
+  "lon": 39.2112002,
+  "tags": {
     "amenity": "toilets",
     "source:position": "bing"
-   }
-  },
-  {
-   "type": "node",
-   "id": 4268276519,
-   "lat": 51.6810354,
-   "lon": 39.2849636,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 4268276519,
+  "lat": 51.6810354,
+  "lon": 39.2849636,
+  "tags": {
     "amenity": "fuel",
     "brand": "Teboil",
     "brand:wikidata": "Q7692079",
@@ -519,86 +662,86 @@
     "contact:website": "https://azs.teboil.ru",
     "name": "Teboil",
     "opening_hours": "Mo-Su 00:10-03:45,04:00-23:55"
-   }
-  },
-  {
-   "type": "node",
-   "id": 4271870020,
-   "lat": 51.5913083,
-   "lon": 39.2490615,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 4271870020,
+  "lat": 51.5913083,
+  "lon": 39.2490615,
+  "tags": {
     "amenity": "fuel",
     "brand": "Teboil",
     "contact:phone": "+7 930 0119734",
     "contact:website": "https://azs.teboil.ru",
     "name": "Teboil",
     "opening_hours": "Mo-Su 00:10-03:45,04:00-23:55"
-   }
-  },
-  {
-   "type": "node",
-   "id": 4374867714,
-   "lat": 51.534359,
-   "lon": 39.1484643,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 4374867714,
+  "lat": 51.5343590,
+  "lon": 39.1484643,
+  "tags": {
     "amenity": "toilets"
-   }
-  },
-  {
-   "type": "node",
-   "id": 4374867745,
-   "lat": 51.5370318,
-   "lon": 39.1437114,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 4374867745,
+  "lat": 51.5370318,
+  "lon": 39.1437114,
+  "tags": {
     "amenity": "toilets"
-   }
-  },
-  {
-   "type": "node",
-   "id": 4408093800,
-   "lat": 51.6999702,
-   "lon": 39.2202211,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 4408093800,
+  "lat": 51.6999702,
+  "lon": 39.2202211,
+  "tags": {
     "amenity": "toilets"
-   }
-  },
-  {
-   "type": "node",
-   "id": 4471320443,
-   "lat": 51.6770851,
-   "lon": 39.1299695,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 4471320443,
+  "lat": 51.6770851,
+  "lon": 39.1299695,
+  "tags": {
     "amenity": "toilets",
     "toilets:disposal": "pitlatrine"
-   }
-  },
-  {
-   "type": "node",
-   "id": 4708266631,
-   "lat": 51.6403503,
-   "lon": 39.2584894,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 4708266631,
+  "lat": 51.6403503,
+  "lon": 39.2584894,
+  "tags": {
     "amenity": "toilets",
     "fee": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 4734479698,
-   "lat": 51.6966888,
-   "lon": 39.2239896,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 4734479698,
+  "lat": 51.6966888,
+  "lon": 39.2239896,
+  "tags": {
     "amenity": "toilets",
     "fee": "no",
     "unisex": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 4968332921,
-   "lat": 51.7107787,
-   "lon": 39.1603236,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 4968332921,
+  "lat": 51.7107787,
+  "lon": 39.1603236,
+  "tags": {
     "alt_name": "Kentucky Fried Chicken",
     "amenity": "fast_food",
     "brand": "KFC",
@@ -613,38 +756,38 @@
     "operator": "ООО «МакДоналдс»",
     "phone": "+7 473 2618475;+7 473 2618480",
     "takeaway": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 5052642410,
-   "lat": 51.6283874,
-   "lon": 39.261387,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 5052642410,
+  "lat": 51.6283874,
+  "lon": 39.2613870,
+  "tags": {
     "amenity": "fuel",
     "brand": "Shell",
     "name": "Shell"
-   }
-  },
-  {
-   "type": "node",
-   "id": 5114484572,
-   "lat": 51.627405,
-   "lon": 39.261167,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 5114484572,
+  "lat": 51.6274050,
+  "lon": 39.2611670,
+  "tags": {
     "amenity": "fuel",
     "contact:phone": "+7 930 4087448",
     "contact:website": "https://azs.teboil.ru",
     "name": "Teboil",
     "opening_hours": "Mo-Su 00:10-03:45,04:00-23:55"
-   }
-  },
-  {
-   "type": "node",
-   "id": 5151924557,
-   "lat": 51.696909,
-   "lon": 39.273551,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 5151924557,
+  "lat": 51.6969090,
+  "lon": 39.2735510,
+  "tags": {
     "amenity": "fast_food",
     "brand": "Бургер Кинг",
     "brand:en": "Burger King",
@@ -665,14 +808,14 @@
     "opening_hours": "Mo-Su 09:00-22:00",
     "operator": "ООО \"Бургер Рус\"",
     "takeaway": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 5151924597,
-   "lat": 51.65587,
-   "lon": 39.188276,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 5151924597,
+  "lat": 51.6558700,
+  "lon": 39.1882760,
+  "tags": {
     "amenity": "fast_food",
     "brand": "Бургер Кинг",
     "brand:en": "Burger King",
@@ -694,14 +837,14 @@
     "opening_hours": "Mo-Su 09:00-24:00",
     "operator": "ООО \"Бургер Рус\"",
     "takeaway": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 5151924617,
-   "lat": 51.7178501,
-   "lon": 39.177733,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 5151924617,
+  "lat": 51.7178501,
+  "lon": 39.1777330,
+  "tags": {
     "amenity": "fast_food",
     "brand": "Бургер Кинг",
     "brand:en": "Burger King",
@@ -722,14 +865,14 @@
     "opening_hours": "Mo-Su 10:00-22:00",
     "operator": "ООО \"Бургер Рус\"",
     "takeaway": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 5151926996,
-   "lat": 51.666209,
-   "lon": 39.191912,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 5151926996,
+  "lat": 51.6662090,
+  "lon": 39.1919120,
+  "tags": {
     "amenity": "fast_food",
     "brand": "Бургер Кинг",
     "brand:en": "Burger King",
@@ -750,27 +893,36 @@
     "opening_hours": "Mo 09:00 - 22:00; Tu-Su 09:00-22:00",
     "operator": "ООО \"Бургер Рус\"",
     "takeaway": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 5288347212,
-   "lat": 51.6942134,
-   "lon": 39.2189144,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 5216297460,
+  "lat": 51.6571779,
+  "lon": 39.4374767,
+  "tags": {
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 5288347212,
+  "lat": 51.6942134,
+  "lon": 39.2189144,
+  "tags": {
     "amenity": "fuel",
     "contact:phone": "+7 930 4085915",
     "contact:website": "https://azs.teboil.ru",
     "name": "Teboil",
     "opening_hours": "Mo-Su 00:10-03:45,04:00-23:55"
-   }
-  },
-  {
-   "type": "node",
-   "id": 5490872983,
-   "lat": 51.6725958,
-   "lon": 39.1200422,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 5490872983,
+  "lat": 51.6725958,
+  "lon": 39.1200422,
+  "tags": {
     "addr:housenumber": "1Л",
     "addr:street": "Холмистая улица",
     "amenity": "fuel",
@@ -778,33 +930,51 @@
     "contact:website": "https://azs.teboil.ru",
     "name": "Teboil",
     "opening_hours": "Mo-Su 00:10-03:45,04:00-23:55"
-   }
-  },
-  {
-   "type": "node",
-   "id": 5974283597,
-   "lat": 51.6807067,
-   "lon": 39.3009429,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 5580629493,
+  "lat": 51.6062074,
+  "lon": 39.4060439,
+  "tags": {
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 5580629520,
+  "lat": 51.5997036,
+  "lon": 39.4327345,
+  "tags": {
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 5974283597,
+  "lat": 51.6807067,
+  "lon": 39.3009429,
+  "tags": {
     "amenity": "toilets",
     "fee": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 6004621232,
-   "lat": 51.6124172,
-   "lon": 39.2631894,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 6004621232,
+  "lat": 51.6124172,
+  "lon": 39.2631894,
+  "tags": {
     "amenity": "toilets"
-   }
-  },
-  {
-   "type": "node",
-   "id": 6033750392,
-   "lat": 51.6529947,
-   "lon": 39.1490896,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 6033750392,
+  "lat": 51.6529947,
+  "lon": 39.1490896,
+  "tags": {
     "alt_name": "Kentucky Fried Chicken",
     "amenity": "fast_food",
     "brand": "KFC",
@@ -813,26 +983,56 @@
     "cuisine": "chicken",
     "name": "KFC",
     "takeaway": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 6387641049,
-   "lat": 51.6557362,
-   "lon": 39.1890729,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 6159003690,
+  "lat": 51.6441323,
+  "lon": 39.4098043,
+  "tags": {
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 6159003691,
+  "lat": 51.6429372,
+  "lon": 39.4087529,
+  "tags": {
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 6254201934,
+  "lat": 51.6687758,
+  "lon": 39.4585924,
+  "tags": {
+    "access": "yes",
+    "amenity": "toilets",
+    "fee": "no",
+    "unisex": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 6387641049,
+  "lat": 51.6557362,
+  "lon": 39.1890729,
+  "tags": {
     "amenity": "toilets",
     "fee": "yes",
     "level": "3",
     "tax": "15"
-   }
-  },
-  {
-   "type": "node",
-   "id": 6439771792,
-   "lat": 51.6800926,
-   "lon": 39.2060488,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 6439771792,
+  "lat": 51.6800926,
+  "lon": 39.2060488,
+  "tags": {
     "alt_name": "Воронеж I;Воронеж-1;Воронеж-I",
     "esr:user": "596506",
     "name": "Воронеж 1",
@@ -844,14 +1044,14 @@
     "train": "yes",
     "uic_name": "Voronezh",
     "uic_ref": "2000149"
-   }
-  },
-  {
-   "type": "node",
-   "id": 6468188617,
-   "lat": 51.6695404,
-   "lon": 39.1726706,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 6468188617,
+  "lat": 51.6695404,
+  "lon": 39.1726706,
+  "tags": {
     "esr:user": "596402",
     "name": "Воронеж-Курский",
     "name:ru": "Воронеж-Курский",
@@ -861,33 +1061,33 @@
     "railway": "station",
     "train": "yes",
     "uic_ref": "2014002"
-   }
-  },
-  {
-   "type": "node",
-   "id": 6694499239,
-   "lat": 51.6440874,
-   "lon": 39.1430747,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 6694499239,
+  "lat": 51.6440874,
+  "lon": 39.1430747,
+  "tags": {
     "amenity": "toilets",
     "fee": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 6694499240,
-   "lat": 51.6463118,
-   "lon": 39.1387121,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 6694499240,
+  "lat": 51.6463118,
+  "lon": 39.1387121,
+  "tags": {
     "amenity": "toilets"
-   }
-  },
-  {
-   "type": "node",
-   "id": 6696950476,
-   "lat": 51.7178896,
-   "lon": 39.1777242,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 6696950476,
+  "lat": 51.7178896,
+  "lon": 39.1777242,
+  "tags": {
     "alt_name": "Kentucky Fried Chicken",
     "amenity": "fast_food",
     "brand": "KFC",
@@ -896,28 +1096,38 @@
     "cuisine": "chicken",
     "name": "KFC",
     "takeaway": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 6720424300,
-   "lat": 51.6839911,
-   "lon": 39.3012277,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 6702907160,
+  "lat": 51.6865221,
+  "lon": 38.9866537,
+  "tags": {
+    "amenity": "fuel",
+    "brand": "Газпром"
+  }
+},
+{
+  "type": "node",
+  "id": 6720424300,
+  "lat": 51.6839911,
+  "lon": 39.3012277,
+  "tags": {
     "amenity": "fuel",
     "brand": "Газпром",
     "fuel:diesel": "yes",
     "fuel:octane_92": "yes",
     "fuel:octane_95": "yes",
     "name": "Газпромнефть"
-   }
-  },
-  {
-   "type": "node",
-   "id": 6764452332,
-   "lat": 51.8777308,
-   "lon": 39.6561974,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 6764452332,
+  "lat": 51.8777308,
+  "lon": 39.6561974,
+  "tags": {
     "access": "yes",
     "amenity": "toilets",
     "changing_table": "no",
@@ -929,14 +1139,14 @@
     "toilets:disposal": "pitlatrine",
     "toilets:position": "squat",
     "wheelchair": "no"
-   }
-  },
-  {
-   "type": "node",
-   "id": 6764452372,
-   "lat": 51.875596,
-   "lon": 39.6516122,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 6764452372,
+  "lat": 51.8755960,
+  "lon": 39.6516122,
+  "tags": {
     "access": "yes",
     "amenity": "toilets",
     "drinking_water": "no",
@@ -944,72 +1154,88 @@
     "female": "yes",
     "male": "yes",
     "wheelchair": "no"
-   }
-  },
-  {
-   "type": "node",
-   "id": 7033773315,
-   "lat": 51.685703,
-   "lon": 39.1649627,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 7033773315,
+  "lat": 51.6857030,
+  "lon": 39.1649627,
+  "tags": {
     "amenity": "fuel",
     "contact:phone": "+7 920 2150238",
     "contact:website": "https://azs.teboil.ru",
     "name": "Teboil",
     "opening_hours": "Mo-Su 00:10-03:45,04:00-23:55"
-   }
-  },
-  {
-   "type": "node",
-   "id": 7108660086,
-   "lat": 51.6923163,
-   "lon": 39.181278,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 7108660086,
+  "lat": 51.6923163,
+  "lon": 39.1812780,
+  "tags": {
     "amenity": "toilets"
-   }
-  },
-  {
-   "type": "node",
-   "id": 7108968175,
-   "lat": 51.7058653,
-   "lon": 39.1490768,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 7108968175,
+  "lat": 51.7058653,
+  "lon": 39.1490768,
+  "tags": {
     "amenity": "fast_food",
     "cuisine": "chicken",
     "name": "Rostic's",
     "takeaway": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 7153148535,
-   "lat": 51.6359359,
-   "lon": 39.2023207,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 7153148535,
+  "lat": 51.6359359,
+  "lon": 39.2023207,
+  "tags": {
     "access": "private",
     "amenity": "toilets"
-   }
-  },
-  {
-   "type": "node",
-   "id": 7672929755,
-   "lat": 51.6659026,
-   "lon": 39.1911909,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 7444403759,
+  "lat": 51.6012350,
+  "lon": 39.4286632,
+  "tags": {
+    "amenity": "fuel",
+    "brand": "Газпром нефть",
+    "contact:website": "https://gpnbonus.ru/",
+    "fuel:diesel": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Газпромнефть",
+    "opening_hours": "24/7"
+  }
+},
+{
+  "type": "node",
+  "id": 7672929755,
+  "lat": 51.6659026,
+  "lon": 39.1911909,
+  "tags": {
     "contact:phone": "+7 473 2629370;+7 800 2500008",
     "contact:website": "https://www.okmarket.ru",
     "name": "О’кей",
     "opening_hours": "Mo-Su 09:00-23:00",
     "operator": "ООО \"ОКЕЙ\"",
     "shop": "supermarket"
-   }
-  },
-  {
-   "type": "node",
-   "id": 7710154732,
-   "lat": 51.6459564,
-   "lon": 39.138574,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 7710154732,
+  "lat": 51.6459564,
+  "lon": 39.1385740,
+  "tags": {
     "amenity": "fast_food",
     "brand": "Бургер Кинг",
     "brand:en": "Burger King",
@@ -1027,14 +1253,14 @@
     "name:ru": "Бургер Кинг",
     "opening_hours": "Mo-Su 08:30-22:00",
     "operator": "ООО \"Бургер Рус\""
-   }
-  },
-  {
-   "type": "node",
-   "id": 7710154756,
-   "lat": 51.6648994,
-   "lon": 39.2045698,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 7710154756,
+  "lat": 51.6648994,
+  "lon": 39.2045698,
+  "tags": {
     "amenity": "fast_food",
     "brand": "Бургер Кинг",
     "brand:en": "Burger King",
@@ -1052,14 +1278,14 @@
     "name:ru": "Бургер Кинг",
     "opening_hours": "Mo-Su 07:00-24:00",
     "operator": "ООО \"Бургер Рус\""
-   }
-  },
-  {
-   "type": "node",
-   "id": 8006902355,
-   "lat": 51.678561,
-   "lon": 39.2843061,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 8006902355,
+  "lat": 51.6785610,
+  "lon": 39.2843061,
+  "tags": {
     "brand": "METRO",
     "brand:wikidata": "Q13610282",
     "contact:email": "icontrol.store25@metro-cc.ru",
@@ -1068,101 +1294,111 @@
     "name": "METRO",
     "opening_hours": "Mo-Su 07:00-23:00",
     "shop": "wholesale"
-   }
-  },
-  {
-   "type": "node",
-   "id": 8011944890,
-   "lat": 51.661905,
-   "lon": 39.290516,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 8011944890,
+  "lat": 51.6619050,
+  "lon": 39.2905160,
+  "tags": {
     "amenity": "toilets"
-   }
-  },
-  {
-   "type": "node",
-   "id": 8047786224,
-   "lat": 51.6440841,
-   "lon": 39.1531017,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 8047786224,
+  "lat": 51.6440841,
+  "lon": 39.1531017,
+  "tags": {
     "amenity": "fuel",
     "brand": "Газпром нефть",
     "name": "Газпромнефть",
     "opening_hours": "24/7",
     "operator": "Газпром нефть",
     "shop": "no"
-   }
-  },
-  {
-   "type": "node",
-   "id": 8263236424,
-   "lat": 51.6715416,
-   "lon": 39.1182615,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 8263236424,
+  "lat": 51.6715416,
+  "lon": 39.1182615,
+  "tags": {
     "access": "yes",
     "amenity": "toilets",
     "fee": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 8263236425,
-   "lat": 51.703084,
-   "lon": 39.1970842,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 8263236425,
+  "lat": 51.7030840,
+  "lon": 39.1970842,
+  "tags": {
     "access": "yes",
     "amenity": "toilets",
     "fee": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 8327922252,
-   "lat": 51.7537337,
-   "lon": 39.1884845,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 8327922252,
+  "lat": 51.7537337,
+  "lon": 39.1884845,
+  "tags": {
     "amenity": "toilets"
-   }
-  },
-  {
-   "type": "node",
-   "id": 8971679580,
-   "lat": 51.7752473,
-   "lon": 39.3439427,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 8661259214,
+  "lat": 51.6437773,
+  "lon": 39.4088856,
+  "tags": {
+    "amenity": "toilets",
+    "fee": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 8971679580,
+  "lat": 51.7752473,
+  "lon": 39.3439427,
+  "tags": {
     "access": "customers",
     "amenity": "toilets",
     "fee": "no",
     "toilets:disposal": "chemical",
     "unisex": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 9086911576,
-   "lat": 51.6140761,
-   "lon": 39.2601961,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 9086911576,
+  "lat": 51.6140761,
+  "lon": 39.2601961,
+  "tags": {
     "amenity": "toilets",
     "fee": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 9223643317,
-   "lat": 51.6769839,
-   "lon": 39.2105735,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 9223643317,
+  "lat": 51.6769839,
+  "lon": 39.2105735,
+  "tags": {
     "amenity": "toilets",
     "opening_hours": "Mo-Su 09:00-19:00"
-   }
-  },
-  {
-   "type": "node",
-   "id": 9287622435,
-   "lat": 51.6857798,
-   "lon": 39.2660348,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 9287622435,
+  "lat": 51.6857798,
+  "lon": 39.2660348,
+  "tags": {
     "amenity": "fuel",
     "brand": "Татнефть",
     "brand:en": "Tatneft",
@@ -1180,28 +1416,28 @@
     "opening_hours": "24/7",
     "operator": "ООО \"Татнефть-АЗС-Запад\"",
     "ref": "618"
-   }
-  },
-  {
-   "type": "node",
-   "id": 9410502666,
-   "lat": 51.6822156,
-   "lon": 39.1837757,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 9410502666,
+  "lat": 51.6822156,
+  "lon": 39.1837757,
+  "tags": {
     "amenity": "fast_food",
     "brand": "Rostic's",
     "brand:wikidata": "Q3442874",
     "cuisine": "chicken",
     "name": "Rostic's",
     "takeaway": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 9452309326,
-   "lat": 51.6808468,
-   "lon": 39.1259739,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 9452309326,
+  "lat": 51.6808468,
+  "lon": 39.1259739,
+  "tags": {
     "amenity": "fuel",
     "brand": "Татнефть",
     "brand:en": "Tatneft",
@@ -1219,14 +1455,14 @@
     "opening_hours": "24/7",
     "operator": "ООО \"Татнефть-АЗС-Запад\"",
     "ref": "625"
-   }
-  },
-  {
-   "type": "node",
-   "id": 10060694859,
-   "lat": 51.7106975,
-   "lon": 39.1600147,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 10060694859,
+  "lat": 51.7106975,
+  "lon": 39.1600147,
+  "tags": {
     "amenity": "fast_food",
     "brand": "Вкусно — и точка",
     "brand:en": "Vkusno i tochka",
@@ -1237,14 +1473,14 @@
     "name:en": "Vkusno i tochka",
     "name:ru": "Вкусно — и точка",
     "takeaway": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 10160883622,
-   "lat": 51.7031531,
-   "lon": 39.1373595,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 10160883622,
+  "lat": 51.7031531,
+  "lon": 39.1373595,
+  "tags": {
     "amenity": "fuel",
     "brand": "Лукойл",
     "brand:wikidata": "Q329347",
@@ -1264,14 +1500,14 @@
     "operator": "ООО \"ЛУКОЙЛ-Югнефтепродукт\"",
     "owner": "ПАО \"Лукойл\"",
     "ref": "36721"
-   }
-  },
-  {
-   "type": "node",
-   "id": 10601235791,
-   "lat": 51.7016324,
-   "lon": 39.1642171,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 10601235791,
+  "lat": 51.7016324,
+  "lon": 39.1642171,
+  "tags": {
     "amenity": "fuel",
     "brand": "Татнефть",
     "brand:en": "Tatneft",
@@ -1288,14 +1524,14 @@
     "opening_hours": "24/7",
     "operator": "ООО \"Татнефть-АЗС-Запад\"",
     "ref": "624"
-   }
-  },
-  {
-   "type": "node",
-   "id": 10997232511,
-   "lat": 51.66154,
-   "lon": 39.132985,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 10997232511,
+  "lat": 51.6615400,
+  "lon": 39.1329850,
+  "tags": {
     "amenity": "fuel",
     "brand": "Татнефть",
     "contact:phone": "+7 800 5555911",
@@ -1309,40 +1545,40 @@
     "opening_hours": "24/7",
     "operator": "ООО \"Татнефть-АЗС-Запад\"",
     "ref": "621"
-   }
-  },
-  {
-   "type": "node",
-   "id": 11459377175,
-   "lat": 51.682078,
-   "lon": 39.183453,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 11459377175,
+  "lat": 51.6820780,
+  "lon": 39.1834530,
+  "tags": {
     "amenity": "fuel",
     "contact:phone": "+7 920 2189011",
     "contact:website": "https://azs.teboil.ru",
     "name": "Teboil",
     "opening_hours": "Mo-Su 00:10-03:45,04:00-23:55"
-   }
-  },
-  {
-   "type": "node",
-   "id": 11459377176,
-   "lat": 51.6150141,
-   "lon": 39.1777128,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 11459377176,
+  "lat": 51.6150141,
+  "lon": 39.1777128,
+  "tags": {
     "amenity": "fuel",
     "contact:phone": "+7 930 4129055",
     "contact:website": "https://azs.teboil.ru",
     "name": "Teboil",
     "opening_hours": "Mo-Su 00:10-03:45,04:00-23:55"
-   }
-  },
-  {
-   "type": "node",
-   "id": 11612705229,
-   "lat": 51.6568346,
-   "lon": 39.1591222,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 11612705229,
+  "lat": 51.6568346,
+  "lon": 39.1591222,
+  "tags": {
     "amenity": "fast_food",
     "brand": "Вкусно — и точка",
     "brand:en": "Vkusno i tochka",
@@ -1354,24 +1590,24 @@
     "name:en": "Vkusno i tochka",
     "name:ru": "Вкусно — и точка",
     "takeaway": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 11933440635,
-   "lat": 51.7013336,
-   "lon": 39.2158527,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 11933440635,
+  "lat": 51.7013336,
+  "lon": 39.2158527,
+  "tags": {
     "amenity": "toilets",
     "check_date": "2024-05-25"
-   }
-  },
-  {
-   "type": "node",
-   "id": 11944020775,
-   "lat": 51.6555714,
-   "lon": 39.1886011,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 11944020775,
+  "lat": 51.6555714,
+  "lon": 39.1886011,
+  "tags": {
     "amenity": "fast_food",
     "brand": "Вкусно — и точка",
     "brand:en": "Vkusno i tochka",
@@ -1383,24 +1619,24 @@
     "name:en": "Vkusno i tochka",
     "name:ru": "Вкусно — и точка",
     "takeaway": "yes"
-   }
-  },
-  {
-   "type": "node",
-   "id": 12334308426,
-   "lat": 51.6422564,
-   "lon": 39.140465,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 12334308426,
+  "lat": 51.6422564,
+  "lon": 39.1404650,
+  "tags": {
     "name": "Торговый дом \"Снежок\"",
     "shop": "mall"
-   }
-  },
-  {
-   "type": "node",
-   "id": 12722554546,
-   "lat": 51.7031145,
-   "lon": 39.1973521,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 12722554546,
+  "lat": 51.7031145,
+  "lon": 39.1973521,
+  "tags": {
     "amenity": "fast_food",
     "brand": "Бургер Кинг",
     "brand:en": "Burger King",
@@ -1418,14 +1654,23 @@
     "name:ru": "Бургер Кинг",
     "opening_hours": "Mo-Su 09:00-22:55",
     "operator": "ООО \"Бургер Рус\""
-   }
-  },
-  {
-   "type": "node",
-   "id": 12813901154,
-   "lat": 51.719357,
-   "lon": 39.1784124,
-   "tags": {
+  }
+},
+{
+  "type": "node",
+  "id": 12744175721,
+  "lat": 51.6952817,
+  "lon": 39.0210775,
+  "tags": {
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 12813901154,
+  "lat": 51.7193570,
+  "lon": 39.1784124,
+  "tags": {
     "amenity": "fast_food",
     "brand": "Вкусно — и точка",
     "brand:en": "Vkusno i tochka",
@@ -1436,16 +1681,16 @@
     "name:en": "Vkusno i tochka",
     "name:ru": "Вкусно — и точка",
     "takeaway": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 27910796,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 27910796,
+  "center": {
     "lat": 51.6864973,
     "lon": 39.2566104
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:housenumber": "7",
     "addr:street": "улица Перевёрткина",
     "brand": "Линия",
@@ -1460,16 +1705,16 @@
     "operator": "ЗАО «Корпорация «ГРИНН»",
     "ref": "2",
     "shop": "supermarket"
-   }
-  },
-  {
-   "type": "way",
-   "id": 28996129,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 28996129,
+  "center": {
     "lat": 51.6558839,
     "lon": 39.1889796
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:city": "Воронеж",
     "addr:housenumber": "90",
     "addr:postcode": "394006",
@@ -1480,16 +1725,16 @@
     "name": "ПАССАЖ Солнечный Рай",
     "phone": "+7-473-2330204",
     "shop": "mall"
-   }
-  },
-  {
-   "type": "way",
-   "id": 37785657,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 37785657,
+  "center": {
     "lat": 51.7177324,
     "lon": 39.1774693
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:housenumber": "129/1",
     "addr:street": "Московский проспект",
     "building": "retail",
@@ -1502,16 +1747,16 @@
     "source": "knowledge",
     "start_date": "2007-05-04",
     "website": "https://m-prospect.ru/"
-   }
-  },
-  {
-   "type": "way",
-   "id": 37825913,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 37825913,
+  "center": {
     "lat": 51.7079466,
     "lon": 39.1729465
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:housenumber": "1",
     "addr:postcode": "394077",
     "addr:street": "улица Маршала Жукова",
@@ -1521,16 +1766,16 @@
     "shop": "mall",
     "start_date": "2012",
     "wall:material": "brick"
-   }
-  },
-  {
-   "type": "way",
-   "id": 37872407,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 37872407,
+  "center": {
     "lat": 51.7127742,
     "lon": 39.1597812
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:city": "Воронеж",
     "addr:housenumber": "38",
     "addr:street": "бульвар Победы",
@@ -1547,16 +1792,45 @@
     "operator": "ЗАО «Корпорация «ГРИНН»",
     "ref": "1",
     "shop": "supermarket"
-   }
+  }
+},
+{
+  "type": "way",
+  "id": 38479169,
+  "center": {
+    "lat": 51.7016859,
+    "lon": 39.0170831
   },
-  {
-   "type": "way",
-   "id": 41430605,
-   "center": {
+  "tags": {
+    "amenity": "fuel",
+    "brand": "Роснефть",
+    "brand:en": "Rosneft",
+    "brand:ru": "Роснефть",
+    "brand:wikidata": "Q1141123",
+    "brand:wikipedia": "ru:Роснефть",
+    "contact:phone": "+7 800 7757588",
+    "contact:website": "https://rosneft-azs.ru",
+    "fuel:diesel": "yes",
+    "fuel:discount": "Семейная команда",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Роснефть",
+    "name:en": "Rosneft",
+    "name:ru": "Роснефть",
+    "opening_hours": "24/7",
+    "operator": "АО \"Воронежнефтепродукт\"",
+    "payment:fuel_cards": "yes",
+    "ref": "30"
+  }
+},
+{
+  "type": "way",
+  "id": 41430605,
+  "center": {
     "lat": 51.6787546,
     "lon": 39.2842225
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:housenumber": "56",
     "addr:street": "улица Остужева",
     "branch": "C&C",
@@ -1566,16 +1840,16 @@
     "building:levels": "1",
     "name": "METRO",
     "shop": "wholesale"
-   }
-  },
-  {
-   "type": "way",
-   "id": 41430607,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 41430607,
+  "center": {
     "lat": 51.7070281,
     "lon": 39.1727603
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:housenumber": "4Г",
     "addr:street": "улица Генерала Лизюкова",
     "amenity": "fast_food",
@@ -1591,16 +1865,16 @@
     "name:ru": "Вкусно — и точка",
     "takeaway": "yes",
     "website": "https://vkusnoitochka.ru/"
-   }
-  },
-  {
-   "type": "way",
-   "id": 41671461,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 41671461,
+  "center": {
     "lat": 51.6694641,
     "lon": 39.1773471
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:housenumber": "23",
     "addr:street": "Донбасская улица",
     "building": "retail",
@@ -1613,16 +1887,16 @@
     "roof:shape": "flat",
     "shop": "mall",
     "toilets": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 41673462,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 41673462,
+  "center": {
     "lat": 51.6363664,
     "lon": 39.2622055
-   },
-   "tags": {
+  },
+  "tags": {
     "alt_name": "АЗС №36",
     "amenity": "fuel",
     "brand": "Роснефть",
@@ -1639,48 +1913,48 @@
     "operator": "АО \"Воронежнефтепродукт\"",
     "ref": "36",
     "shop": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 41857608,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 41857608,
+  "center": {
     "lat": 51.6370536,
     "lon": 39.2453579
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:housenumber": "22",
     "addr:street": "улица Циолковского",
     "building": "retail",
     "check_date": "2024-05-24",
     "name": "ТЦ Полёт",
     "shop": "mall"
-   }
-  },
-  {
-   "type": "way",
-   "id": 45735716,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 45735716,
+  "center": {
     "lat": 51.6461082,
     "lon": 39.1386837
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:housenumber": "65А",
     "addr:street": "улица Героев Сибиряков",
     "building": "retail",
     "building:levels": "2",
     "name": "Армада",
     "shop": "mall"
-   }
-  },
-  {
-   "type": "way",
-   "id": 49770862,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 49770862,
+  "center": {
     "lat": 51.6526906,
     "lon": 39.2919656
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:housenumber": "2",
     "addr:street": "Монтажный проезд",
     "building": "retail",
@@ -1689,16 +1963,16 @@
     "name": "Твой Дом",
     "opening_hours": "24/7",
     "shop": "mall"
-   }
-  },
-  {
-   "type": "way",
-   "id": 52153540,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 52153540,
+  "center": {
     "lat": 51.7107392,
     "lon": 39.1598171
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:housenumber": "23Б",
     "addr:street": "бульвар Победы",
     "building": "retail",
@@ -1713,32 +1987,32 @@
     "toilets:wheelchair": "yes",
     "website": "http://www.tk-arena.ru/",
     "wheelchair": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 52153629,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 52153629,
+  "center": {
     "lat": 51.7088126,
     "lon": 39.1502124
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:housenumber": "14",
     "addr:street": "улица Владимира Невского",
     "building": "yes",
     "building:levels": "3",
     "name": "Май",
     "shop": "mall"
-   }
-  },
-  {
-   "type": "way",
-   "id": 53013183,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 53013183,
+  "center": {
     "lat": 51.6707959,
     "lon": 39.2522954
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:city": "Воронеж",
     "addr:housenumber": "116А",
     "addr:street": "Ленинский проспект",
@@ -1749,16 +2023,16 @@
     "opening_hours:signed": "no",
     "shop": "mall",
     "toilets": "no"
-   }
-  },
-  {
-   "type": "way",
-   "id": 58641359,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 58641359,
+  "center": {
     "lat": 51.6728906,
     "lon": 39.2536868
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:country": "RU",
     "addr:housenumber": "55",
     "addr:street": "улица Димитрова",
@@ -1791,32 +2065,32 @@
     "source": "knowledge",
     "takeaway": "yes",
     "website": "https://vkusnoitochka.ru/"
-   }
-  },
-  {
-   "type": "way",
-   "id": 60436913,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 60436913,
+  "center": {
     "lat": 51.6118111,
     "lon": 39.2382248
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:housenumber": "13",
     "addr:street": "Новосибирская улица",
     "building": "retail",
     "building:levels": "2",
     "name": "Торговый центр \"Стрелецкий\"",
     "shop": "mall"
-   }
-  },
-  {
-   "type": "way",
-   "id": 62422929,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 62422929,
+  "center": {
     "lat": 51.6552849,
     "lon": 39.1870875
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:city": "Воронеж",
     "addr:housenumber": "119А",
     "addr:street": "улица 20-летия Октября",
@@ -1827,16 +2101,16 @@
     "fire_rank": "2",
     "name": "1000 мелочей",
     "shop": "mall"
-   }
-  },
-  {
-   "type": "way",
-   "id": 62428252,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 62428252,
+  "center": {
     "lat": 51.6568026,
     "lon": 39.1852768
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:housenumber": "123",
     "addr:street": "улица 20-летия Октября",
     "building": "yes",
@@ -1846,16 +2120,16 @@
     "name": "Европа",
     "phone": "+7-473-2391991",
     "shop": "mall"
-   }
-  },
-  {
-   "type": "way",
-   "id": 66986357,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 66986357,
+  "center": {
     "lat": 51.6528953,
     "lon": 39.1485192
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:city": "Воронеж",
     "addr:housenumber": "24",
     "addr:postcode": "394051",
@@ -1881,31 +2155,31 @@
     "toilets": "yes",
     "wheelchair": "yes",
     "wheelchair:description:ru": "данные Ленты"
-   }
-  },
-  {
-   "type": "way",
-   "id": 67172563,
-   "center": {
-    "lat": 51.64426,
+  }
+},
+{
+  "type": "way",
+  "id": 67172563,
+  "center": {
+    "lat": 51.6442600,
     "lon": 39.1429263
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:housenumber": "3А",
     "addr:street": "проспект Патриотов",
     "building": "retail",
     "name": "Юго-Запад",
     "shop": "mall"
-   }
-  },
-  {
-   "type": "way",
-   "id": 69796059,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 69796059,
+  "center": {
     "lat": 51.6676266,
     "lon": 39.1253022
-   },
-   "tags": {
+  },
+  "tags": {
     "amenity": "fuel",
     "brand": "Газпромнефть",
     "brand:wikidata": "Q1461799",
@@ -1916,16 +2190,16 @@
     "name": "Газпромнефть",
     "opening_hours": "24/7",
     "ref": "7"
-   }
-  },
-  {
-   "type": "way",
-   "id": 69796071,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 69796071,
+  "center": {
     "lat": 51.6678472,
     "lon": 39.1265459
-   },
-   "tags": {
+  },
+  "tags": {
     "amenity": "fuel",
     "brand": "Лукойл",
     "compressed_air": "yes",
@@ -1945,16 +2219,16 @@
     "ref": "36701",
     "shop": "yes",
     "toilets": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 69890526,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 69890526,
+  "center": {
     "lat": 51.6735224,
     "lon": 39.2125585
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:housenumber": "54А",
     "addr:street": "улица 20-летия ВЛКСМ",
     "building": "commercial",
@@ -1967,16 +2241,16 @@
     "phone": "+7 473 2557979",
     "shop": "mall",
     "website": "https://petropassage.ru/"
-   }
-  },
-  {
-   "type": "way",
-   "id": 69996980,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 69996980,
+  "center": {
     "lat": 51.6622455,
-    "lon": 39.151252
-   },
-   "tags": {
+    "lon": 39.1512520
+  },
+  "tags": {
     "alt_name": "АЗС №26",
     "amenity": "fuel",
     "brand": "Роснефть",
@@ -1997,16 +2271,16 @@
     "ref": "26",
     "shop": "yes",
     "smoking": "no"
-   }
-  },
-  {
-   "type": "way",
-   "id": 70006568,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 70006568,
+  "center": {
     "lat": 51.6692913,
     "lon": 39.2062165
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:city": "Воронеж",
     "addr:country": "RU",
     "addr:housenumber": "32А",
@@ -2032,32 +2306,32 @@
     "smoking": "no",
     "takeaway": "yes",
     "website": "https://vkusnoitochka.ru/"
-   }
-  },
-  {
-   "type": "way",
-   "id": 80414660,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 80414660,
+  "center": {
     "lat": 51.7064106,
     "lon": 39.1767259
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:housenumber": "17А",
     "addr:street": "улица Генерала Лизюкова",
     "building": "yes",
     "building:levels": "4",
     "name": "Калинка",
     "shop": "mall"
-   }
-  },
-  {
-   "type": "way",
-   "id": 82189580,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 82189580,
+  "center": {
     "lat": 51.6445722,
     "lon": 39.1393889
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:country": "RU",
     "addr:housenumber": "5Г",
     "addr:street": "проспект Патриотов",
@@ -2082,31 +2356,46 @@
     "source:position": "bing",
     "takeaway": "yes",
     "website": "https://vkusnoitochka.ru/"
-   }
-  },
-  {
-   "type": "way",
-   "id": 84018508,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 84018508,
+  "center": {
     "lat": 51.6886016,
-    "lon": 39.255974
-   },
-   "tags": {
+    "lon": 39.2559740
+  },
+  "tags": {
     "building": "yes",
     "building:levels": "2",
     "building:part": "yes",
     "name": "Торговый центр \"Калита\"",
     "shop": "mall"
-   }
+  }
+},
+{
+  "type": "way",
+  "id": 93076312,
+  "center": {
+    "lat": 51.6935204,
+    "lon": 39.0204441
   },
-  {
-   "type": "way",
-   "id": 98713534,
-   "center": {
+  "tags": {
+    "addr:housenumber": "9",
+    "addr:street": "улица Дзержинского",
+    "building": "yes",
+    "name": "Олимп",
+    "shop": "mall"
+  }
+},
+{
+  "type": "way",
+  "id": 98713534,
+  "center": {
     "lat": 51.7100454,
     "lon": 39.1820774
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:housenumber": "114В",
     "addr:street": "Московский проспект",
     "building": "commercial",
@@ -2114,16 +2403,16 @@
     "name": "ТЦ \"Москва\"",
     "opening_hours": "Mo-Su 08:00-23:00",
     "shop": "mall"
-   }
-  },
-  {
-   "type": "way",
-   "id": 99027524,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 99027524,
+  "center": {
     "lat": 51.7018578,
     "lon": 39.1814727
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:housenumber": "89Б",
     "addr:street": "Московский проспект",
     "building": "retail",
@@ -2133,16 +2422,16 @@
     "shop": "mall",
     "source": "local_knowledge",
     "source:position": "bing"
-   }
-  },
-  {
-   "type": "way",
-   "id": 99985435,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 99985435,
+  "center": {
     "lat": 51.6662555,
     "lon": 39.1918131
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:city": "Воронеж",
     "addr:housenumber": "35",
     "addr:postcode": "394006",
@@ -2167,32 +2456,32 @@
     "tourism": "attraction",
     "website": "https://shoppingcenter-gallery-chizhov.ru/",
     "wheelchair": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 109856794,
-   "center": {
-    "lat": 51.680048,
+  }
+},
+{
+  "type": "way",
+  "id": 109856794,
+  "center": {
+    "lat": 51.6800480,
     "lon": 39.1240504
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:housenumber": "233Д",
     "addr:street": "улица 9 Января",
     "building": "retail",
     "building:levels": "2",
     "name": "Торговый дом \"Уютный\"",
     "shop": "mall"
-   }
-  },
-  {
-   "type": "way",
-   "id": 113156585,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 113156585,
+  "center": {
     "lat": 51.6830396,
     "lon": 39.1995584
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:city": "Воронеж",
     "addr:housenumber": "70",
     "addr:postcode": "394061",
@@ -2202,28 +2491,48 @@
     "name": "Центр домашнего мира",
     "shop": "mall",
     "short_name": "ЦДМ"
-   }
-  },
-  {
-   "type": "way",
-   "id": 117350466,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 117350466,
+  "center": {
     "lat": 51.6166754,
     "lon": 39.1749003
-   },
-   "tags": {
+  },
+  "tags": {
     "amenity": "toilets",
     "building": "yes"
-   }
+  }
+},
+{
+  "type": "way",
+  "id": 132375080,
+  "center": {
+    "lat": 51.6144131,
+    "lon": 39.3749497
   },
-  {
-   "type": "way",
-   "id": 145102573,
-   "center": {
+  "tags": {
+    "addr:housenumber": "30",
+    "addr:street": "Дорожная улица",
+    "amenity": "fast_food",
+    "building": "yes",
+    "building:levels": "1",
+    "name": "Вкусно и точка",
+    "smoking": "no",
+    "takeaway": "yes",
+    "toilets:access": "yes",
+    "toilets:wheelchair": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 145102573,
+  "center": {
     "lat": 51.7026606,
     "lon": 39.1977002
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:city": "Воронеж",
     "addr:housenumber": "72",
     "addr:street": "улица Шишкова",
@@ -2243,45 +2552,45 @@
     "operator": "ООО \"ОКЕЙ\"",
     "roof:shape": "flat",
     "shop": "supermarket"
-   }
-  },
-  {
-   "type": "way",
-   "id": 159697157,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 159697157,
+  "center": {
     "lat": 51.6779495,
-    "lon": 39.293185
-   },
-   "tags": {
+    "lon": 39.2931850
+  },
+  "tags": {
     "addr:housenumber": "66А",
     "addr:street": "улица Остужева",
     "building": "yes",
     "name": "Торговый центр \"Гильдия\"",
     "shop": "mall"
-   }
-  },
-  {
-   "type": "way",
-   "id": 174669234,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 174669234,
+  "center": {
     "lat": 51.6717536,
     "lon": 39.1729256
-   },
-   "tags": {
+  },
+  "tags": {
     "amenity": "toilets",
     "building": "yes",
     "fee": "no",
     "wheelchair": "no"
-   }
-  },
-  {
-   "type": "way",
-   "id": 191470830,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 191470830,
+  "center": {
     "lat": 51.6439394,
-    "lon": 39.13924
-   },
-   "tags": {
+    "lon": 39.1392400
+  },
+  "tags": {
     "amenity": "bus_station",
     "bus": "yes",
     "name": "Юго-Западная",
@@ -2292,16 +2601,16 @@
     "short_name": "ООО \"Автовокзал\"",
     "source": "local_knowledge;knowledge",
     "source:position": "bing"
-   }
-  },
-  {
-   "type": "way",
-   "id": 197351715,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 197351715,
+  "center": {
     "lat": 51.6636709,
     "lon": 39.1947505
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:city": "Воронеж",
     "addr:housenumber": "64А",
     "addr:street": "улица Фридриха Энгельса",
@@ -2313,28 +2622,28 @@
     "opening_hours": "Mo-Su 10:00-22:00",
     "shop": "mall",
     "toilets": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 247031663,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 247031663,
+  "center": {
     "lat": 51.7277378,
     "lon": 39.2642397
-   },
-   "tags": {
+  },
+  "tags": {
     "amenity": "toilets",
     "building": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 248184592,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 248184592,
+  "center": {
     "lat": 51.7197024,
-    "lon": 39.271
-   },
-   "tags": {
+    "lon": 39.2710000
+  },
+  "tags": {
     "addr:city": "Воронеж",
     "addr:housenumber": "40",
     "addr:postcode": "394010",
@@ -2342,16 +2651,28 @@
     "building": "retail",
     "name": "ТЦ на Техникуме",
     "shop": "mall"
-   }
+  }
+},
+{
+  "type": "way",
+  "id": 250223594,
+  "center": {
+    "lat": 51.6435864,
+    "lon": 39.4124684
   },
-  {
-   "type": "way",
-   "id": 256605133,
-   "center": {
+  "tags": {
+    "amenity": "toilets",
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 256605133,
+  "center": {
     "lat": 51.6972521,
     "lon": 39.2736492
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:city": "Воронеж",
     "addr:housenumber": "174П",
     "addr:postcode": "394063",
@@ -2366,16 +2687,16 @@
     "shop": "mall",
     "website": "http://www.maxi-mir.ru",
     "wheelchair": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 263450303,
-   "center": {
-    "lat": 51.603233,
+  }
+},
+{
+  "type": "way",
+  "id": 263450303,
+  "center": {
+    "lat": 51.6032330,
     "lon": 39.2380463
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:city": "Воронеж",
     "addr:housenumber": "58/24",
     "addr:street": "Ростовская улица",
@@ -2384,60 +2705,60 @@
     "fire_rank": "2",
     "name": "ТЦ \"Южный полюс\"",
     "shop": "mall"
-   }
-  },
-  {
-   "type": "way",
-   "id": 265903514,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 265903514,
+  "center": {
     "lat": 51.6350102,
     "lon": 39.2752875
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:city": "Воронеж",
     "addr:housenumber": "5Х",
     "addr:street": "улица Туполева",
     "building": "retail",
     "name": "ТЦ \"Айсберг\"",
     "shop": "mall"
-   }
-  },
-  {
-   "type": "way",
-   "id": 278531145,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 278531145,
+  "center": {
     "lat": 51.6961924,
     "lon": 39.2702493
-   },
-   "tags": {
+  },
+  "tags": {
     "amenity": "toilets",
     "building": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 284374418,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 284374418,
+  "center": {
     "lat": 51.6865423,
     "lon": 39.2659391
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:housenumber": "156В",
     "addr:street": "Ленинский проспект",
     "building": "retail",
     "building:levels": "1",
     "name": "Остужевский Дом Мебели",
     "shop": "mall"
-   }
-  },
-  {
-   "type": "way",
-   "id": 288537062,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 288537062,
+  "center": {
     "lat": 51.6724915,
     "lon": 39.2548015
-   },
-   "tags": {
+  },
+  "tags": {
     "alt_name": "Придача",
     "amenity": "bus_station",
     "barrier": "fence",
@@ -2445,16 +2766,16 @@
     "name": "Левобережный автовокзал",
     "public_transport": "station",
     "short_name": "ЛАВ"
-   }
-  },
-  {
-   "type": "way",
-   "id": 289452135,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 289452135,
+  "center": {
     "lat": 51.7442851,
     "lon": 39.3723438
-   },
-   "tags": {
+  },
+  "tags": {
     "access": "yes",
     "amenity": "toilets",
     "building": "yes",
@@ -2463,16 +2784,16 @@
     "toilets:disposal": "bucket",
     "unisex": "yes",
     "wheelchair": "no"
-   }
-  },
-  {
-   "type": "way",
-   "id": 291192695,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 291192695,
+  "center": {
     "lat": 51.6249559,
     "lon": 39.0776311
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:housenumber": "4А",
     "addr:street": "Тепличная улица",
     "building": "yes",
@@ -2480,43 +2801,64 @@
     "name": "Тенистый",
     "opening_hours": "Mo-Su 09:00-21:00",
     "shop": "mall"
-   }
-  },
-  {
-   "type": "way",
-   "id": 312093696,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 312093696,
+  "center": {
     "lat": 51.6546613,
     "lon": 39.1820268
-   },
-   "tags": {
+  },
+  "tags": {
     "amenity": "toilets",
     "building": "yes",
     "building:levels": "1.5",
     "building:material": "brick",
     "unisex": "yes"
-   }
+  }
+},
+{
+  "type": "way",
+  "id": 330241501,
+  "center": {
+    "lat": 51.6533844,
+    "lon": 39.0620136
   },
-  {
-   "type": "way",
-   "id": 335221645,
-   "center": {
+  "tags": {
+    "addr:housenumber": "52М",
+    "addr:street": "2-я Заречная улица",
+    "brand": "METRO",
+    "brand:wikidata": "Q13610282",
+    "building": "yes",
+    "contact:email": "entry.store1310@metro-cc.ru",
+    "contact:phone": "+7 473 2065750;+7 473 2067900;+7 800 7001077",
+    "contact:website": "https://online.metro-cc.ru",
+    "name": "METRO",
+    "opening_hours": "Mo-Su 07:00-23:00",
+    "shop": "wholesale"
+  }
+},
+{
+  "type": "way",
+  "id": 335221645,
+  "center": {
     "lat": 51.6314058,
     "lon": 39.0770388
-   },
-   "tags": {
+  },
+  "tags": {
     "amenity": "toilets",
     "building": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 347141542,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 347141542,
+  "center": {
     "lat": 51.6334106,
     "lon": 39.2306173
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:housenumber": "1Д",
     "addr:street": "Ленинский проспект",
     "building": "retail",
@@ -2524,16 +2866,16 @@
     "official_name": "Торговый центр \"Левый Берег\"",
     "shop": "mall",
     "website": "https://levbereg.com/"
-   }
-  },
-  {
-   "type": "way",
-   "id": 351079049,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 351079049,
+  "center": {
     "lat": 51.7046698,
     "lon": 39.2764808
-   },
-   "tags": {
+  },
+  "tags": {
     "amenity": "fuel",
     "brand": "Роснефть",
     "contact:phone": "+7 800 7757588",
@@ -2549,16 +2891,16 @@
     "operator": "АО \"Воронежнефтепродукт\"",
     "ref": "2",
     "shop": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 351090943,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 351090943,
+  "center": {
     "lat": 51.6197381,
-    "lon": 39.175695
-   },
-   "tags": {
+    "lon": 39.1756950
+  },
+  "tags": {
     "alt_name": "АЗК №1",
     "amenity": "fuel",
     "brand": "Роснефть",
@@ -2576,16 +2918,16 @@
     "operator": "АО \"Воронежнефтепродукт\"",
     "ref": "1",
     "shop": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 351095065,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 351095065,
+  "center": {
     "lat": 51.6777497,
     "lon": 39.1860056
-   },
-   "tags": {
+  },
+  "tags": {
     "alt_name": "АЗС №20",
     "amenity": "fuel",
     "brand": "Роснефть",
@@ -2604,16 +2946,16 @@
     "operator": "АО \"Воронежнефтепродукт\"",
     "ref": "20",
     "shop": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 351113241,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 351113241,
+  "center": {
     "lat": 51.6442306,
     "lon": 39.1441128
-   },
-   "tags": {
+  },
+  "tags": {
     "alt_name": "АЗС Роснефть №37",
     "amenity": "fuel",
     "brand": "Роснефть",
@@ -2631,16 +2973,16 @@
     "operator": "АО \"Воронежнефтепродукт\"",
     "ref": "37",
     "shop": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 351118671,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 351118671,
+  "center": {
     "lat": 51.6480974,
     "lon": 39.0948091
-   },
-   "tags": {
+  },
+  "tags": {
     "alt_name": "АЗС №66",
     "amenity": "fuel",
     "brand": "Роснефть",
@@ -2658,16 +3000,16 @@
     "operator": "АО \"Воронежнефтепродукт\"",
     "ref": "66",
     "shop": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 351119856,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 351119856,
+  "center": {
     "lat": 51.6475871,
     "lon": 39.3077931
-   },
-   "tags": {
+  },
+  "tags": {
     "alt_name": "АЗС №38",
     "amenity": "fuel",
     "brand": "Роснефть",
@@ -2685,16 +3027,16 @@
     "operator": "АО \"Воронежнефтепродукт\"",
     "ref": "38",
     "shop": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 351124838,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 351124838,
+  "center": {
     "lat": 51.6803781,
     "lon": 39.1301955
-   },
-   "tags": {
+  },
+  "tags": {
     "alt_name": "АЗС Роснефть №52",
     "amenity": "fuel",
     "brand": "Роснефть",
@@ -2712,16 +3054,16 @@
     "operator": "АО \"Воронежнефтепродукт\"",
     "ref": "52",
     "shop": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 351127940,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 351127940,
+  "center": {
     "lat": 51.5991621,
     "lon": 39.2464659
-   },
-   "tags": {
+  },
+  "tags": {
     "alt_name": "АЗС №54",
     "amenity": "fuel",
     "brand": "Роснефть",
@@ -2738,16 +3080,16 @@
     "operator": "АО \"Воронежнефтепродукт\"",
     "ref": "54",
     "shop": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 351128553,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 351128553,
+  "center": {
     "lat": 51.6879265,
-    "lon": 39.205517
-   },
-   "tags": {
+    "lon": 39.2055170
+  },
+  "tags": {
     "alt_name": "АЗС №57",
     "amenity": "fuel",
     "brand": "Роснефть",
@@ -2764,16 +3106,16 @@
     "operator": "АО \"Воронежнефтепродукт\"",
     "ref": "57",
     "shop": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 351129788,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 351129788,
+  "center": {
     "lat": 51.6931276,
-    "lon": 39.129592
-   },
-   "tags": {
+    "lon": 39.1295920
+  },
+  "tags": {
     "alt_name": "АЗС Роснефть №63",
     "amenity": "fuel",
     "brand": "Роснефть",
@@ -2790,16 +3132,16 @@
     "operator": "АО \"Воронежнефтепродукт\"",
     "ref": "63",
     "shop": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 351132801,
-   "center": {
-    "lat": 51.733166,
+  }
+},
+{
+  "type": "way",
+  "id": 351132801,
+  "center": {
+    "lat": 51.7331660,
     "lon": 39.1813805
-   },
-   "tags": {
+  },
+  "tags": {
     "alt_name": "АЗС Роснефть №67",
     "amenity": "fuel",
     "brand": "Роснефть",
@@ -2818,16 +3160,16 @@
     "operator": "АО \"Воронежнефтепродукт\"",
     "ref": "67",
     "shop": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 351135872,
-   "center": {
-    "lat": 51.704127,
+  }
+},
+{
+  "type": "way",
+  "id": 351135872,
+  "center": {
+    "lat": 51.7041270,
     "lon": 39.2898045
-   },
-   "tags": {
+  },
+  "tags": {
     "alt_name": "АЗС №73",
     "amenity": "fuel",
     "brand": "Роснефть",
@@ -2845,16 +3187,16 @@
     "operator": "АО \"Воронежнефтепродукт\"",
     "ref": "73",
     "shop": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 351139834,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 351139834,
+  "center": {
     "lat": 51.7180076,
     "lon": 39.1491113
-   },
-   "tags": {
+  },
+  "tags": {
     "alt_name": "АЗС Роснефть №165",
     "amenity": "fuel",
     "brand": "Роснефть",
@@ -2871,16 +3213,16 @@
     "operator": "АО \"Воронежнефтепродукт\"",
     "ref": "165",
     "shop": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 351143067,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 351143067,
+  "center": {
     "lat": 51.6427689,
     "lon": 39.2959974
-   },
-   "tags": {
+  },
+  "tags": {
     "alt_name": "АЗС №181",
     "amenity": "fuel",
     "brand": "Роснефть",
@@ -2898,31 +3240,31 @@
     "operator": "АО \"Воронежнефтепродукт\"",
     "ref": "181",
     "shop": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 359280562,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 359280562,
+  "center": {
     "lat": 51.6838186,
     "lon": 39.2635826
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:housenumber": "150Б",
     "addr:street": "Ленинский проспект",
     "building": "yes",
     "name": "Пассаж",
     "shop": "mall"
-   }
-  },
-  {
-   "type": "way",
-   "id": 362727842,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 362727842,
+  "center": {
     "lat": 51.6466118,
     "lon": 39.2682136
-   },
-   "tags": {
+  },
+  "tags": {
     "amenity": "fuel",
     "brand": "Татнефть",
     "contact:phone": "+7 800 5555911",
@@ -2937,16 +3279,16 @@
     "opening_hours": "24/7",
     "operator": "ООО \"Татнефть-АЗС-Запад\"",
     "ref": "620"
-   }
-  },
-  {
-   "type": "way",
-   "id": 362735646,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 362735646,
+  "center": {
     "lat": 51.6199783,
     "lon": 39.2356994
-   },
-   "tags": {
+  },
+  "tags": {
     "amenity": "fuel",
     "brand": "Татнефть",
     "contact:phone": "+7 800 5555911",
@@ -2961,16 +3303,16 @@
     "opening_hours": "24/7",
     "operator": "ООО \"Татнефть-АЗС-Запад\"",
     "ref": "619"
-   }
-  },
-  {
-   "type": "way",
-   "id": 362736797,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 362736797,
+  "center": {
     "lat": 51.6108182,
     "lon": 39.2382258
-   },
-   "tags": {
+  },
+  "tags": {
     "amenity": "fuel",
     "brand": "Татнефть",
     "contact:phone": "+7 800 5555911",
@@ -2984,16 +3326,16 @@
     "opening_hours": "24/7",
     "operator": "ООО \"Татнефть-АЗС-Запад\"",
     "ref": "623"
-   }
-  },
-  {
-   "type": "way",
-   "id": 362776200,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 362776200,
+  "center": {
     "lat": 51.6979688,
     "lon": 39.1974345
-   },
-   "tags": {
+  },
+  "tags": {
     "amenity": "fuel",
     "brand": "Лукойл",
     "brand:en": "Lukoil",
@@ -3006,16 +3348,16 @@
     "name:en": "Lukoil",
     "name:ru": "Лукойл",
     "opening_hours": "24/7"
-   }
-  },
-  {
-   "type": "way",
-   "id": 362906127,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 362906127,
+  "center": {
     "lat": 51.6474618,
-    "lon": 39.116889
-   },
-   "tags": {
+    "lon": 39.1168890
+  },
+  "tags": {
     "amenity": "fuel",
     "brand": "Татнефть",
     "contact:phone": "+7 800 5555911",
@@ -3029,16 +3371,16 @@
     "opening_hours": "24/7",
     "operator": "ООО \"Татнефть-АЗС-Запад\"",
     "ref": "616"
-   }
-  },
-  {
-   "type": "way",
-   "id": 362979110,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 362979110,
+  "center": {
     "lat": 51.6763095,
     "lon": 39.1709417
-   },
-   "tags": {
+  },
+  "tags": {
     "amenity": "fuel",
     "brand": "Татнефть",
     "brand:en": "Tatneft",
@@ -3057,16 +3399,16 @@
     "opening_hours": "24/7",
     "operator": "ООО \"Татнефть-АЗС-Запад\"",
     "ref": "622"
-   }
-  },
-  {
-   "type": "way",
-   "id": 363082558,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 363082558,
+  "center": {
     "lat": 51.6808282,
     "lon": 39.2863238
-   },
-   "tags": {
+  },
+  "tags": {
     "amenity": "fuel",
     "brand": "Лукойл",
     "brand:en": "Lukoil",
@@ -3088,16 +3430,16 @@
     "payment:credit_cards": "yes",
     "ref": "36724",
     "toilets": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 363085096,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 363085096,
+  "center": {
     "lat": 51.6572831,
     "lon": 39.2493555
-   },
-   "tags": {
+  },
+  "tags": {
     "amenity": "fuel",
     "brand": "Лукойл",
     "compressed_air": "yes",
@@ -3116,16 +3458,16 @@
     "operator": "ООО \"ЛУКОЙЛ-Югнефтепродукт\"",
     "ref": "36718",
     "toilets": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 363092302,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 363092302,
+  "center": {
     "lat": 51.6349125,
     "lon": 39.2062211
-   },
-   "tags": {
+  },
+  "tags": {
     "amenity": "fuel",
     "brand": "Лукойл",
     "contact:phone": "+7 800 1000911",
@@ -3144,16 +3486,16 @@
     "ref": "36726",
     "shop": "yes",
     "toilets": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 363108482,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 363108482,
+  "center": {
     "lat": 51.6331869,
     "lon": 39.1825097
-   },
-   "tags": {
+  },
+  "tags": {
     "amenity": "fuel",
     "brand": "Лукойл",
     "contact:email": "hotline@lukoil.com",
@@ -3171,16 +3513,16 @@
     "ref": "36727",
     "shop": "yes",
     "toilets": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 363138547,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 363138547,
+  "center": {
     "lat": 51.6561647,
     "lon": 39.1349905
-   },
-   "tags": {
+  },
+  "tags": {
     "amenity": "fuel",
     "brand": "Лукойл",
     "compressed_air": "yes",
@@ -3200,16 +3542,16 @@
     "payment:credit_cards": "yes",
     "ref": "36704",
     "shop": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 363867733,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 363867733,
+  "center": {
     "lat": 51.6273444,
     "lon": 39.2859136
-   },
-   "tags": {
+  },
+  "tags": {
     "amenity": "fuel",
     "brand": "Лукойл",
     "compressed_air": "yes",
@@ -3228,47 +3570,47 @@
     "ref": "36714",
     "shop": "yes",
     "toilets": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 365092004,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 365092004,
+  "center": {
     "lat": 51.6851775,
     "lon": 39.1281642
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:housenumber": "288А",
     "addr:street": "улица 9 Января",
     "building": "retail",
     "name": "Жемчужина",
     "shop": "mall"
-   }
-  },
-  {
-   "type": "way",
-   "id": 368618217,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 368618217,
+  "center": {
     "lat": 51.7144521,
     "lon": 39.1668687
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:city": "Воронеж",
     "addr:housenumber": "30",
     "addr:street": "бульвар Победы",
     "building": "retail",
     "name": "ТЦ \"Дон\"",
     "shop": "mall"
-   }
-  },
-  {
-   "type": "way",
-   "id": 413992252,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 413992252,
+  "center": {
     "lat": 51.7031209,
     "lon": 39.1326263
-   },
-   "tags": {
+  },
+  "tags": {
     "amenity": "toilets",
     "building": "yes",
     "changing_table": "no",
@@ -3277,30 +3619,30 @@
     "toilets:disposal": "flush",
     "unisex": "yes",
     "wheelchair": "no"
-   }
-  },
-  {
-   "type": "way",
-   "id": 415312986,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 415312986,
+  "center": {
     "lat": 51.7133831,
     "lon": 39.1382395
-   },
-   "tags": {
+  },
+  "tags": {
     "amenity": "toilets",
     "building": "yes",
     "female": "yes",
     "toilets:disposal": "pitlatrine"
-   }
-  },
-  {
-   "type": "way",
-   "id": 506063213,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 506063213,
+  "center": {
     "lat": 51.6640098,
     "lon": 39.2469399
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:city": "Воронеж",
     "addr:housenumber": "95Б",
     "addr:postcode": "394007",
@@ -3310,16 +3652,16 @@
     "opening_hours": "Mo-Su 09:00-23:00",
     "shop": "mall",
     "toilets": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 506304428,
-   "center": {
-    "lat": 51.687481,
+  }
+},
+{
+  "type": "way",
+  "id": 506304428,
+  "center": {
+    "lat": 51.6874810,
     "lon": 39.2551167
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:country": "RU",
     "addr:housenumber": "2Е",
     "addr:street": "улица Остужева",
@@ -3350,16 +3692,16 @@
     "source": "knowledge",
     "takeaway": "yes",
     "website": "https://vkusnoitochka.ru/"
-   }
-  },
-  {
-   "type": "way",
-   "id": 524399474,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 524399474,
+  "center": {
     "lat": 51.7068133,
     "lon": 39.1490131
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:city": "Воронеж",
     "addr:housenumber": "62",
     "addr:street": "улица Генерала Лизюкова",
@@ -3369,46 +3711,46 @@
     "name": "Молодёжный",
     "shop": "mall",
     "start_date": "2018"
-   }
-  },
-  {
-   "type": "way",
-   "id": 593613770,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 593613770,
+  "center": {
     "lat": 51.6841109,
     "lon": 39.2637711
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:housenumber": "150В",
     "addr:street": "Ленинский проспект",
     "building": "yes",
     "name": "Пассаж",
     "shop": "mall"
-   }
-  },
-  {
-   "type": "way",
-   "id": 593613771,
-   "center": {
-    "lat": 51.683527,
+  }
+},
+{
+  "type": "way",
+  "id": 593613771,
+  "center": {
+    "lat": 51.6835270,
     "lon": 39.2633929
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:housenumber": "150А",
     "addr:street": "Ленинский проспект",
     "building": "yes",
     "name": "Пассаж",
     "shop": "mall"
-   }
-  },
-  {
-   "type": "way",
-   "id": 629872087,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 629872087,
+  "center": {
     "lat": 51.6808384,
     "lon": 39.1261186
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:city": "Воронеж",
     "addr:housenumber": "223А",
     "addr:street": "улица 9 Января",
@@ -3416,42 +3758,42 @@
     "building": "yes",
     "building:levels": "1",
     "name": "Макдоналдс"
-   }
-  },
-  {
-   "type": "way",
-   "id": 674005514,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 674005514,
+  "center": {
     "lat": 51.7341551,
     "lon": 39.3205947
-   },
-   "tags": {
+  },
+  "tags": {
     "access": "permissive",
     "amenity": "toilets"
-   }
-  },
-  {
-   "type": "way",
-   "id": 675119131,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 675119131,
+  "center": {
     "lat": 51.7140433,
     "lon": 39.1910589
-   },
-   "tags": {
+  },
+  "tags": {
     "building:levels": "2",
     "building:part": "commercial",
     "name": "ТЦ \"Пять Столиц\"",
     "shop": "mall"
-   }
-  },
-  {
-   "type": "way",
-   "id": 764394637,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 764394637,
+  "center": {
     "lat": 51.7407504,
     "lon": 39.3090854
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:city": "Воронеж",
     "addr:housenumber": "101к строение 1",
     "addr:postcode": "394050",
@@ -3463,16 +3805,16 @@
     "opening_hours": "Mo-Su 10:00-21:00",
     "shop": "mall",
     "start_date": "2024-10-11"
-   }
-  },
-  {
-   "type": "way",
-   "id": 852615015,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 852615015,
+  "center": {
     "lat": 51.7367246,
     "lon": 39.3477429
-   },
-   "tags": {
+  },
+  "tags": {
     "access": "yes",
     "amenity": "toilets",
     "building": "yes",
@@ -3483,59 +3825,59 @@
     "toilets:handwashing": "no",
     "unisex": "yes",
     "wheelchair": "no"
-   }
-  },
-  {
-   "type": "way",
-   "id": 949792472,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 949792472,
+  "center": {
     "lat": 51.7024052,
     "lon": 39.2758336
-   },
-   "tags": {
+  },
+  "tags": {
     "amenity": "fuel",
     "brand": "Газпромнефть",
     "brand:wikidata": "Q1461799",
     "brand:wikipedia": "en:Gazprom Neft",
     "name": "Газпромнефть"
-   }
-  },
-  {
-   "type": "way",
-   "id": 952028996,
-   "center": {
-    "lat": 51.662233,
+  }
+},
+{
+  "type": "way",
+  "id": 952028996,
+  "center": {
+    "lat": 51.6622330,
     "lon": 39.2032271
-   },
-   "tags": {
+  },
+  "tags": {
     "amenity": "toilets",
     "building": "yes",
     "fee": "yes",
     "wheelchair": "limited"
-   }
-  },
-  {
-   "type": "way",
-   "id": 952028997,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 952028997,
+  "center": {
     "lat": 51.6617812,
     "lon": 39.2010641
-   },
-   "tags": {
+  },
+  "tags": {
     "amenity": "toilets",
     "building": "yes",
     "fee": "yes",
     "wheelchair": "no"
-   }
-  },
-  {
-   "type": "way",
-   "id": 975001174,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 975001174,
+  "center": {
     "lat": 51.7148638,
     "lon": 39.2685253
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:city": "Воронеж",
     "addr:housenumber": "38Дк2",
     "addr:postcode": "394010",
@@ -3544,60 +3886,60 @@
     "name": "ТЦ \"Лазурный\"",
     "opening_hours": "08:00-22:00",
     "shop": "mall"
-   }
-  },
-  {
-   "type": "way",
-   "id": 1056135945,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 1056135945,
+  "center": {
     "lat": 51.7728117,
     "lon": 39.1943427
-   },
-   "tags": {
+  },
+  "tags": {
     "amenity": "fuel",
     "brand": "Газпромнефть",
     "brand:wikidata": "Q1461799",
     "brand:wikipedia": "en:Gazprom Neft",
     "name": "Газпромнефть"
-   }
-  },
-  {
-   "type": "way",
-   "id": 1232011760,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 1232011760,
+  "center": {
     "lat": 51.6594151,
     "lon": 39.2124206
-   },
-   "tags": {
+  },
+  "tags": {
     "amenity": "toilets",
     "building": "yes",
     "toilets:disposal": "flush"
-   }
-  },
-  {
-   "type": "way",
-   "id": 1262995887,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 1262995887,
+  "center": {
     "lat": 51.6867426,
     "lon": 39.2546662
-   },
-   "tags": {
+  },
+  "tags": {
     "access": "yes",
     "amenity": "toilets",
     "building": "warehouse",
     "male": "yes",
     "toilets:disposal": "flush",
     "wheelchair": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 1301378266,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 1301378266,
+  "center": {
     "lat": 51.6518763,
     "lon": 39.2955993
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:housenumber": "140Д",
     "addr:street": "улица Димитрова",
     "amenity": "fuel",
@@ -3605,74 +3947,74 @@
     "contact:website": "https://azs.teboil.ru",
     "name": "Teboil",
     "opening_hours": "Mo-Su 00:10-03:45,04:00-23:55"
-   }
-  },
-  {
-   "type": "way",
-   "id": 1318462020,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 1318462020,
+  "center": {
     "lat": 51.6865881,
     "lon": 39.2539826
-   },
-   "tags": {
+  },
+  "tags": {
     "amenity": "toilets",
     "building": "yes",
     "female": "yes",
     "toilets:disposal": "flush",
     "wheelchair": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 1474955619,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 1474955619,
+  "center": {
     "lat": 51.6553793,
     "lon": 39.2142965
-   },
-   "tags": {
+  },
+  "tags": {
     "access": "yes",
     "amenity": "toilets",
     "building": "yes",
     "toilets:disposal": "flush",
     "unisex": "yes",
     "wheelchair": "yes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 1474955652,
-   "center": {
+  }
+},
+{
+  "type": "way",
+  "id": 1474955652,
+  "center": {
     "lat": 51.6544166,
     "lon": 39.2134758
-   },
-   "tags": {
+  },
+  "tags": {
     "amenity": "toilets",
     "building": "yes"
-   }
-  },
-  {
-   "type": "relation",
-   "id": 2588994,
-   "center": {
+  }
+},
+{
+  "type": "relation",
+  "id": 2588994,
+  "center": {
     "lat": 51.6927453,
-    "lon": 39.181314
-   },
-   "tags": {
+    "lon": 39.1813140
+  },
+  "tags": {
     "amenity": "bus_station",
     "name": "Центральный Автовокзал города Воронежа",
     "operator": "ОАО АТ \"Автотранс\"",
     "public_transport": "station",
     "type": "multipolygon"
-   }
-  },
-  {
-   "type": "relation",
-   "id": 8364075,
-   "center": {
+  }
+},
+{
+  "type": "relation",
+  "id": 8364075,
+  "center": {
     "lat": 51.7080304,
     "lon": 39.1817518
-   },
-   "tags": {
+  },
+  "tags": {
     "alt_name": "АЗС Роснефть №3",
     "amenity": "fuel",
     "brand": "Роснефть",
@@ -3692,16 +4034,16 @@
     "ref": "3",
     "shop": "yes",
     "type": "multipolygon"
-   }
-  },
-  {
-   "type": "relation",
-   "id": 12579297,
-   "center": {
+  }
+},
+{
+  "type": "relation",
+  "id": 12579297,
+  "center": {
     "lat": 51.7060825,
     "lon": 39.1493959
-   },
-   "tags": {
+  },
+  "tags": {
     "addr:housenumber": "60",
     "addr:street": "улица Генерала Лизюкова",
     "building": "retail",
@@ -3716,7 +4058,8 @@
     "source:position": "bing",
     "type": "multipolygon",
     "website": "https://www.fk-aksioma.ru/"
-   }
   }
- ]
+}
+
+  ]
 }

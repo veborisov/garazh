@@ -47,13 +47,22 @@ const CHAINS = [
   [/rostic|ростикс|kfc/i, 'Rostic’s'],
 ];
 
+// Пригороды: по адресу в списке и поиске видно, что это не Воронеж (прямоугольники их границ).
+const TOWNS = [
+  ['Новая Усмань', 51.5935, 39.3528, 51.691, 39.5012],
+  ['Семилуки', 51.6514, 38.976, 51.7171, 39.0692],
+];
+const townAt = (lat, lon) => TOWNS.find(([, s, w, n, e]) => lat >= s && lat <= n && lon >= w && lon <= e)?.[0];
+
 // Название, пометка и обычная плата по типу места.
 function venue(t) {
   const known = CHAINS.find(([re]) => re.test(t.name || ''))?.[1];
   if (t.amenity === 'fuel') return { name: `АЗС ${t.brand || t.name || ''}`.trim(), note: 'Туалет на заправке.', fuel: true };
   if (t.railway === 'station') return { name: `Вокзал «${t.name}»`, note: 'Туалет в здании вокзала.', paid: true };
   if (t.amenity === 'bus_station') return { name: /вокзал/i.test(t.name) ? t.name : `Автовокзал «${t.name}»`, note: 'Туалет на автовокзале.', paid: true };
-  if (t.shop === 'supermarket' || t.shop === 'wholesale') return { name: `Гипермаркет «${t.name}»`, note: 'Туалет в гипермаркете.' };
+  if (t.shop === 'supermarket' || t.shop === 'wholesale')
+    // В «Ленте», «Метро» и «О’Кей» туалет есть точно, остальные гипермаркеты под вопросом.
+    return { name: `Гипермаркет «${t.name}»`, note: 'Туалет в гипермаркете.', sure: /лента|metro|о.{0,3}кей/i.test(t.name) };
   if (known || /^(fast_food|cafe|restaurant)$/.test(t.amenity)) return { name: known || t.name, note: 'Туалет внутри заведения, может понадобиться код с чека.' };
   if (t.shop === 'mall') return { name: venueName(t), note: 'Туалет внутри торгового центра.' };
   return { name: t.name || '', note: 'Туалет внутри, так отмечено в OpenStreetMap.' };
@@ -84,7 +93,7 @@ function fromOsm(el) {
     lat,
     lon,
     name: t.name || t.operator || '',
-    address: street || t.description || '',
+    address: [townAt(lat, lon), street || t.description].filter(Boolean).join(', '),
     hours: t.opening_hours || '',
     fee: t.fee === 'yes' || t.fee === 'no' ? t.fee : '',
     price: charge ? charge[0] : '',
@@ -96,7 +105,8 @@ function fromOsm(el) {
     ...(t.amenity !== 'toilets' && {
       ...venue(t),
       venue: true,
-      likely: t.toilets !== 'yes',
+      likely: t.toilets !== 'yes' && !venue(t).sure,
+      confirmed: !!venue(t).sure,
       fee: '',
       price: '',
       wheelchair: t['toilets:wheelchair'] || '',
