@@ -270,7 +270,7 @@ function popupHtml(p) {
     <div>${p.likely ? '❓ Туалет скорее всего есть' : p.confirmed ? '✅ Туалет подтверждён' : ''}</div>
     <div>${walkText(p)}</div>
     <div>🕒 <span class="hours"></span></div>
-    <div>💰 ${priceText(p)}</div>
+    <div>💰 <span class="price"></span></div>
     ${p.wheelchair ? `<div>${WHEEL[p.wheelchair] || ''}</div>` : ''}
     ${ACCESS[p.access] ? `<div>🔒 ${ACCESS[p.access]}</div>` : ''}
     <div class="note"></div>
@@ -304,6 +304,7 @@ function popupHtml(p) {
   }
   // Текстовые поля вставляем через textContent, чтобы не исполнить чужой HTML из данных.
   div.querySelector('h3').textContent = title(p);
+  div.querySelector('.price').textContent = priceText(p);
   div.querySelector('.addr').textContent = p.address;
   div.querySelector('.hours').textContent = Hours.describe(p.hours);
   div.querySelector('.note').textContent = p.note || '';
@@ -325,6 +326,7 @@ function render() {
   markers.clearLayers();
   points.forEach((p) => (p.marker = p.li = null));
   const list = $('list');
+  const scroll = list.scrollTop; // перерисовка раз в минуту не должна уводить список в начало
   list.innerHTML = '';
   const shown = visible();
   for (const p of shown) {
@@ -349,6 +351,7 @@ function render() {
     list.appendChild(li);
     p.li = li;
   }
+  list.scrollTop = scroll;
   $('status').textContent = `Показано ${shown.length} из ${points.length}`;
   if (!shown.length) list.innerHTML = '<li class="empty">Ничего не найдено — снимите часть фильтров.</li>';
 }
@@ -543,7 +546,10 @@ for (const id of FILTERS) {
     render();
   });
 }
-$('search').addEventListener('input', render);
+$('search').addEventListener('input', () => {
+  render();
+  $('list').scrollTop = 0;
+});
 
 // quiet — обновление само при запуске: о неудаче молчим, карта уже показана из сохранённых данных.
 async function refresh(quiet) {
@@ -571,20 +577,25 @@ document.querySelectorAll('[data-ext]').forEach((a) =>
 );
 
 // Раз в минуту обновляем статусы; пока открыта карточка, перерисовку откладываем.
-setInterval(() => {
+function tick() {
+  if (document.hidden) return;
   for (const p of points) p.open = Hours.isOpen(p.hours);
   if (!document.querySelector('.leaflet-popup')) render();
-}, 60000);
+}
+setInterval(tick, 60000);
+document.addEventListener('visibilitychange', tick); // свернули и вернулись — статусы сразу свежие
 
 (async () => {
   edits = await api.loadEdits();
   shared = await api.loadExtra();
   extraPoints = shared.points;
-  const { data, source } = await api.loadOsm();
+  const { data } = await api.loadOsm();
   osmElements = data.elements;
   $('version').textContent = 'v' + (await api.version());
   rebuild();
   drawHere();
   loadShared();
-  if (source === 'bundled') refresh(true); // первый запуск — сразу пробуем скачать свежие данные
+  // Свежие данные сами качаем, только если имеющимся больше недели: сервер OpenStreetMap медленный и общий.
+  const age = Date.now() - Date.parse(data.osm3s?.timestamp_osm_base);
+  if (!(age < 7 * 86400000)) refresh(true);
 })();

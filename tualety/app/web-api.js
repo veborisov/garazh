@@ -32,7 +32,11 @@
           if (!res.ok) throw new Error('Overpass ответил ' + res.status);
           const data = await res.json();
           if (!data.elements?.length) throw new Error('Overpass вернул пустой список');
-          localStorage.setItem('wc.osm-cache', JSON.stringify(data));
+          try {
+            localStorage.setItem('wc.osm-cache', JSON.stringify(data));
+          } catch {
+            // Хранилище переполнено — данные всё равно показываем.
+          }
           return { data, source: 'online' };
         } catch (e) {
           error = e;

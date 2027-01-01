@@ -29,7 +29,9 @@
     const s = str.trim();
     if (s === '24/7') return DAYS.map(() => [[0, 1440]]);
     const week = DAYS.map(() => []);
-    for (const rule of s.split(';').map((r) => r.trim()).filter(Boolean)) {
+    // Праздники (PH) не считаем; «09:00 - 22:00» читаем как «09:00-22:00».
+    const rules = s.replace(/\s*-\s*/g, '-').replace(/\s*,\s*PH\b/g, '').split(';').map((r) => r.trim());
+    for (const rule of rules.filter((r) => r && !r.startsWith('PH'))) {
       const m = rule.match(/^(?:([A-Za-z,\- ]+?)\s+)?(off|closed|[\d:,\- ]+)$/);
       if (!m) return null;
       const days = m[1] ? parseDays(m[1].replace(/\s/g, '')) : new Set([0, 1, 2, 3, 4, 5, 6]);
