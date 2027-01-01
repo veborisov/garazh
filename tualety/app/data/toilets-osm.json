@@ -1,0 +1,725 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API via overpass-rust v.0.5.0",
+  "osm3s": {
+    "timestamp_osm_base": "2027-01-01T08:17:19Z",
+    "timestamp_areas_base": "2027-01-01T08:17:19Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 332394243,
+  "lat": 51.6668755,
+  "lon": 39.2075540,
+  "tags": {
+    "amenity": "toilets",
+    "check_date": "2025-04-29",
+    "source:position": "bing"
+  }
+},
+{
+  "type": "node",
+  "id": 562825471,
+  "lat": 51.6589137,
+  "lon": 39.1996586,
+  "tags": {
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 588647651,
+  "lat": 51.6637226,
+  "lon": 39.1880399,
+  "tags": {
+    "amenity": "toilets",
+    "opening_hours": "Mo-Su 08:00-22:00"
+  }
+},
+{
+  "type": "node",
+  "id": 951893470,
+  "lat": 51.7277279,
+  "lon": 39.2273785,
+  "tags": {
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 1054491824,
+  "lat": 51.7175038,
+  "lon": 39.1726503,
+  "tags": {
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 1668290947,
+  "lat": 51.7124945,
+  "lon": 39.1605396,
+  "tags": {
+    "amenity": "toilets",
+    "fee": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 2020446772,
+  "lat": 51.6436892,
+  "lon": 39.1392288,
+  "tags": {
+    "amenity": "toilets",
+    "source:position": "bing"
+  }
+},
+{
+  "type": "node",
+  "id": 2321053161,
+  "lat": 51.7307773,
+  "lon": 39.2266664,
+  "tags": {
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 2906174059,
+  "lat": 51.6794824,
+  "lon": 39.2044850,
+  "tags": {
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 3303338833,
+  "lat": 51.7038413,
+  "lon": 39.1484775,
+  "tags": {
+    "amenity": "toilets",
+    "source": "local_knowledge",
+    "source:position": "bing"
+  }
+},
+{
+  "type": "node",
+  "id": 3498115060,
+  "lat": 51.6578067,
+  "lon": 39.2424153,
+  "tags": {
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 3672896476,
+  "lat": 51.6810128,
+  "lon": 39.2862798,
+  "tags": {
+    "access": "customers",
+    "amenity": "toilets",
+    "unisex": "yes",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 3672924630,
+  "lat": 51.6571947,
+  "lon": 39.2494511,
+  "tags": {
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 3673328846,
+  "lat": 51.6559341,
+  "lon": 39.1350650,
+  "tags": {
+    "access": "customers",
+    "amenity": "toilets",
+    "unisex": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 3673346130,
+  "lat": 51.6681536,
+  "lon": 39.1267947,
+  "tags": {
+    "access": "customers",
+    "amenity": "toilets",
+    "unisex": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 3678935406,
+  "lat": 51.6582166,
+  "lon": 39.2471813,
+  "tags": {
+    "access": "yes",
+    "amenity": "toilets",
+    "toilets:disposal": "chemical",
+    "unisex": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 3679870516,
+  "lat": 51.6273787,
+  "lon": 39.2863360,
+  "tags": {
+    "amenity": "toilets",
+    "unisex": "yes",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 3786109281,
+  "lat": 51.7105653,
+  "lon": 39.1599404,
+  "tags": {
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 4000530551,
+  "lat": 51.5604841,
+  "lon": 39.2456444,
+  "tags": {
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 4133133752,
+  "lat": 51.6114372,
+  "lon": 39.2490001,
+  "tags": {
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 4133482694,
+  "lat": 51.6733228,
+  "lon": 39.2112002,
+  "tags": {
+    "amenity": "toilets",
+    "source:position": "bing"
+  }
+},
+{
+  "type": "node",
+  "id": 4374867714,
+  "lat": 51.5343590,
+  "lon": 39.1484643,
+  "tags": {
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 4374867745,
+  "lat": 51.5370318,
+  "lon": 39.1437114,
+  "tags": {
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 4408093800,
+  "lat": 51.6999702,
+  "lon": 39.2202211,
+  "tags": {
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 4471320443,
+  "lat": 51.6770851,
+  "lon": 39.1299695,
+  "tags": {
+    "amenity": "toilets",
+    "toilets:disposal": "pitlatrine"
+  }
+},
+{
+  "type": "node",
+  "id": 4708266631,
+  "lat": 51.6403503,
+  "lon": 39.2584894,
+  "tags": {
+    "amenity": "toilets",
+    "fee": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4734479698,
+  "lat": 51.6966888,
+  "lon": 39.2239896,
+  "tags": {
+    "amenity": "toilets",
+    "fee": "no",
+    "unisex": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 5974283597,
+  "lat": 51.6807067,
+  "lon": 39.3009429,
+  "tags": {
+    "amenity": "toilets",
+    "fee": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 6004621232,
+  "lat": 51.6124172,
+  "lon": 39.2631894,
+  "tags": {
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 6387641049,
+  "lat": 51.6557362,
+  "lon": 39.1890729,
+  "tags": {
+    "amenity": "toilets",
+    "fee": "yes",
+    "level": "3",
+    "tax": "15"
+  }
+},
+{
+  "type": "node",
+  "id": 6694499239,
+  "lat": 51.6440874,
+  "lon": 39.1430747,
+  "tags": {
+    "amenity": "toilets",
+    "fee": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 6694499240,
+  "lat": 51.6463118,
+  "lon": 39.1387121,
+  "tags": {
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 6764452332,
+  "lat": 51.8777308,
+  "lon": 39.6561974,
+  "tags": {
+    "access": "yes",
+    "amenity": "toilets",
+    "changing_table": "no",
+    "drinking_water": "no",
+    "fee": "no",
+    "female": "yes",
+    "male": "yes",
+    "opening_hours": "24/7",
+    "toilets:disposal": "pitlatrine",
+    "toilets:position": "squat",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 6764452372,
+  "lat": 51.8755960,
+  "lon": 39.6516122,
+  "tags": {
+    "access": "yes",
+    "amenity": "toilets",
+    "drinking_water": "no",
+    "fee": "no",
+    "female": "yes",
+    "male": "yes",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 7108660086,
+  "lat": 51.6923163,
+  "lon": 39.1812780,
+  "tags": {
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 7153148535,
+  "lat": 51.6359359,
+  "lon": 39.2023207,
+  "tags": {
+    "access": "private",
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 8011944890,
+  "lat": 51.6619050,
+  "lon": 39.2905160,
+  "tags": {
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 8263236424,
+  "lat": 51.6715416,
+  "lon": 39.1182615,
+  "tags": {
+    "access": "yes",
+    "amenity": "toilets",
+    "fee": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 8263236425,
+  "lat": 51.7030840,
+  "lon": 39.1970842,
+  "tags": {
+    "access": "yes",
+    "amenity": "toilets",
+    "fee": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 8327922252,
+  "lat": 51.7537337,
+  "lon": 39.1884845,
+  "tags": {
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "node",
+  "id": 8971679580,
+  "lat": 51.7752473,
+  "lon": 39.3439427,
+  "tags": {
+    "access": "customers",
+    "amenity": "toilets",
+    "fee": "no",
+    "toilets:disposal": "chemical",
+    "unisex": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9086911576,
+  "lat": 51.6140761,
+  "lon": 39.2601961,
+  "tags": {
+    "amenity": "toilets",
+    "fee": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9223643317,
+  "lat": 51.6769839,
+  "lon": 39.2105735,
+  "tags": {
+    "amenity": "toilets",
+    "opening_hours": "Mo-Su 09:00-19:00"
+  }
+},
+{
+  "type": "node",
+  "id": 11933440635,
+  "lat": 51.7013336,
+  "lon": 39.2158527,
+  "tags": {
+    "amenity": "toilets",
+    "check_date": "2024-05-25"
+  }
+},
+{
+  "type": "way",
+  "id": 117350466,
+  "center": {
+    "lat": 51.6166754,
+    "lon": 39.1749003
+  },
+  "tags": {
+    "amenity": "toilets",
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 174669234,
+  "center": {
+    "lat": 51.6717536,
+    "lon": 39.1729256
+  },
+  "tags": {
+    "amenity": "toilets",
+    "building": "yes",
+    "fee": "no",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "way",
+  "id": 247031663,
+  "center": {
+    "lat": 51.7277378,
+    "lon": 39.2642397
+  },
+  "tags": {
+    "amenity": "toilets",
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 278531145,
+  "center": {
+    "lat": 51.6961924,
+    "lon": 39.2702493
+  },
+  "tags": {
+    "amenity": "toilets",
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 289452135,
+  "center": {
+    "lat": 51.7442851,
+    "lon": 39.3723438
+  },
+  "tags": {
+    "access": "yes",
+    "amenity": "toilets",
+    "building": "yes",
+    "changing_table": "no",
+    "description": "NO WATER AT ALL, no changing tables, no wheelchair, just a third world country toilet with smell of ...",
+    "toilets:disposal": "bucket",
+    "unisex": "yes",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "way",
+  "id": 312093696,
+  "center": {
+    "lat": 51.6546613,
+    "lon": 39.1820268
+  },
+  "tags": {
+    "amenity": "toilets",
+    "building": "yes",
+    "building:levels": "1.5",
+    "building:material": "brick",
+    "unisex": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 335221645,
+  "center": {
+    "lat": 51.6314058,
+    "lon": 39.0770388
+  },
+  "tags": {
+    "amenity": "toilets",
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 413992252,
+  "center": {
+    "lat": 51.7031209,
+    "lon": 39.1326263
+  },
+  "tags": {
+    "amenity": "toilets",
+    "building": "yes",
+    "changing_table": "no",
+    "description": "Вход 10 рублей",
+    "fee": "yes",
+    "toilets:disposal": "flush",
+    "unisex": "yes",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "way",
+  "id": 415312986,
+  "center": {
+    "lat": 51.7133831,
+    "lon": 39.1382395
+  },
+  "tags": {
+    "amenity": "toilets",
+    "building": "yes",
+    "female": "yes",
+    "toilets:disposal": "pitlatrine"
+  }
+},
+{
+  "type": "way",
+  "id": 674005514,
+  "center": {
+    "lat": 51.7341551,
+    "lon": 39.3205947
+  },
+  "tags": {
+    "access": "permissive",
+    "amenity": "toilets"
+  }
+},
+{
+  "type": "way",
+  "id": 852615015,
+  "center": {
+    "lat": 51.7367246,
+    "lon": 39.3477429
+  },
+  "tags": {
+    "access": "yes",
+    "amenity": "toilets",
+    "building": "yes",
+    "changing_table": "no",
+    "note": "NO WATER AT ALL, no changing tables, no wheelchair, just a third world country toilet with smell of ...",
+    "opening_hours": "24/7",
+    "toilets:disposal": "bucket",
+    "toilets:handwashing": "no",
+    "unisex": "yes",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "way",
+  "id": 952028996,
+  "center": {
+    "lat": 51.6622330,
+    "lon": 39.2032271
+  },
+  "tags": {
+    "amenity": "toilets",
+    "building": "yes",
+    "fee": "yes",
+    "wheelchair": "limited"
+  }
+},
+{
+  "type": "way",
+  "id": 952028997,
+  "center": {
+    "lat": 51.6617812,
+    "lon": 39.2010641
+  },
+  "tags": {
+    "amenity": "toilets",
+    "building": "yes",
+    "fee": "yes",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "way",
+  "id": 1232011760,
+  "center": {
+    "lat": 51.6594151,
+    "lon": 39.2124206
+  },
+  "tags": {
+    "amenity": "toilets",
+    "building": "yes",
+    "toilets:disposal": "flush"
+  }
+},
+{
+  "type": "way",
+  "id": 1262995887,
+  "center": {
+    "lat": 51.6867426,
+    "lon": 39.2546662
+  },
+  "tags": {
+    "access": "yes",
+    "amenity": "toilets",
+    "building": "warehouse",
+    "male": "yes",
+    "toilets:disposal": "flush",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1318462020,
+  "center": {
+    "lat": 51.6865881,
+    "lon": 39.2539826
+  },
+  "tags": {
+    "amenity": "toilets",
+    "building": "yes",
+    "female": "yes",
+    "toilets:disposal": "flush",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1474955619,
+  "center": {
+    "lat": 51.6553793,
+    "lon": 39.2142965
+  },
+  "tags": {
+    "access": "yes",
+    "amenity": "toilets",
+    "building": "yes",
+    "toilets:disposal": "flush",
+    "unisex": "yes",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1474955652,
+  "center": {
+    "lat": 51.6544166,
+    "lon": 39.2134758
+  },
+  "tags": {
+    "amenity": "toilets",
+    "building": "yes"
+  }
+}
+
+  ]
+}

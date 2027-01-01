@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; connect-src 'self' https://overpass-api.de https://maps.mail.ru; img-src 'self' data: https://*.maps.2gis.com; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>Туалеты Воронежа</title>
+  <link rel="stylesheet" href="leaflet/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="icon.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1f8a4c">
+</head>
+<body>
+  <aside id="sidebar">
+    <header>
+      <h1>🚻 Туалеты Воронежа <small id="version"></small></h1>
+      <input id="search" type="search" placeholder="Поиск по названию, адресу…">
+      <div class="filters">
+        <label><input type="checkbox" id="f-open"> Открыто сейчас</label>
+        <label><input type="checkbox" id="f-free"> Бесплатные</label>
+        <label><input type="checkbox" id="f-wheel"> Для колясок</label>
+        <label><input type="checkbox" id="f-private"> Только для клиентов тоже</label>
+      </div>
+      <div class="toolbar">
+        <button id="btn-nearest" class="primary">🏃 Ближайший открытый</button>
+        <button id="btn-here">📍 Я здесь</button>
+        <button id="btn-view">☰ Список</button>
+      </div>
+      <div class="toolbar more">
+        <button id="btn-add" title="Кликните по карте, чтобы поставить точку">＋ Добавить точку</button>
+        <button id="btn-refresh" title="Скачать свежие данные из OpenStreetMap">⟳ Обновить</button>
+      </div>
+      <div id="status"></div>
+    </header>
+    <ul id="list"></ul>
+    <footer>
+      Карта © 2ГИС · Данные © участники
+      <a href="#" data-ext="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL)
+    </footer>
+  </aside>
+
+  <main id="map"></main>
+  <div id="toast" role="status" hidden></div>
+
+  <div id="dialog-backdrop" hidden>
+    <form id="edit-form">
+      <h2 id="edit-title">Редактирование</h2>
+      <label>Название <input name="name" placeholder="Например: Туалет в парке «Алые паруса»"></label>
+      <label>Адрес / как найти <input name="address" placeholder="ул. Плехановская, 10, у входа"></label>
+      <label>Режим работы
+        <input name="hours" placeholder="Mo-Fr 08:00-20:00; Sa,Su 10:00-18:00  или  24/7">
+        <small>Дни: Mo Tu We Th Fr Sa Su. Несколько правил — через «;». Пусто — неизвестно.</small>
+      </label>
+      <label>Стоимость
+        <select name="fee">
+          <option value="">не знаю</option>
+          <option value="no">бесплатно</option>
+          <option value="yes">платно</option>
+        </select>
+      </label>
+      <label>Цена, ₽ <input name="price" type="number" min="0" step="1" placeholder="30"></label>
+      <label>Доступно для колясок
+        <select name="wheelchair">
+          <option value="">не знаю</option>
+          <option value="yes">да</option>
+          <option value="limited">частично</option>
+          <option value="no">нет</option>
+        </select>
+      </label>
+      <label>Заметка <textarea name="note" rows="2"></textarea></label>
+      <div class="form-buttons">
+        <button type="button" id="btn-delete" class="danger">Удалить</button>
+        <span class="spacer"></span>
+        <button type="button" id="btn-cancel">Отмена</button>
+        <button type="submit" class="primary">Сохранить</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="leaflet/leaflet.js"></script>
+  <script src="hours.js"></script>
+  <script src="version.js"></script>
+  <script src="web-api.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

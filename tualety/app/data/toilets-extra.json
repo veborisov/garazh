@@ -1,0 +1,1305 @@
+{
+ "generated": "2026-10-23",
+ "points": [
+  {
+   "id": "ext-orgzz-4824729",
+   "lat": 51.674495,
+   "lon": 39.204648,
+   "name": "Туалет",
+   "address": "Чайковского, 6/1",
+   "hours": "Mo-Su 07:00-23:00",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "Рейтинг в каталоге: 4,8.",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4824729"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4825506",
+   "lat": 51.701314,
+   "lon": 39.215872,
+   "name": "Туалет",
+   "address": "≈ улица Рылеева",
+   "hours": "Mo-Su 08:00-21:00",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "Рейтинг в каталоге: 3,6.",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4825506"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4825397",
+   "lat": 51.686573,
+   "lon": 39.253973,
+   "name": "Женский туалет",
+   "address": "ул. Остужева, 2Б/2",
+   "hours": "Mo-Su 08:00-21:00",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/zhenskiy_tualet/4825397"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4830422",
+   "lat": 51.717387,
+   "lon": 39.177172,
+   "name": "Туалет — ТЦ Московский проспект",
+   "address": "Московский пр-кт, 129/1, ТЦ Московский проспект",
+   "hours": "Mo-Su 10:00-22:00",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "Этажи: 3.",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4830422"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4831135",
+   "lat": 51.675531,
+   "lon": 39.213767,
+   "name": "Туалет — ВГУИТ",
+   "address": "Революции проспект, д. 19, ВГУИТ",
+   "hours": "Mo-Fr 09:00-17:00",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "customers",
+   "note": "В здании вуза, вход может быть по пропуску. Этажи: 2, 3, 4, 1, -1. Объединено записей каталога: 14.",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/muzhskoy_tualet/4831135"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-2954662",
+   "lat": 51.613172,
+   "lon": 39.258309,
+   "name": "Туалет",
+   "address": "ул. Дубровина, 5А/2",
+   "hours": "Mo-Su 08:00-20:00",
+   "fee": "yes",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/platnyy_obschestvennyy_tualet/2954662"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4835264",
+   "lat": 51.673855,
+   "lon": 39.154907,
+   "name": "Платный туалет",
+   "address": "≈ Землянская улица, Школа № 57",
+   "hours": "Mo-Su 09:00-18:00",
+   "fee": "yes",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/platnyy_tualet/4835264"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4861313",
+   "lat": 51.713879,
+   "lon": 39.190864,
+   "name": "Туалет",
+   "address": "Загоровского ул., д. 1",
+   "hours": "Mo-Su 10:00-22:00",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "Этажи: 2.",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4861313"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4902325",
+   "lat": 51.661686,
+   "lon": 39.218515,
+   "name": "Туалет",
+   "address": "≈ улица Софьи Перовской",
+   "hours": "Mo-Su 08:00-20:00",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4902325"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-2970192",
+   "lat": 51.666923,
+   "lon": 39.207555,
+   "name": "Муниципальный туалет у Центрального телеграфа",
+   "address": "25 Октября, дом 45",
+   "hours": "Mo-Su 08:00-20:00",
+   "fee": "no",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "В подвальном помещении, обслуживает «Городская дорожная служба». По каталогу orgzz: Mo-Su 08:00-20:00.",
+   "sources": [
+    {
+     "name": "36on.ru, 01.10.2026",
+     "url": "https://36on.ru/news/people/130632-kak-vyglyadyat-obschestvennye-tualety-kotorymi-zaveduet-sluzhba-gde-rabotaet-syn"
+    },
+    {
+     "name": "2ГИС, рубрика «Туалеты» (метка «бесплатный»), 10.2026",
+     "url": "https://2gis.ru/voronezh/search/%D0%A2%D1%83%D0%B0%D0%BB%D0%B5%D1%82%D1%8B/rubricId/53624"
+    },
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/besplatnyy_obschestvennyy_tualet/2970192"
+    }
+   ],
+   "priority": true
+  },
+  {
+   "id": "ext-orgzz-4820015",
+   "lat": 51.676982,
+   "lon": 39.210616,
+   "name": "Платный туалет",
+   "address": "пр-т Революции, 14В/3",
+   "hours": "Mo-Su 07:00-19:00",
+   "fee": "yes",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "Рейтинг в каталоге: 2,6.",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/platnyy_tualet/4820015"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-2970895",
+   "lat": 51.659047,
+   "lon": 39.19933,
+   "name": "Муниципальный туалет у площади Ленина",
+   "address": "улица Платонова, дом 18",
+   "hours": "Mo-Su 08:00-20:00",
+   "fee": "no",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "В подвальном помещении, обслуживает «Городская дорожная служба». По каталогу orgzz: Mo-Su 08:00-21:00.",
+   "sources": [
+    {
+     "name": "36on.ru, 01.10.2026",
+     "url": "https://36on.ru/news/people/130632-kak-vyglyadyat-obschestvennye-tualety-kotorymi-zaveduet-sluzhba-gde-rabotaet-syn"
+    },
+    {
+     "name": "2ГИС, рубрика «Туалеты» (метка «бесплатный»), 10.2026",
+     "url": "https://2gis.ru/voronezh/search/%D0%A2%D1%83%D0%B0%D0%BB%D0%B5%D1%82%D1%8B/rubricId/53624"
+    },
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/obschestvennyy_tualet/2970895"
+    }
+   ],
+   "priority": true
+  },
+  {
+   "id": "ext-orgzz-4820924",
+   "lat": 51.708235,
+   "lon": 39.173137,
+   "name": "Туалет — ТЦ Северный",
+   "address": "Маршала Жукова, д. 1, ТЦ Северный",
+   "hours": "Mo-Su 09:00-21:00",
+   "fee": "yes",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "Этажи: 1.",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/platnyy_tualet/4820924"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4822576",
+   "lat": 51.597655,
+   "lon": 39.249742,
+   "name": "Платный туалет",
+   "address": "улица Чебышева, 9/30",
+   "hours": "Mo-Su 07:00-15:00",
+   "fee": "yes",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/platnyy_tualet/4822576"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4824092",
+   "lat": 51.664149,
+   "lon": 39.187832,
+   "name": "Платный туалет",
+   "address": "Кольцовская, дом 64, корп. 3",
+   "hours": "Mo-Fr 09:00-17:00",
+   "fee": "yes",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "Этажи: 1.",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/platnyy_tualet/4824092"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4886322",
+   "lat": 51.643648,
+   "lon": 39.139115,
+   "name": "Платный туалет",
+   "address": "≈ проспект Патриотов",
+   "hours": "Mo-Su 06:00-21:00",
+   "fee": "yes",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "Рейтинг в каталоге: 1,5.",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/platnyy_tualet/4886322"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4821159",
+   "lat": 51.649485,
+   "lon": 39.162444,
+   "name": "Платный туалет",
+   "address": "ул. Ворошилова, 27Г/1",
+   "hours": "Mo-Su 08:00-20:00",
+   "fee": "yes",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/platnyy_tualet/4821159"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4821638",
+   "lat": 51.712793,
+   "lon": 39.160477,
+   "name": "Туалет — Линия",
+   "address": "бульв. Победы, 38, Линия",
+   "hours": "Mo-Su 10:00-22:00",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "Этажи: 1.",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4821638"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4823184",
+   "lat": 51.64335,
+   "lon": 39.140697,
+   "name": "Платный туалет",
+   "address": "просп. Патриотов, 5/5",
+   "hours": "",
+   "fee": "yes",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/platnyy_tualet/4823184"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4825502",
+   "lat": 51.699909,
+   "lon": 39.21881,
+   "name": "Платный туалет",
+   "address": "≈ улица Рылеева",
+   "hours": "Mo-Su 08:00-20:00",
+   "fee": "yes",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/platnyy_tualet/4825502"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4826567",
+   "lat": 51.612972,
+   "lon": 39.236833,
+   "name": "Платный туалет",
+   "address": "Танеева, дом 1, корп. 1",
+   "hours": "Mo-Su 09:00-19:00",
+   "fee": "yes",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/platnyy_tualet/4826567"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-2965986",
+   "lat": 51.643787,
+   "lon": 39.138219,
+   "name": "Общественный туалет",
+   "address": "Патриотов пр-кт, 11Б/9",
+   "hours": "",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "Рейтинг в каталоге: 1,5.",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/obschestvennyy_tualet/2965986"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-2958988",
+   "lat": 51.614312,
+   "lon": 39.259126,
+   "name": "Туалет — ТЦ Народный",
+   "address": "Дубровина улица, 3В, ТЦ Народный",
+   "hours": "",
+   "fee": "yes",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/platnyy_obschestvennyy_tualet/2958988"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-2959590",
+   "lat": 51.612374,
+   "lon": 39.263297,
+   "name": "Туалет",
+   "address": "улица Дубровина, 5А/5Б",
+   "hours": "24/7",
+   "fee": "no",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/besplatnyy_obschestvennyy_tualet/2959590"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-2964242",
+   "lat": 51.692376,
+   "lon": 39.181324,
+   "name": "Платный туалет",
+   "address": "пр-т Московский, 17/2",
+   "hours": "Mo-Su 05:00-21:00",
+   "fee": "yes",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/obschestvennyy_tualet/2964242"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-2966016",
+   "lat": 51.643657,
+   "lon": 39.141437,
+   "name": "Платный туалет",
+   "address": "Патриотов проспект, 5/3",
+   "hours": "Tu-Su 07:00-17:00",
+   "fee": "yes",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/obschestvennyy_tualet/2966016"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4821214",
+   "lat": 51.663197,
+   "lon": 39.195336,
+   "name": "Платный туалет",
+   "address": "ул. Пушкинская, д. 8",
+   "hours": "Mo-Sa 07:00-20:00; Su 07:00-18:00",
+   "fee": "yes",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "Этажи: 2.",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/platnyy_tualet/4821214"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4821227",
+   "lat": 51.661767,
+   "lon": 39.196508,
+   "name": "Туалет — Аксиома Home",
+   "address": "ул. Пушкинская, д. 8, Аксиома Home",
+   "hours": "Mo-Su 09:00-20:00",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "Этажи: -1.",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4821227"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4822475",
+   "lat": 51.682831,
+   "lon": 39.199623,
+   "name": "Туалет — Центр домашнего мира",
+   "address": "ул. Урицкого, дом 70, Центр домашнего мира",
+   "hours": "Mo-Sa 10:00-20:00; Su 10:00-19:00",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "Этажи: 3. Рейтинг в каталоге: 4,8.",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4822475"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4825211",
+   "lat": 51.717541,
+   "lon": 39.172565,
+   "name": "Платный туалет",
+   "address": "ул. Владимира Невского, 48З",
+   "hours": "Mo-Su 08:00-23:00",
+   "fee": "yes",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/platnyy_tualet/4825211"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4825260",
+   "lat": 51.696701,
+   "lon": 39.224058,
+   "name": "Туалет",
+   "address": "≈ улица Берёзовая Роща",
+   "hours": "Mo-Su 08:00-22:00",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4825260"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4826011",
+   "lat": 51.663458,
+   "lon": 39.194432,
+   "name": "Туалет — ТЦ Атмосфера",
+   "address": "ул. Фридриха Энгельса, 64А, ТЦ Атмосфера",
+   "hours": "Mo-Su 10:00-22:00",
+   "fee": "yes",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "Этажи: 4.",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/platnyy_tualet/4826011"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4826345",
+   "lat": 51.686744,
+   "lon": 39.254774,
+   "name": "Мужской туалет",
+   "address": "≈ улица Остужева",
+   "hours": "Mo-Su 08:00-21:00",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/muzhskoy_tualet/4826345"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4829719",
+   "lat": 51.713183,
+   "lon": 39.22503,
+   "name": "Туалет — ВГАУ",
+   "address": "Мичурина, д. 1, ВГАУ",
+   "hours": "Mo-Fr 08:00-17:00",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "customers",
+   "note": "В здании вуза, вход может быть по пропуску. Этажи: 1, 2, 3, -1. Объединено записей каталога: 8.",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/zhenskiy_tualet/4829719"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4830140",
+   "lat": 51.665678,
+   "lon": 39.191538,
+   "name": "Туалет — Галерея Чижова",
+   "address": "Кольцовская, д. 35, Галерея Чижова",
+   "hours": "Mo-Su 10:00-22:00",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "Этажи: 2, 3. Объединено записей каталога: 5.",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4830140"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4830372",
+   "lat": 51.644033,
+   "lon": 39.143185,
+   "name": "Туалет — ТЦ Юго-Запад",
+   "address": "Патриотов пр-кт, 3А, ТЦ Юго-Запад",
+   "hours": "Mo-Su 09:00-21:00",
+   "fee": "yes",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "Этажи: 2.",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/platnyy_tualet/4830372"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4830396",
+   "lat": 51.646003,
+   "lon": 39.139262,
+   "name": "Туалет — Армада",
+   "address": "ул. Героев Сибиряков, 65А, Армада",
+   "hours": "Mo-Su 10:00-21:00",
+   "fee": "yes",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "Этажи: 2. Рейтинг в каталоге: 1,5.",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/platnyy_tualet/4830396"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4830407",
+   "lat": 51.697799,
+   "lon": 39.27379,
+   "name": "Туалет",
+   "address": "пр-т Ленинский, 174П",
+   "hours": "Mo-Su 10:00-22:00",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "Этажи: 3.",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4830407"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4830531",
+   "lat": 51.710612,
+   "lon": 39.159838,
+   "name": "Туалет — Арена",
+   "address": "Победы бул., 23Б, Арена",
+   "hours": "Mo-Su 10:00-22:00",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "Этажи: 2, 3. Объединено записей каталога: 2.",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4830531"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4851860",
+   "lat": 51.66177,
+   "lon": 39.276846,
+   "name": "Платный туалет",
+   "address": "Димитрова улица, 127Д",
+   "hours": "Mo-Su 09:00-20:00",
+   "fee": "yes",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/platnyy_tualet/4851860"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4854351",
+   "lat": 51.703885,
+   "lon": 39.148373,
+   "name": "Платный туалет",
+   "address": "≈ улица Владимира Невского, 2А, Молодежный",
+   "hours": "Mo-Su 08:30-18:00",
+   "fee": "yes",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/platnyy_tualet/4854351"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4859869",
+   "lat": 51.568545,
+   "lon": 39.128708,
+   "name": "Туалет",
+   "address": "Острогожская улица, 166Е/2",
+   "hours": "",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4859869"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4860057",
+   "lat": 51.602232,
+   "lon": 39.254256,
+   "name": "Туалет",
+   "address": "Дубровина, дом 19",
+   "hours": "",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4860057"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4860156",
+   "lat": 51.617403,
+   "lon": 39.177888,
+   "name": "Туалет",
+   "address": "Острогожская улица, д. 103",
+   "hours": "",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4860156"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4860382",
+   "lat": 51.644279,
+   "lon": 39.144342,
+   "name": "Туалет",
+   "address": "просп. Патриотов, 1А",
+   "hours": "24/7",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4860382"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4860424",
+   "lat": 51.648008,
+   "lon": 39.136941,
+   "name": "Туалет",
+   "address": "ул. Героев Сибиряков, 35А",
+   "hours": "24/7",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "Рейтинг в каталоге: 1,5.",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4860424"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4860708",
+   "lat": 51.662368,
+   "lon": 39.198308,
+   "name": "Туалет — Azimut",
+   "address": "Плехановская улица, дом 9, Azimut",
+   "hours": "",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "Этажи: 3, 4, 2.",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4860708"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4860788",
+   "lat": 51.672255,
+   "lon": 39.192376,
+   "name": "Туалет",
+   "address": "Средне-Московская, 62А",
+   "hours": "Mo-Su 08:00-22:00",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "Этажи: 1-3. Рейтинг в каталоге: 4,8.",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4860788"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4860800",
+   "lat": 51.67363,
+   "lon": 39.21241,
+   "name": "Туалет",
+   "address": "20-летия ВЛКСМ, 54А",
+   "hours": "24/7",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "Этажи: -1.",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4860800"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4860866",
+   "lat": 51.677095,
+   "lon": 39.243504,
+   "name": "Туалет",
+   "address": "Набережная ул., дом 15",
+   "hours": "",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4860866"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4861106",
+   "lat": 51.691917,
+   "lon": 39.128814,
+   "name": "Туалет",
+   "address": "45 Стрелковой Дивизии, 277Б",
+   "hours": "24/7",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4861106"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4861366",
+   "lat": 51.71564,
+   "lon": 39.144901,
+   "name": "Туалет",
+   "address": "улица Антонова-Овсеенко, 31В",
+   "hours": "24/7",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4861366"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4861421",
+   "lat": 51.719736,
+   "lon": 39.271044,
+   "name": "Туалет",
+   "address": "Богдана Хмельницкого, 40",
+   "hours": "Mo-Su 08:00-21:00",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "Этажи: 2.",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4861421"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4877783",
+   "lat": 51.699868,
+   "lon": 39.233525,
+   "name": "Туалет",
+   "address": "≈ Кисловодская улица, 35",
+   "hours": "Mo-Su 04:40-22:50",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4877783"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4878029",
+   "lat": 51.742144,
+   "lon": 39.368588,
+   "name": "Туалет",
+   "address": "просп. Дачный, 15",
+   "hours": "Mo-Su 08:00-20:00",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "Этажи: 2.",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4878029"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4884189",
+   "lat": 51.703125,
+   "lon": 39.13263,
+   "name": "Платный туалет",
+   "address": "≈ улица Антонова-Овсеенко",
+   "hours": "Mo-Su 08:00-16:00",
+   "fee": "yes",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/platnyy_tualet/4884189"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4884906",
+   "lat": 51.696359,
+   "lon": 39.181561,
+   "name": "Платный туалет",
+   "address": "просп. Московский, 21А",
+   "hours": "Mo-Su 08:00-18:00",
+   "fee": "yes",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/platnyy_tualet/4884906"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4884998",
+   "lat": 51.701236,
+   "lon": 39.181668,
+   "name": "Туалет",
+   "address": "Московский проспект, д. 67",
+   "hours": "Mo-Su 09:00-20:00",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "Этажи: 2.",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4884998"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4886898",
+   "lat": 51.663776,
+   "lon": 39.188038,
+   "name": "Муниципальный туалет у «Луча»",
+   "address": "улица Кольцовская, дом 66",
+   "hours": "Mo-Su 08:00-20:00",
+   "fee": "no",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "В подвальном помещении, обслуживает «Городская дорожная служба». По каталогу orgzz: Mo-Su 08:00-20:00.",
+   "sources": [
+    {
+     "name": "36on.ru, 01.10.2026",
+     "url": "https://36on.ru/news/people/130632-kak-vyglyadyat-obschestvennye-tualety-kotorymi-zaveduet-sluzhba-gde-rabotaet-syn"
+    },
+    {
+     "name": "2ГИС, рубрика «Туалеты» (метка «бесплатный»), 10.2026",
+     "url": "https://2gis.ru/voronezh/search/%D0%A2%D1%83%D0%B0%D0%BB%D0%B5%D1%82%D1%8B/rubricId/53624"
+    },
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4886898"
+    }
+   ],
+   "priority": true
+  },
+  {
+   "id": "ext-orgzz-4891621",
+   "lat": 51.680668,
+   "lon": 39.300837,
+   "name": "Платный туалет",
+   "address": "ул. Остужева, 47/7",
+   "hours": "Mo-Su 07:00-18:00",
+   "fee": "yes",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/platnyy_tualet/4891621"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4893989",
+   "lat": 51.705859,
+   "lon": 39.149456,
+   "name": "Туалет — ТРЦ Аксиома",
+   "address": "Генерала Лизюкова, д. 60, ТРЦ Аксиома",
+   "hours": "Mo-Su 09:00-21:00",
+   "fee": "yes",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "Этажи: 2.",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/platnyy_tualet/4893989"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4895918",
+   "lat": 51.672544,
+   "lon": 39.236876,
+   "name": "Туалет",
+   "address": "≈ улица Димитрова, 1/1, Platinum Arena",
+   "hours": "Mo-Su 09:00-23:00",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4895918"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4895921",
+   "lat": 51.671204,
+   "lon": 39.232703,
+   "name": "Туалет",
+   "address": "≈ улица Димитрова",
+   "hours": "Mo-Su 09:00-23:00",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4895921"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4900410",
+   "lat": 51.721892,
+   "lon": 39.147992,
+   "name": "Туалет",
+   "address": "65 лет Победы, 80Д",
+   "hours": "Mo-Su 09:00-21:00",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4900410"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4900422",
+   "lat": 51.696313,
+   "lon": 39.221555,
+   "name": "Туалет",
+   "address": "≈ улица Рабочего Класса",
+   "hours": "Mo-Su 08:00-20:00",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4900422"
+    }
+   ]
+  },
+  {
+   "id": "ext-orgzz-4900790",
+   "lat": 51.635602,
+   "lon": 39.273993,
+   "name": "Туалет",
+   "address": "≈ улица Туполева, 5У, ТЦ Европа",
+   "hours": "Mo-Su 08:00-19:00",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "",
+   "sources": [
+    {
+     "name": "Каталог orgzz.ru (данные справочников, дата не указана)",
+     "url": "https://orgzz.ru/voronezh/co/tualet/4900790"
+    }
+   ]
+  },
+  {
+   "id": "ext-news-tanais-2024",
+   "lat": 51.6531428,
+   "lon": 39.1285903,
+   "name": "Временные туалеты в парке «Танаис» (≈ место)",
+   "address": "Парк «Танаис», за огороженной стройплощадкой у кафе «Замок»",
+   "hours": "",
+   "fee": "",
+   "price": "",
+   "wheelchair": "",
+   "access": "",
+   "note": "4 кабины. Точка стоит в центре парка: точное место в источнике описано только ориентиром. В 10.2024 сообщалось о вандализме.",
+   "sources": [
+    {
+     "name": "Вести Воронеж, 23.10.2024",
+     "url": "https://vestivrn.ru/news/2024/10/23/novye-tualety-v-voronezhskom-parke-tanais-razgromili-vandaly/"
+    }
+   ]
+  }
+ ]
+}
