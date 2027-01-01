@@ -545,7 +545,8 @@ for (const id of FILTERS) {
 }
 $('search').addEventListener('input', render);
 
-async function refresh() {
+// quiet — обновление само при запуске: о неудаче молчим, карта уже показана из сохранённых данных.
+async function refresh(quiet) {
   const btn = $('btn-refresh');
   btn.disabled = true;
   btn.textContent = '⟳ Загрузка…';
@@ -553,15 +554,15 @@ async function refresh() {
     const { data } = await api.refreshOsm();
     osmElements = data.elements;
     rebuild();
-  } catch (err) {
-    alert('Не удалось обновить данные из OpenStreetMap: ' + err.message + '\nПоказываю сохранённые.');
+  } catch {
+    if (!quiet) toast('OpenStreetMap не отвечает, показываю сохранённые данные');
   } finally {
     btn.disabled = false;
     btn.textContent = '⟳ Обновить';
   }
 }
 
-$('btn-refresh').addEventListener('click', refresh);
+$('btn-refresh').addEventListener('click', () => refresh());
 document.querySelectorAll('[data-ext]').forEach((a) =>
   a.addEventListener('click', (e) => {
     e.preventDefault();
@@ -585,5 +586,5 @@ setInterval(() => {
   rebuild();
   drawHere();
   loadShared();
-  if (source === 'bundled') refresh(); // первый запуск — сразу пробуем скачать свежие данные
+  if (source === 'bundled') refresh(true); // первый запуск — сразу пробуем скачать свежие данные
 })();

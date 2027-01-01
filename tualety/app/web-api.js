@@ -28,7 +28,7 @@
       let error;
       for (const url of OVERPASS_URLS) {
         try {
-          const res = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: QUERY }), signal: AbortSignal.timeout(30000) });
+          const res = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: QUERY }), signal: AbortSignal.timeout(65000) });
           if (!res.ok) throw new Error('Overpass ответил ' + res.status);
           const data = await res.json();
           if (!data.elements?.length) throw new Error('Overpass вернул пустой список');
