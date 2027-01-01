@@ -2,8 +2,8 @@
  "version": 0.6,
  "generator": "Overpass API via overpass-rust v.0.5.0",
  "osm3s": {
-  "timestamp_osm_base": "2027-01-01T08:59:05Z",
-  "timestamp_areas_base": "2027-01-01T08:59:05Z",
+  "timestamp_osm_base": "2027-01-01T09:13:20Z",
+  "timestamp_areas_base": "2027-01-01T09:13:20Z",
   "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
  },
  "elements": [
@@ -65,6 +65,20 @@
   },
   {
    "type": "node",
+   "id": 836054402,
+   "lat": 51.6172039,
+   "lon": 39.1780346,
+   "tags": {
+    "amenity": "fuel",
+    "fuel:diesel": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Shell",
+    "opening_hours": "24/7"
+   }
+  },
+  {
+   "type": "node",
    "id": 951893470,
    "lat": 51.7277279,
    "lon": 39.2273785,
@@ -115,12 +129,43 @@
   },
   {
    "type": "node",
+   "id": 1519320340,
+   "lat": 51.6590937,
+   "lon": 39.1031161,
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Татнефть",
+    "contact:phone": "+7 800 5555911",
+    "contact:website": "https://azs.tatneft.ru/",
+    "fuel:diesel": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Татнефть",
+    "name:en": "Tatneft",
+    "name:ru": "Татнефть",
+    "opening_hours": "24/7",
+    "operator": "ООО \"Татнефть-АЗС-Запад\"",
+    "ref": "617"
+   }
+  },
+  {
+   "type": "node",
    "id": 1668290947,
    "lat": 51.7124945,
    "lon": 39.1605396,
    "tags": {
     "amenity": "toilets",
     "fee": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1817640292,
+   "lat": 51.6491224,
+   "lon": 39.0939102,
+   "tags": {
+    "amenity": "fuel",
+    "name": "Газпром"
    }
   },
   {
@@ -135,11 +180,68 @@
   },
   {
    "type": "node",
+   "id": 2141077824,
+   "lat": 51.6804881,
+   "lon": 39.116422,
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Роснефть",
+    "brand:en": "Rosneft",
+    "brand:ru": "Роснефть",
+    "brand:wikidata": "Q1141123",
+    "contact:phone": "+7 800 7757588",
+    "contact:website": "https://rosneft-azs.ru",
+    "fuel:diesel": "yes",
+    "fuel:discount": "Семейная команда",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Роснефть",
+    "name:en": "Rosneft",
+    "name:ru": "Роснефть",
+    "opening_hours": "24/7",
+    "operator": "АО \"Воронежнефтепродукт\"",
+    "ref": "100",
+    "shop": "yes"
+   }
+  },
+  {
+   "type": "node",
    "id": 2321053161,
    "lat": 51.7307773,
    "lon": 39.2266664,
    "tags": {
     "amenity": "toilets"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2470103362,
+   "lat": 51.7176306,
+   "lon": 39.177069,
+   "tags": {
+    "brand": "Лента",
+    "brand:en": "Lenta",
+    "brand:wikidata": "Q4258608",
+    "brand:wikipedia": "ru:Лента (сеть магазинов)",
+    "contact:email": "info@lenta.com",
+    "contact:facebook": "https://www.facebook.com/lentacom",
+    "contact:instagram": "https://www.instagram.com/lenta_com",
+    "contact:ok": "https://ok.ru/group/53286834208943",
+    "contact:phone": "+7 800 7004111",
+    "contact:vk": "https://vk.com/lentacom",
+    "delivery": "yes",
+    "internet_access": "no",
+    "level": "0",
+    "name": "Лента",
+    "name:en": "Lenta",
+    "opening_hours": "09:00-23:00",
+    "operator": "ООО \"Лента\"",
+    "shop": "supermarket",
+    "source": "local_knowledge",
+    "toilets": "yes",
+    "website": "https://www.lenta.com",
+    "wheelchair": "yes",
+    "wheelchair:description:ru": "данные Ленты"
    }
   },
   {
@@ -406,6 +508,35 @@
   },
   {
    "type": "node",
+   "id": 4268276519,
+   "lat": 51.6810354,
+   "lon": 39.2849636,
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Teboil",
+    "brand:wikidata": "Q7692079",
+    "contact:phone": "+7 920 4371212",
+    "contact:website": "https://azs.teboil.ru",
+    "name": "Teboil",
+    "opening_hours": "Mo-Su 00:10-03:45,04:00-23:55"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4271870020,
+   "lat": 51.5913083,
+   "lon": 39.2490615,
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Teboil",
+    "contact:phone": "+7 930 0119734",
+    "contact:website": "https://azs.teboil.ru",
+    "name": "Teboil",
+    "opening_hours": "Mo-Su 00:10-03:45,04:00-23:55"
+   }
+  },
+  {
+   "type": "node",
    "id": 4374867714,
    "lat": 51.534359,
    "lon": 39.1484643,
@@ -482,6 +613,30 @@
     "operator": "ООО «МакДоналдс»",
     "phone": "+7 473 2618475;+7 473 2618480",
     "takeaway": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5052642410,
+   "lat": 51.6283874,
+   "lon": 39.261387,
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Shell",
+    "name": "Shell"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5114484572,
+   "lat": 51.627405,
+   "lon": 39.261167,
+   "tags": {
+    "amenity": "fuel",
+    "contact:phone": "+7 930 4087448",
+    "contact:website": "https://azs.teboil.ru",
+    "name": "Teboil",
+    "opening_hours": "Mo-Su 00:10-03:45,04:00-23:55"
    }
   },
   {
@@ -599,6 +754,34 @@
   },
   {
    "type": "node",
+   "id": 5288347212,
+   "lat": 51.6942134,
+   "lon": 39.2189144,
+   "tags": {
+    "amenity": "fuel",
+    "contact:phone": "+7 930 4085915",
+    "contact:website": "https://azs.teboil.ru",
+    "name": "Teboil",
+    "opening_hours": "Mo-Su 00:10-03:45,04:00-23:55"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5490872983,
+   "lat": 51.6725958,
+   "lon": 39.1200422,
+   "tags": {
+    "addr:housenumber": "1Л",
+    "addr:street": "Холмистая улица",
+    "amenity": "fuel",
+    "contact:phone": "+7 930 4090232",
+    "contact:website": "https://azs.teboil.ru",
+    "name": "Teboil",
+    "opening_hours": "Mo-Su 00:10-03:45,04:00-23:55"
+   }
+  },
+  {
+   "type": "node",
    "id": 5974283597,
    "lat": 51.6807067,
    "lon": 39.3009429,
@@ -646,6 +829,42 @@
   },
   {
    "type": "node",
+   "id": 6439771792,
+   "lat": 51.6800926,
+   "lon": 39.2060488,
+   "tags": {
+    "alt_name": "Воронеж I;Воронеж-1;Воронеж-I",
+    "esr:user": "596506",
+    "name": "Воронеж 1",
+    "name:zh": "沃罗涅日 1",
+    "operator": "ОАО «РЖД»",
+    "operator:branch": "Юго-Восточная железная дорога",
+    "public_transport": "station",
+    "railway": "station",
+    "train": "yes",
+    "uic_name": "Voronezh",
+    "uic_ref": "2000149"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6468188617,
+   "lat": 51.6695404,
+   "lon": 39.1726706,
+   "tags": {
+    "esr:user": "596402",
+    "name": "Воронеж-Курский",
+    "name:ru": "Воронеж-Курский",
+    "operator": "ОАО «РЖД»",
+    "operator:branch": "Юго-Восточная железная дорога",
+    "public_transport": "station",
+    "railway": "station",
+    "train": "yes",
+    "uic_ref": "2014002"
+   }
+  },
+  {
+   "type": "node",
    "id": 6694499239,
    "lat": 51.6440874,
    "lon": 39.1430747,
@@ -677,6 +896,20 @@
     "cuisine": "chicken",
     "name": "KFC",
     "takeaway": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6720424300,
+   "lat": 51.6839911,
+   "lon": 39.3012277,
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Газпром",
+    "fuel:diesel": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Газпромнефть"
    }
   },
   {
@@ -715,6 +948,19 @@
   },
   {
    "type": "node",
+   "id": 7033773315,
+   "lat": 51.685703,
+   "lon": 39.1649627,
+   "tags": {
+    "amenity": "fuel",
+    "contact:phone": "+7 920 2150238",
+    "contact:website": "https://azs.teboil.ru",
+    "name": "Teboil",
+    "opening_hours": "Mo-Su 00:10-03:45,04:00-23:55"
+   }
+  },
+  {
+   "type": "node",
    "id": 7108660086,
    "lat": 51.6923163,
    "lon": 39.181278,
@@ -742,6 +988,20 @@
    "tags": {
     "access": "private",
     "amenity": "toilets"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7672929755,
+   "lat": 51.6659026,
+   "lon": 39.1911909,
+   "tags": {
+    "contact:phone": "+7 473 2629370;+7 800 2500008",
+    "contact:website": "https://www.okmarket.ru",
+    "name": "О’кей",
+    "opening_hours": "Mo-Su 09:00-23:00",
+    "operator": "ООО \"ОКЕЙ\"",
+    "shop": "supermarket"
    }
   },
   {
@@ -796,11 +1056,41 @@
   },
   {
    "type": "node",
+   "id": 8006902355,
+   "lat": 51.678561,
+   "lon": 39.2843061,
+   "tags": {
+    "brand": "METRO",
+    "brand:wikidata": "Q13610282",
+    "contact:email": "icontrol.store25@metro-cc.ru",
+    "contact:phone": "+7 473 2397500;+7 800 7001077",
+    "contact:website": "https://online.metro-cc.ru",
+    "name": "METRO",
+    "opening_hours": "Mo-Su 07:00-23:00",
+    "shop": "wholesale"
+   }
+  },
+  {
+   "type": "node",
    "id": 8011944890,
    "lat": 51.661905,
    "lon": 39.290516,
    "tags": {
     "amenity": "toilets"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8047786224,
+   "lat": 51.6440841,
+   "lon": 39.1531017,
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Газпром нефть",
+    "name": "Газпромнефть",
+    "opening_hours": "24/7",
+    "operator": "Газпром нефть",
+    "shop": "no"
    }
   },
   {
@@ -869,6 +1159,31 @@
   },
   {
    "type": "node",
+   "id": 9287622435,
+   "lat": 51.6857798,
+   "lon": 39.2660348,
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Татнефть",
+    "brand:en": "Tatneft",
+    "brand:ru": "Татнефть",
+    "brand:wikidata": "Q1616858",
+    "brand:wikipedia": "en:Tatneft",
+    "contact:phone": "+7 800 5555911",
+    "contact:website": "https://azs.tatneft.ru/",
+    "fuel:diesel": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Татнефть",
+    "name:en": "Tatneft",
+    "name:ru": "Татнефть",
+    "opening_hours": "24/7",
+    "operator": "ООО \"Татнефть-АЗС-Запад\"",
+    "ref": "618"
+   }
+  },
+  {
+   "type": "node",
    "id": 9410502666,
    "lat": 51.6822156,
    "lon": 39.1837757,
@@ -879,6 +1194,31 @@
     "cuisine": "chicken",
     "name": "Rostic's",
     "takeaway": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9452309326,
+   "lat": 51.6808468,
+   "lon": 39.1259739,
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Татнефть",
+    "brand:en": "Tatneft",
+    "brand:ru": "Татнефть",
+    "brand:wikidata": "Q1616858",
+    "brand:wikipedia": "en:Tatneft",
+    "contact:phone": "+7 800 5555911",
+    "contact:website": "https://azs.tatneft.ru/",
+    "fuel:diesel": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Татнефть",
+    "name:en": "Tatneft",
+    "name:ru": "Татнефть",
+    "opening_hours": "24/7",
+    "operator": "ООО \"Татнефть-АЗС-Запад\"",
+    "ref": "625"
    }
   },
   {
@@ -897,6 +1237,104 @@
     "name:en": "Vkusno i tochka",
     "name:ru": "Вкусно — и точка",
     "takeaway": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10160883622,
+   "lat": 51.7031531,
+   "lon": 39.1373595,
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Лукойл",
+    "brand:wikidata": "Q329347",
+    "brand:wikipedia": "ru:Лукойл",
+    "contact:email": "hotline@lukoil.com",
+    "contact:phone": "+7 800 1000911;+7 960 1311357",
+    "contact:website": "https://www.lukoil.ru",
+    "fuel:diesel": "yes",
+    "fuel:octane_100": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "internet_access": "wlan",
+    "name": "Лукойл",
+    "name:en": "Lukoil",
+    "name:ru": "Лукойл",
+    "opening_hours": "24/7",
+    "operator": "ООО \"ЛУКОЙЛ-Югнефтепродукт\"",
+    "owner": "ПАО \"Лукойл\"",
+    "ref": "36721"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10601235791,
+   "lat": 51.7016324,
+   "lon": 39.1642171,
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Татнефть",
+    "brand:en": "Tatneft",
+    "brand:ru": "Татнефть",
+    "brand:wikidata": "Q1616858",
+    "contact:phone": "+7 800 5555911",
+    "contact:website": "https://azs.tatneft.ru/",
+    "fuel:diesel": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Татнефть",
+    "name:en": "Tatneft",
+    "name:ru": "Татнефть",
+    "opening_hours": "24/7",
+    "operator": "ООО \"Татнефть-АЗС-Запад\"",
+    "ref": "624"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10997232511,
+   "lat": 51.66154,
+   "lon": 39.132985,
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Татнефть",
+    "contact:phone": "+7 800 5555911",
+    "contact:website": "https://azs.tatneft.ru/",
+    "fuel:diesel": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Татнефть",
+    "name:en": "Tatneft",
+    "name:ru": "Татнефть",
+    "opening_hours": "24/7",
+    "operator": "ООО \"Татнефть-АЗС-Запад\"",
+    "ref": "621"
+   }
+  },
+  {
+   "type": "node",
+   "id": 11459377175,
+   "lat": 51.682078,
+   "lon": 39.183453,
+   "tags": {
+    "amenity": "fuel",
+    "contact:phone": "+7 920 2189011",
+    "contact:website": "https://azs.teboil.ru",
+    "name": "Teboil",
+    "opening_hours": "Mo-Su 00:10-03:45,04:00-23:55"
+   }
+  },
+  {
+   "type": "node",
+   "id": 11459377176,
+   "lat": 51.6150141,
+   "lon": 39.1777128,
+   "tags": {
+    "amenity": "fuel",
+    "contact:phone": "+7 930 4129055",
+    "contact:website": "https://azs.teboil.ru",
+    "name": "Teboil",
+    "opening_hours": "Mo-Su 00:10-03:45,04:00-23:55"
    }
   },
   {
@@ -1002,6 +1440,30 @@
   },
   {
    "type": "way",
+   "id": 27910796,
+   "center": {
+    "lat": 51.6864973,
+    "lon": 39.2566104
+   },
+   "tags": {
+    "addr:housenumber": "7",
+    "addr:street": "улица Перевёрткина",
+    "brand": "Линия",
+    "building": "retail",
+    "building:levels": "2",
+    "contact:email": "grinn@grinn-corp.ru",
+    "contact:fax": "+7 473 2266461",
+    "contact:phone": "+7 800 6001313;+7 960 6519516",
+    "contact:website": "https://linia-market.ru",
+    "name": "Линия-2",
+    "opening_hours": "24/7",
+    "operator": "ЗАО «Корпорация «ГРИНН»",
+    "ref": "2",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "way",
    "id": 28996129,
    "center": {
     "lat": 51.6558839,
@@ -1063,6 +1525,51 @@
   },
   {
    "type": "way",
+   "id": 37872407,
+   "center": {
+    "lat": 51.7127742,
+    "lon": 39.1597812
+   },
+   "tags": {
+    "addr:city": "Воронеж",
+    "addr:housenumber": "38",
+    "addr:street": "бульвар Победы",
+    "brand": "Линия",
+    "building": "retail",
+    "building:levels": "2",
+    "check_date": "2026-02-03",
+    "contact:email": "grinn@grinn-corp.ru",
+    "contact:fax": "+7 473 351090",
+    "contact:phone": "+7 800 6001313;+7 960 6459516",
+    "contact:website": "https://linia-market.ru",
+    "name": "Линия-1",
+    "opening_hours": "24/7",
+    "operator": "ЗАО «Корпорация «ГРИНН»",
+    "ref": "1",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "way",
+   "id": 41430605,
+   "center": {
+    "lat": 51.6787546,
+    "lon": 39.2842225
+   },
+   "tags": {
+    "addr:housenumber": "56",
+    "addr:street": "улица Остужева",
+    "branch": "C&C",
+    "brand": "METRO",
+    "brand:wikidata": "Q13610282",
+    "building": "yes",
+    "building:levels": "1",
+    "name": "METRO",
+    "shop": "wholesale"
+   }
+  },
+  {
+   "type": "way",
    "id": 41430607,
    "center": {
     "lat": 51.7070281,
@@ -1106,6 +1613,32 @@
     "roof:shape": "flat",
     "shop": "mall",
     "toilets": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 41673462,
+   "center": {
+    "lat": 51.6363664,
+    "lon": 39.2622055
+   },
+   "tags": {
+    "alt_name": "АЗС №36",
+    "amenity": "fuel",
+    "brand": "Роснефть",
+    "contact:phone": "+7 800 7757588",
+    "contact:website": "https://rosneft-azs.ru",
+    "fuel:diesel": "yes",
+    "fuel:discount": "Семейная команда",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Роснефть",
+    "name:ru": "Роснефть",
+    "network": "Воронежнефтепродукт",
+    "opening_hours": "24/7",
+    "operator": "АО \"Воронежнефтепродукт\"",
+    "ref": "36",
+    "shop": "yes"
    }
   },
   {
@@ -1317,6 +1850,41 @@
   },
   {
    "type": "way",
+   "id": 66986357,
+   "center": {
+    "lat": 51.6528953,
+    "lon": 39.1485192
+   },
+   "tags": {
+    "addr:city": "Воронеж",
+    "addr:housenumber": "24",
+    "addr:postcode": "394051",
+    "addr:street": "улица Домостроителей",
+    "brand": "Лента",
+    "brand:wikidata": "Q4258608",
+    "brand:wikipedia": "ru:Лента (сеть магазинов)",
+    "building": "yes",
+    "contact:email": "info@lenta.com",
+    "contact:facebook": "https://www.facebook.com/lentacom",
+    "contact:instagram": "https://www.instagram.com/lenta_com",
+    "contact:ok": "https://ok.ru/group/53286834208943",
+    "contact:phone": "+7 800 7004111",
+    "contact:vk": "https://vk.com/lentacom",
+    "contact:website": "https://www.lenta.com",
+    "delivery": "yes",
+    "internet_access": "no",
+    "name": "Лента",
+    "name:en": "Lenta",
+    "opening_hours": "24/7",
+    "operator": "ООО \"Лента\"",
+    "shop": "supermarket",
+    "toilets": "yes",
+    "wheelchair": "yes",
+    "wheelchair:description:ru": "данные Ленты"
+   }
+  },
+  {
+   "type": "way",
    "id": 67172563,
    "center": {
     "lat": 51.64426,
@@ -1328,6 +1896,55 @@
     "building": "retail",
     "name": "Юго-Запад",
     "shop": "mall"
+   }
+  },
+  {
+   "type": "way",
+   "id": 69796059,
+   "center": {
+    "lat": 51.6676266,
+    "lon": 39.1253022
+   },
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Газпромнефть",
+    "brand:wikidata": "Q1461799",
+    "brand:wikipedia": "en:Gazprom Neft",
+    "fuel:diesel": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Газпромнефть",
+    "opening_hours": "24/7",
+    "ref": "7"
+   }
+  },
+  {
+   "type": "way",
+   "id": 69796071,
+   "center": {
+    "lat": 51.6678472,
+    "lon": 39.1265459
+   },
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Лукойл",
+    "compressed_air": "yes",
+    "contact:email": "hotline@lukoil.com",
+    "contact:phone": "+7 800 1000911",
+    "contact:website": "https://www.lukoil.ru",
+    "fuel:diesel": "yes",
+    "fuel:octane_100": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "internet_access": "wlan",
+    "name": "Лукойл",
+    "name:en": "Lukoil",
+    "name:ru": "Лукойл",
+    "opening_hours": "24/7",
+    "operator": "ООО \"ЛУКОЙЛ-Югнефтепродукт\"",
+    "ref": "36701",
+    "shop": "yes",
+    "toilets": "yes"
    }
   },
   {
@@ -1350,6 +1967,36 @@
     "phone": "+7 473 2557979",
     "shop": "mall",
     "website": "https://petropassage.ru/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 69996980,
+   "center": {
+    "lat": 51.6622455,
+    "lon": 39.151252
+   },
+   "tags": {
+    "alt_name": "АЗС №26",
+    "amenity": "fuel",
+    "brand": "Роснефть",
+    "car_wash": "yes",
+    "contact:phone": "+7 800 7757588",
+    "contact:website": "https://rosneft-azs.ru",
+    "fuel:cng": "yes",
+    "fuel:diesel": "yes",
+    "fuel:discount": "Семейная команда",
+    "fuel:octane_100": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Роснефть",
+    "name:ru": "Роснефть",
+    "network": "Воронежнефтепродукт",
+    "opening_hours": "24/7",
+    "operator": "АО \"Воронежнефтепродукт\"",
+    "ref": "26",
+    "shop": "yes",
+    "smoking": "no"
    }
   },
   {
@@ -1571,6 +2218,35 @@
   },
   {
    "type": "way",
+   "id": 145102573,
+   "center": {
+    "lat": 51.7026606,
+    "lon": 39.1977002
+   },
+   "tags": {
+    "addr:city": "Воронеж",
+    "addr:housenumber": "72",
+    "addr:street": "улица Шишкова",
+    "brand": "О’КЕЙ",
+    "brand:en": "O’KEY",
+    "brand:ru": "О’КЕЙ",
+    "brand:wikidata": "Q4340901",
+    "building": "retail",
+    "building:levels": "1",
+    "check_date:opening_hours": "2021-10-06",
+    "contact:phone": "+7 473 2614750;+7 800 2500008",
+    "contact:website": "https://www.okmarket.ru",
+    "name": "О’КЕЙ",
+    "name:en": "O’KEY",
+    "name:ru": "О’КЕЙ",
+    "opening_hours": "Mo-Su 08:00-24:00",
+    "operator": "ООО \"ОКЕЙ\"",
+    "roof:shape": "flat",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "way",
    "id": 159697157,
    "center": {
     "lat": 51.6779495,
@@ -1596,6 +2272,26 @@
     "building": "yes",
     "fee": "no",
     "wheelchair": "no"
+   }
+  },
+  {
+   "type": "way",
+   "id": 191470830,
+   "center": {
+    "lat": 51.6439394,
+    "lon": 39.13924
+   },
+   "tags": {
+    "amenity": "bus_station",
+    "bus": "yes",
+    "name": "Юго-Западная",
+    "official_name": "Общество с ограниченной ответственностью \"Автовокзал\"",
+    "opening_hours": "Mo-Su 06:00-21:00",
+    "public_transport": "station",
+    "ref:ogrn": "1143668026743",
+    "short_name": "ООО \"Автовокзал\"",
+    "source": "local_knowledge;knowledge",
+    "source:position": "bing"
    }
   },
   {
@@ -1736,6 +2432,23 @@
   },
   {
    "type": "way",
+   "id": 288537062,
+   "center": {
+    "lat": 51.6724915,
+    "lon": 39.2548015
+   },
+   "tags": {
+    "alt_name": "Придача",
+    "amenity": "bus_station",
+    "barrier": "fence",
+    "bus": "yes",
+    "name": "Левобережный автовокзал",
+    "public_transport": "station",
+    "short_name": "ЛАВ"
+   }
+  },
+  {
+   "type": "way",
    "id": 289452135,
    "center": {
     "lat": 51.7442851,
@@ -1815,6 +2528,380 @@
   },
   {
    "type": "way",
+   "id": 351079049,
+   "center": {
+    "lat": 51.7046698,
+    "lon": 39.2764808
+   },
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Роснефть",
+    "contact:phone": "+7 800 7757588",
+    "contact:website": "https://rosneft-azs.ru",
+    "fuel:diesel": "yes",
+    "fuel:discount": "Семейная команда",
+    "fuel:octane_100": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Роснефть",
+    "name:ru": "Роснефть",
+    "opening_hours": "24/7",
+    "operator": "АО \"Воронежнефтепродукт\"",
+    "ref": "2",
+    "shop": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 351090943,
+   "center": {
+    "lat": 51.6197381,
+    "lon": 39.175695
+   },
+   "tags": {
+    "alt_name": "АЗК №1",
+    "amenity": "fuel",
+    "brand": "Роснефть",
+    "cafe": "yes",
+    "contact:phone": "+7 800 7757588",
+    "contact:website": "https://rosneft-azs.ru",
+    "fuel:diesel": "yes",
+    "fuel:discount": "Семейная команда",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Роснефть",
+    "name:ru": "Роснефть",
+    "network": "Воронежнефтепродукт",
+    "opening_hours": "24/7",
+    "operator": "АО \"Воронежнефтепродукт\"",
+    "ref": "1",
+    "shop": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 351095065,
+   "center": {
+    "lat": 51.6777497,
+    "lon": 39.1860056
+   },
+   "tags": {
+    "alt_name": "АЗС №20",
+    "amenity": "fuel",
+    "brand": "Роснефть",
+    "compressed_air": "yes",
+    "contact:phone": "+7 800 7757588",
+    "contact:website": "https://rosneft-azs.ru",
+    "fuel:diesel": "yes",
+    "fuel:discount": "Семейная команда",
+    "fuel:octane_100": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Роснефть",
+    "name:ru": "Роснефть",
+    "network": "Воронежнефтепродукт",
+    "opening_hours": "24/7",
+    "operator": "АО \"Воронежнефтепродукт\"",
+    "ref": "20",
+    "shop": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 351113241,
+   "center": {
+    "lat": 51.6442306,
+    "lon": 39.1441128
+   },
+   "tags": {
+    "alt_name": "АЗС Роснефть №37",
+    "amenity": "fuel",
+    "brand": "Роснефть",
+    "contact:phone": "+7 800 7757588",
+    "contact:website": "https://rosneft-azs.ru",
+    "fuel:diesel": "yes",
+    "fuel:discount": "Семейная команда",
+    "fuel:octane_100": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Роснефть",
+    "name:ru": "Роснефть",
+    "network": "Воронежнефтепродукт",
+    "opening_hours": "24/7",
+    "operator": "АО \"Воронежнефтепродукт\"",
+    "ref": "37",
+    "shop": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 351118671,
+   "center": {
+    "lat": 51.6480974,
+    "lon": 39.0948091
+   },
+   "tags": {
+    "alt_name": "АЗС №66",
+    "amenity": "fuel",
+    "brand": "Роснефть",
+    "car_wash": "yes",
+    "contact:phone": "+7 800 7757588",
+    "contact:website": "https://rosneft-azs.ru",
+    "fuel:diesel": "yes",
+    "fuel:discount": "Семейная команда",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Роснефть",
+    "name:ru": "Роснефть",
+    "network": "Воронежнефтепродукт",
+    "opening_hours": "24/7",
+    "operator": "АО \"Воронежнефтепродукт\"",
+    "ref": "66",
+    "shop": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 351119856,
+   "center": {
+    "lat": 51.6475871,
+    "lon": 39.3077931
+   },
+   "tags": {
+    "alt_name": "АЗС №38",
+    "amenity": "fuel",
+    "brand": "Роснефть",
+    "car_wash": "yes",
+    "contact:phone": "+7 800 7757588",
+    "contact:website": "https://rosneft-azs.ru",
+    "fuel:diesel": "yes",
+    "fuel:discount": "Семейная команда",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Роснефть",
+    "name:ru": "Роснефть",
+    "network": "Воронежнефтепродукт",
+    "opening_hours": "24/7",
+    "operator": "АО \"Воронежнефтепродукт\"",
+    "ref": "38",
+    "shop": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 351124838,
+   "center": {
+    "lat": 51.6803781,
+    "lon": 39.1301955
+   },
+   "tags": {
+    "alt_name": "АЗС Роснефть №52",
+    "amenity": "fuel",
+    "brand": "Роснефть",
+    "contact:phone": "+7 800 7757588",
+    "contact:website": "https://rosneft-azs.ru",
+    "fuel:diesel": "yes",
+    "fuel:discount": "Семейная команда",
+    "fuel:octane_100": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Роснефть",
+    "name:ru": "Роснефть",
+    "network": "Воронежнефтепродукт",
+    "opening_hours": "24/7",
+    "operator": "АО \"Воронежнефтепродукт\"",
+    "ref": "52",
+    "shop": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 351127940,
+   "center": {
+    "lat": 51.5991621,
+    "lon": 39.2464659
+   },
+   "tags": {
+    "alt_name": "АЗС №54",
+    "amenity": "fuel",
+    "brand": "Роснефть",
+    "contact:phone": "+7 800 7757588",
+    "contact:website": "https://rosneft-azs.ru",
+    "fuel:diesel": "yes",
+    "fuel:discount": "Семейная команда",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Роснефть",
+    "name:ru": "Роснефть",
+    "network": "Воронежнефтепродукт",
+    "opening_hours": "24/7",
+    "operator": "АО \"Воронежнефтепродукт\"",
+    "ref": "54",
+    "shop": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 351128553,
+   "center": {
+    "lat": 51.6879265,
+    "lon": 39.205517
+   },
+   "tags": {
+    "alt_name": "АЗС №57",
+    "amenity": "fuel",
+    "brand": "Роснефть",
+    "contact:phone": "+7 800 7757588",
+    "contact:website": "https://rosneft-azs.ru",
+    "fuel:diesel": "yes",
+    "fuel:discount": "Семейная команда",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Роснефть",
+    "name:ru": "Роснефть",
+    "network": "Воронежнефтепродукт",
+    "opening_hours": "24/7",
+    "operator": "АО \"Воронежнефтепродукт\"",
+    "ref": "57",
+    "shop": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 351129788,
+   "center": {
+    "lat": 51.6931276,
+    "lon": 39.129592
+   },
+   "tags": {
+    "alt_name": "АЗС Роснефть №63",
+    "amenity": "fuel",
+    "brand": "Роснефть",
+    "contact:phone": "+7 800 7757588",
+    "contact:website": "https://rosneft-azs.ru",
+    "fuel:diesel": "yes",
+    "fuel:discount": "Семейная команда",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Роснефть",
+    "name:ru": "Роснефть",
+    "network": "Воронежнефтепродукт",
+    "opening_hours": "24/7",
+    "operator": "АО \"Воронежнефтепродукт\"",
+    "ref": "63",
+    "shop": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 351132801,
+   "center": {
+    "lat": 51.733166,
+    "lon": 39.1813805
+   },
+   "tags": {
+    "alt_name": "АЗС Роснефть №67",
+    "amenity": "fuel",
+    "brand": "Роснефть",
+    "contact:phone": "+7 800 7757588",
+    "contact:website": "https://rosneft-azs.ru",
+    "fuel:cng": "yes",
+    "fuel:diesel": "yes",
+    "fuel:discount": "Семейная команда",
+    "fuel:octane_100": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Роснефть",
+    "name:ru": "Роснефть",
+    "network": "Воронежнефтепродукт",
+    "opening_hours": "24/7",
+    "operator": "АО \"Воронежнефтепродукт\"",
+    "ref": "67",
+    "shop": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 351135872,
+   "center": {
+    "lat": 51.704127,
+    "lon": 39.2898045
+   },
+   "tags": {
+    "alt_name": "АЗС №73",
+    "amenity": "fuel",
+    "brand": "Роснефть",
+    "cafe": "yes",
+    "contact:phone": "+7 800 7757588",
+    "contact:website": "https://rosneft-azs.ru",
+    "fuel:diesel": "yes",
+    "fuel:discount": "Семейная команда",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Роснефть",
+    "name:ru": "Роснефть",
+    "network": "Воронежнефтепродукт",
+    "opening_hours": "24/7",
+    "operator": "АО \"Воронежнефтепродукт\"",
+    "ref": "73",
+    "shop": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 351139834,
+   "center": {
+    "lat": 51.7180076,
+    "lon": 39.1491113
+   },
+   "tags": {
+    "alt_name": "АЗС Роснефть №165",
+    "amenity": "fuel",
+    "brand": "Роснефть",
+    "contact:phone": "+7 800 7757588",
+    "contact:website": "https://rosneft-azs.ru",
+    "fuel:diesel": "yes",
+    "fuel:discount": "Семейная команда",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Роснефть",
+    "name:ru": "Роснефть",
+    "network": "Воронежнефтепродукт",
+    "opening_hours": "24/7",
+    "operator": "АО \"Воронежнефтепродукт\"",
+    "ref": "165",
+    "shop": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 351143067,
+   "center": {
+    "lat": 51.6427689,
+    "lon": 39.2959974
+   },
+   "tags": {
+    "alt_name": "АЗС №181",
+    "amenity": "fuel",
+    "brand": "Роснефть",
+    "contact:phone": "+7 800 7757588",
+    "contact:website": "https://rosneft-azs.ru",
+    "fuel:cng": "yes",
+    "fuel:diesel": "yes",
+    "fuel:discount": "Семейная команда",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Роснефть",
+    "name:ru": "Роснефть",
+    "network": "Воронежнефтепродукт",
+    "opening_hours": "24/7",
+    "operator": "АО \"Воронежнефтепродукт\"",
+    "ref": "181",
+    "shop": "yes"
+   }
+  },
+  {
+   "type": "way",
    "id": 359280562,
    "center": {
     "lat": 51.6838186,
@@ -1826,6 +2913,321 @@
     "building": "yes",
     "name": "Пассаж",
     "shop": "mall"
+   }
+  },
+  {
+   "type": "way",
+   "id": 362727842,
+   "center": {
+    "lat": 51.6466118,
+    "lon": 39.2682136
+   },
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Татнефть",
+    "contact:phone": "+7 800 5555911",
+    "contact:website": "https://azs.tatneft.ru/",
+    "fuel:diesel": "yes",
+    "fuel:lpg": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Татнефть",
+    "name:en": "Tatneft",
+    "name:ru": "Татнефть",
+    "opening_hours": "24/7",
+    "operator": "ООО \"Татнефть-АЗС-Запад\"",
+    "ref": "620"
+   }
+  },
+  {
+   "type": "way",
+   "id": 362735646,
+   "center": {
+    "lat": 51.6199783,
+    "lon": 39.2356994
+   },
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Татнефть",
+    "contact:phone": "+7 800 5555911",
+    "contact:website": "https://azs.tatneft.ru/",
+    "fuel:diesel": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "fuel:octane_98": "yes",
+    "name": "Татнефть",
+    "name:en": "Tatneft",
+    "name:ru": "Татнефть",
+    "opening_hours": "24/7",
+    "operator": "ООО \"Татнефть-АЗС-Запад\"",
+    "ref": "619"
+   }
+  },
+  {
+   "type": "way",
+   "id": 362736797,
+   "center": {
+    "lat": 51.6108182,
+    "lon": 39.2382258
+   },
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Татнефть",
+    "contact:phone": "+7 800 5555911",
+    "contact:website": "https://azs.tatneft.ru/",
+    "fuel:diesel": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Татнефть",
+    "name:en": "Tatneft",
+    "name:ru": "Татнефть",
+    "opening_hours": "24/7",
+    "operator": "ООО \"Татнефть-АЗС-Запад\"",
+    "ref": "623"
+   }
+  },
+  {
+   "type": "way",
+   "id": 362776200,
+   "center": {
+    "lat": 51.6979688,
+    "lon": 39.1974345
+   },
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Лукойл",
+    "brand:en": "Lukoil",
+    "brand:ru": "Лукойл",
+    "brand:wikidata": "Q329347",
+    "fuel:diesel": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Лукойл",
+    "name:en": "Lukoil",
+    "name:ru": "Лукойл",
+    "opening_hours": "24/7"
+   }
+  },
+  {
+   "type": "way",
+   "id": 362906127,
+   "center": {
+    "lat": 51.6474618,
+    "lon": 39.116889
+   },
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Татнефть",
+    "contact:phone": "+7 800 5555911",
+    "contact:website": "https://azs.tatneft.ru/",
+    "fuel:diesel": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Татнефть",
+    "name:en": "Tatneft",
+    "name:ru": "Татнефть",
+    "opening_hours": "24/7",
+    "operator": "ООО \"Татнефть-АЗС-Запад\"",
+    "ref": "616"
+   }
+  },
+  {
+   "type": "way",
+   "id": 362979110,
+   "center": {
+    "lat": 51.6763095,
+    "lon": 39.1709417
+   },
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Татнефть",
+    "brand:en": "Tatneft",
+    "brand:ru": "Татнефть",
+    "brand:wikidata": "Q1616858",
+    "brand:wikipedia": "en:Tatneft",
+    "contact:phone": "+7 800 5555911",
+    "contact:website": "https://azs.tatneft.ru/",
+    "fuel:diesel": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "fuel:octane_98": "yes",
+    "name": "Татнефть",
+    "name:en": "Tatneft",
+    "name:ru": "Татнефть",
+    "opening_hours": "24/7",
+    "operator": "ООО \"Татнефть-АЗС-Запад\"",
+    "ref": "622"
+   }
+  },
+  {
+   "type": "way",
+   "id": 363082558,
+   "center": {
+    "lat": 51.6808282,
+    "lon": 39.2863238
+   },
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Лукойл",
+    "brand:en": "Lukoil",
+    "brand:ru": "Лукойл",
+    "brand:wikidata": "Q329347",
+    "compressed_air": "yes",
+    "contact:phone": "+7 800 1000911",
+    "contact:website": "https://lukoil.ru/",
+    "fuel:diesel": "yes",
+    "fuel:octane_100": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "internet_access": "wlan",
+    "name": "Лукойл",
+    "name:en": "Lukoil",
+    "name:ru": "Лукойл",
+    "opening_hours": "24/7",
+    "operator": "ООО \"ЛУКОЙЛ-Югнефтепродукт\"",
+    "payment:credit_cards": "yes",
+    "ref": "36724",
+    "toilets": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 363085096,
+   "center": {
+    "lat": 51.6572831,
+    "lon": 39.2493555
+   },
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Лукойл",
+    "compressed_air": "yes",
+    "contact:email": "hotline@lukoil.com",
+    "contact:phone": "+7 800 1000911;+7 903 4206669",
+    "contact:website": "https://www.lukoil.ru",
+    "fuel:diesel": "yes",
+    "fuel:octane_100": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "internet_access": "wlan",
+    "name": "Лукойл",
+    "name:en": "Lukoil",
+    "name:ru": "Лукойл",
+    "opening_hours": "24/7",
+    "operator": "ООО \"ЛУКОЙЛ-Югнефтепродукт\"",
+    "ref": "36718",
+    "toilets": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 363092302,
+   "center": {
+    "lat": 51.6349125,
+    "lon": 39.2062211
+   },
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Лукойл",
+    "contact:phone": "+7 800 1000911",
+    "contact:website": "https://lukoil.ru/",
+    "fuel:diesel": "yes",
+    "fuel:octane_100": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "internet_access": "wlan",
+    "name": "Лукойл",
+    "name:en": "Lukoil",
+    "name:ru": "Лукойл",
+    "opening_hours": "24/7",
+    "operator": "ООО \"ЛУКОЙЛ-Югнефтепродукт\"",
+    "payment:credit_cards": "yes",
+    "ref": "36726",
+    "shop": "yes",
+    "toilets": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 363108482,
+   "center": {
+    "lat": 51.6331869,
+    "lon": 39.1825097
+   },
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Лукойл",
+    "contact:email": "hotline@lukoil.com",
+    "contact:phone": "+7 800 1000911;+7 989 8201393",
+    "contact:website": "https://www.lukoil.ru",
+    "fuel:diesel": "yes",
+    "fuel:octane_100": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Лукойл",
+    "name:en": "Lukoil",
+    "name:ru": "Лукойл",
+    "opening_hours": "24/7",
+    "operator": "ООО \"ЛУКОЙЛ-Югнефтепродукт\"",
+    "ref": "36727",
+    "shop": "yes",
+    "toilets": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 363138547,
+   "center": {
+    "lat": 51.6561647,
+    "lon": 39.1349905
+   },
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Лукойл",
+    "compressed_air": "yes",
+    "contact:email": "hotline@lukoil.com",
+    "contact:phone": "+7 800 1000911",
+    "contact:website": "https://www.lukoil.ru",
+    "fuel:diesel": "yes",
+    "fuel:octane_100": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "internet_access": "wlan",
+    "name": "Лукойл",
+    "name:en": "Lukoil",
+    "name:ru": "Лукойл",
+    "opening_hours": "24/7",
+    "operator": "ООО \"ЛУКОЙЛ-Югнефтепродукт\"",
+    "payment:credit_cards": "yes",
+    "ref": "36704",
+    "shop": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 363867733,
+   "center": {
+    "lat": 51.6273444,
+    "lon": 39.2859136
+   },
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Лукойл",
+    "compressed_air": "yes",
+    "contact:phone": "+7 800 1000911",
+    "contact:website": "https://lukoil.ru/",
+    "fuel:diesel": "yes",
+    "fuel:octane_100": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "internet_access": "wlan",
+    "name": "Лукойл",
+    "name:en": "Lukoil",
+    "name:ru": "Лукойл",
+    "opening_hours": "24/7",
+    "operator": "ООО \"ЛУКОЙЛ-Югнефтепродукт\"",
+    "ref": "36714",
+    "shop": "yes",
+    "toilets": "yes"
    }
   },
   {
@@ -2085,6 +3487,21 @@
   },
   {
    "type": "way",
+   "id": 949792472,
+   "center": {
+    "lat": 51.7024052,
+    "lon": 39.2758336
+   },
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Газпромнефть",
+    "brand:wikidata": "Q1461799",
+    "brand:wikipedia": "en:Gazprom Neft",
+    "name": "Газпромнефть"
+   }
+  },
+  {
+   "type": "way",
    "id": 952028996,
    "center": {
     "lat": 51.662233,
@@ -2131,6 +3548,21 @@
   },
   {
    "type": "way",
+   "id": 1056135945,
+   "center": {
+    "lat": 51.7728117,
+    "lon": 39.1943427
+   },
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Газпромнефть",
+    "brand:wikidata": "Q1461799",
+    "brand:wikipedia": "en:Gazprom Neft",
+    "name": "Газпромнефть"
+   }
+  },
+  {
+   "type": "way",
    "id": 1232011760,
    "center": {
     "lat": 51.6594151,
@@ -2156,6 +3588,23 @@
     "male": "yes",
     "toilets:disposal": "flush",
     "wheelchair": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1301378266,
+   "center": {
+    "lat": 51.6518763,
+    "lon": 39.2955993
+   },
+   "tags": {
+    "addr:housenumber": "140Д",
+    "addr:street": "улица Димитрова",
+    "amenity": "fuel",
+    "contact:phone": "+7 930 0119684",
+    "contact:website": "https://azs.teboil.ru",
+    "name": "Teboil",
+    "opening_hours": "Mo-Su 00:10-03:45,04:00-23:55"
    }
   },
   {
@@ -2199,6 +3648,50 @@
    "tags": {
     "amenity": "toilets",
     "building": "yes"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 2588994,
+   "center": {
+    "lat": 51.6927453,
+    "lon": 39.181314
+   },
+   "tags": {
+    "amenity": "bus_station",
+    "name": "Центральный Автовокзал города Воронежа",
+    "operator": "ОАО АТ \"Автотранс\"",
+    "public_transport": "station",
+    "type": "multipolygon"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 8364075,
+   "center": {
+    "lat": 51.7080304,
+    "lon": 39.1817518
+   },
+   "tags": {
+    "alt_name": "АЗС Роснефть №3",
+    "amenity": "fuel",
+    "brand": "Роснефть",
+    "cafe": "yes",
+    "contact:phone": "+7 800 7757588",
+    "contact:website": "https://rosneft-azs.ru",
+    "fuel:diesel": "yes",
+    "fuel:discount": "Семейная команда",
+    "fuel:octane_100": "yes",
+    "fuel:octane_92": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Роснефть",
+    "name:ru": "Роснефть",
+    "network": "Воронежнефтепродукт",
+    "opening_hours": "24/7",
+    "operator": "АО \"Воронежнефтепродукт\"",
+    "ref": "3",
+    "shop": "yes",
+    "type": "multipolygon"
    }
   },
   {

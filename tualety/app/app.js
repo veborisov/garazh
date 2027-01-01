@@ -28,6 +28,7 @@ const $ = (id) => document.getElementById(id);
 const markers = L.layerGroup().addTo(map);
 let osmElements = [];
 let extraPoints = [];
+let shared = {}; // общая база: точки, подтверждения и скрытые
 let edits = { overrides: {}, added: [] };
 let points = [];
 let selectedId = null;
@@ -46,17 +47,28 @@ const CHAINS = [
   [/rostic|ростикс|kfc/i, 'Rostic’s'],
 ];
 
-function venueName(t) {
-  if (t.shop === 'mall') return /^тц|торгов|центр|пассаж|дом|ярмарка/i.test(t.name) ? t.name : `ТЦ «${t.name}»`;
-  return CHAINS.find(([re]) => re.test(t.name))?.[1] || t.name;
+// Название, пометка и обычная плата по типу места.
+function venue(t) {
+  const known = CHAINS.find(([re]) => re.test(t.name || ''))?.[1];
+  if (t.amenity === 'fuel') return { name: `АЗС ${t.brand || t.name || ''}`.trim(), note: 'Туалет на заправке.', fuel: true };
+  if (t.railway === 'station') return { name: `Вокзал «${t.name}»`, note: 'Туалет в здании вокзала.', paid: true };
+  if (t.amenity === 'bus_station') return { name: /вокзал/i.test(t.name) ? t.name : `Автовокзал «${t.name}»`, note: 'Туалет на автовокзале.', paid: true };
+  if (t.shop === 'supermarket' || t.shop === 'wholesale') return { name: `Гипермаркет «${t.name}»`, note: 'Туалет в гипермаркете.' };
+  if (known || /^(fast_food|cafe|restaurant)$/.test(t.amenity)) return { name: known || t.name, note: 'Туалет внутри заведения, может понадобиться код с чека.' };
+  if (t.shop === 'mall') return { name: venueName(t), note: 'Туалет внутри торгового центра.' };
+  return { name: t.name || '', note: 'Туалет внутри, так отмечено в OpenStreetMap.' };
 }
 
-// Одна сеть в 200 м (старая и новая вывеска в OSM) — одна точка; остаётся та, где больше сведений.
+function venueName(t) {
+  return /^тц|торгов|центр|пассаж|дом|ярмарка/i.test(t.name) ? t.name : `ТЦ «${t.name}»`;
+}
+
+// Одна сеть в 200 м (старая и новая вывеска в OSM) — одна точка, у заправок в 60 м: они бывают по обе стороны дороги; остаётся та, где больше сведений.
 function dropDoubles(list) {
   const info = (p) => (p.hours ? 2 : 0) + (p.address ? 1 : 0);
   const kept = [];
   for (const p of list.slice().sort((a, b) => info(b) - info(a)))
-    if (!p.venue || !kept.some((k) => k.venue && k.name === p.name && distM(k, p) < 200)) kept.push(p);
+    if (!p.venue || !kept.some((k) => k.venue && k.name === p.name && distM(k, p) < (p.fuel ? 60 : 200))) kept.push(p);
   return kept;
 }
 
@@ -82,13 +94,13 @@ function fromOsm(el) {
     user: false,
     // У заведения цена и доступность в тегах относятся не к туалету.
     ...(t.amenity !== 'toilets' && {
+      ...venue(t),
       venue: true,
-      name: venueName(t),
+      likely: t.toilets !== 'yes',
       fee: '',
       price: '',
       wheelchair: t['toilets:wheelchair'] || '',
       access: '',
-      note: t.shop === 'mall' ? 'Туалет внутри торгового центра.' : 'Туалет внутри заведения, может понадобиться код с чека.',
     }),
     sources: [{ name: 'OpenStreetMap', url: `https://www.openstreetmap.org/${el.type}/${el.id}` }],
   };
@@ -118,6 +130,9 @@ function mergeExtra(base) {
 function rebuild() {
   const real = osmElements.filter((el) => el.tags?.toilets !== 'no' || el.tags.amenity === 'toilets');
   points = mergeExtra(dropDoubles(real.map(fromOsm).filter((p) => p.lat != null)));
+  // Проверенные отметки пользователей из общей базы.
+  points = points.filter((p) => !shared.hidden?.includes(p.id));
+  points = points.map((p) => ({ ...p, ...shared.overrides?.[p.id], ...(shared.confirmed?.includes(p.id) && { likely: false, confirmed: true }) }));
   points = points.map((p) => (edits.overrides[p.id] ? { ...p, ...edits.overrides[p.id], edited: true } : p));
   points.push(...edits.added.map((p) => ({ ...p, user: true })));
   points.forEach((p) => (p.open = Hours.isOpen(p.hours)));
@@ -128,7 +143,7 @@ function priceText(p) {
   if (p.price) return `${p.price} ₽`;
   if (p.fee === 'no') return 'бесплатно';
   if (p.fee === 'yes') return 'платно, цена неизвестна';
-  return p.venue ? 'обычно бесплатно' : 'стоимость неизвестна';
+  return p.venue && !p.paid ? 'обычно бесплатно' : 'стоимость неизвестна';
 }
 
 function isFree(p) {
@@ -180,6 +195,37 @@ function toast(msg) {
   toast.timer = setTimeout(() => (t.hidden = true), 3500);
 }
 
+// Отметка уходит владельцу на проверку; после подтверждения попадает всем через общую базу.
+const REPORT_URL = 'https://matrix.162-35-116-92.sslip.io:8448/tualety/r/';
+const SHARED_URL = 'https://moyto.ru/tualety/app/data/toilets-extra.json';
+
+async function report(kind, p) {
+  const body = { kind };
+  for (const k of ['id', 'lat', 'lon', 'name', 'address', 'hours', 'fee', 'price', 'wheelchair', 'note']) body[k] = p[k] ?? '';
+  body.name = title(p);
+  try {
+    // Строка без заголовков — браузер обходится без предварительного запроса.
+    const res = await fetch(REPORT_URL, { method: 'POST', body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
+    if (res.status === 429) return toast('Слишком много отметок, попробуйте позже');
+    if (!res.ok) throw new Error(res.status);
+    toast('Спасибо! Отправлено на проверку');
+  } catch {
+    toast('Не отправилось. Проверьте интернет');
+  }
+}
+
+async function loadShared() {
+  try {
+    const db = await (await fetch(SHARED_URL, { cache: 'no-cache', signal: AbortSignal.timeout(8000) })).json();
+    if (!db.points?.length || db.generated < shared.generated) return;
+    shared = db;
+    extraPoints = db.points;
+    rebuild();
+  } catch {
+    // Без сети остаётся встроенная база.
+  }
+}
+
 // Узкий экран: карта и список показываются по очереди.
 function showList(on) {
   document.body.classList.toggle('show-list', on);
@@ -194,6 +240,7 @@ function visible() {
   const q = plain($('search').value);
   return points.filter((p) => {
     if (!$('f-private').checked && ['customers', 'private', 'no'].includes(p.access)) return false;
+    if ($('f-sure').checked && p.likely) return false;
     if ($('f-open').checked && p.open !== true) return false;
     if ($('f-free').checked && !isFree(p)) return false;
     if ($('f-wheel').checked && p.wheelchair !== 'yes' && p.wheelchair !== 'limited') return false;
@@ -210,6 +257,7 @@ function popupHtml(p) {
     <h3></h3>
     <div class="addr"></div>
     <div><span class="badge ${statusClass(p)}">${st}</span></div>
+    <div>${p.likely ? '❓ Туалет скорее всего есть' : p.confirmed ? '✅ Туалет подтверждён' : ''}</div>
     <div>${walkText(p)}</div>
     <div>🕒 <span class="hours"></span></div>
     <div>💰 ${priceText(p)}</div>
@@ -223,6 +271,11 @@ function popupHtml(p) {
       <button data-act="yandex">Яндекс</button>
       <button data-act="edit">✎ Изменить</button>
     </div>
+    <div class="popup-buttons">${
+      p.user || p.edited
+        ? '<button data-act="send">📤 Отправить всем</button>'
+        : '<button data-act="yes">👍 Туалет есть</button><button data-act="no">👎 Туалета нет</button>'
+    }</div>
     <div class="sources"></div>
     ${p.edited ? '<small>Есть ваши правки</small>' : ''}`;
   const src = div.querySelector('.sources');
@@ -249,6 +302,9 @@ function popupHtml(p) {
     if (act === 'edit') openEditor(p.id);
     if (act === 'route') api.openExternal(routeUrl(p));
     if (act === 'share') share(p);
+    if (act === 'yes') report('yes', p);
+    if (act === 'no' && confirm('Сообщить, что туалета здесь нет?')) report('no', p);
+    if (act === 'send') report(p.user ? 'add' : 'edit', p);
     if (act === '2gis') api.openExternal(`https://2gis.ru/voronezh/geo/${p.lon},${p.lat}?m=${p.lon},${p.lat}/18`);
     if (act === 'yandex') api.openExternal(`https://yandex.ru/maps/?pt=${p.lon},${p.lat}&z=18&l=map`);
   });
@@ -266,7 +322,7 @@ function render() {
       radius: p.id === selectedId ? 11 : 8,
       weight: 2,
       color: '#fff',
-      fillOpacity: 0.95,
+      fillOpacity: p.likely ? 0.55 : 0.95,
       className: 'marker ' + statusClass(p) + (p.user ? ' user' : ''),
     })
       .bindPopup(() => popupHtml(p), { maxWidth: 280, maxHeight: Math.max(160, map.getSize().y - 90), autoPanPadding: [12, 12] })
@@ -430,9 +486,9 @@ function nearest(located) {
   // С геолокацией место каждый раз свежее: человек мог уйти.
   if (located !== true && (api.geo || !here)) return locate(true);
   showList(false);
-  // У многих кафе и ТЦ в OSM нет режима, а с 10 до 21 они почти всегда открыты.
+  // У многих кафе и ТЦ в OSM нет режима, а с 10 до 21 они почти всегда открыты; заправки сетей — круглые сутки.
   const hour = new Date().getHours();
-  const p = visible().find((x) => x.open === true || (x.venue && !x.hours && hour >= 10 && hour < 21));
+  const p = visible().find((x) => x.open === true || (x.venue && !x.hours && (x.fuel || (hour >= 10 && hour < 21))));
   if (!p) return alert('Среди показанных точек сейчас нет открытых. Снимите часть фильтров.');
   select(p.id, false);
   map.fitBounds([[here.lat, here.lon], [p.lat, p.lon]], { padding: [60, 60], maxZoom: 17, animate: false });
@@ -468,7 +524,7 @@ map.on('click', (e) => {
 // ---------- Фильтры и загрузка ----------
 
 if (narrow()) map.zoomControl.remove();
-const FILTERS = ['f-open', 'f-free', 'f-wheel', 'f-private'];
+const FILTERS = ['f-open', 'f-free', 'f-wheel', 'f-sure', 'f-private'];
 const saved = store.get('filters', {});
 for (const id of FILTERS) $(id).checked = !!saved[id];
 for (const id of FILTERS) {
@@ -511,11 +567,13 @@ setInterval(() => {
 
 (async () => {
   edits = await api.loadEdits();
-  extraPoints = (await api.loadExtra()).points;
+  shared = await api.loadExtra();
+  extraPoints = shared.points;
   const { data, source } = await api.loadOsm();
   osmElements = data.elements;
   $('version').textContent = 'v' + (await api.version());
   rebuild();
   drawHere();
+  loadShared();
   if (source === 'bundled') refresh(); // первый запуск — сразу пробуем скачать свежие данные
 })();
